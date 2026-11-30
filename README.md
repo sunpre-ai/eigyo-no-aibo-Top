@@ -5,6 +5,7 @@
 - [本アプリ `/app/`](https://sunpre-ai.github.io/eigyo-no-aibo-Top/app/)
 - [共同編集の手順](docs/共同編集.md)
 - [AI共通ルール](AGENTS.md)
+- [現行構成と編集境界（AI向け）](docs/現行構成と編集境界.md)
 - [共同更新・公開運用ルール](docs/運用ルール(AI用).md)
 
 ## 編集と公開
