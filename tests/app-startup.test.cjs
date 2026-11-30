@@ -27,7 +27,7 @@ async function fixture(startup) {
       const body = JSON.parse(options.body);
       requests.push(body);
       return { ok: true, json: async () => body.action === 'deviceChallenge'
-        ? { version: 3, ok: true, nonce: 'fixture-nonce' }
+        ? { version: 3, ok: true, nonce: 'fixture-nonce', timings: { serviceMs: 5 } }
         : body.action === 'resumeDevice'
           ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(startup ? { startup } : {}) }
           : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {} } } };
@@ -52,6 +52,9 @@ test('認証済みの初期一覧でホームを表示し、3回目のAPI通信�
   assert.equal(result.lists, lists);
   assert.deepEqual(f.requests.map(r => r.action), ['deviceChallenge', 'resumeDevice']);
   assert.equal(f.requests[1].startup, true);
+  assert.equal(f.requests[0].startup, true);
+  assert.equal(f.panel.dataset.serverChallengeMs, '5');
+  assert.deepEqual(JSON.parse(f.panel.dataset.startupProfile), { sessionMs: 20, dataMs: 30 });
   assert.equal(f.panel.dataset.serverSessionMs, '20');
   assert.equal(f.panel.dataset.serverDataMs, '30');
   assert.equal(f.api.takeStartup(f.api.token()), null);
