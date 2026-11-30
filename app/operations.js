@@ -196,9 +196,9 @@
   }
 
   function restrictEditing() {
-    if (!productionRead) return;
+    if (!productionRead && !session?.readOnlyReview) return;
     document.querySelectorAll('#content form').forEach(form => {
-      if (form.matches(readFilter)) return;
+      if (form.matches(readFilter + ', #daily-date-form, #cad-month-form, #sales-month-form')) return;
       form.querySelectorAll('button, input, select, textarea').forEach(control => { control.disabled = true; });
     });
   }
@@ -329,6 +329,8 @@
     }
     const payload = { action: 'rpc', token: supplied, method, args: parameters };
     const write = !reads.has(method);
+    if (write && session?.readOnlyReview)
+      throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
     const showWriteStatus = !['markSchedulePriorityRead', 'markNotificationRead', 'acknowledgeReport', 'markCaseActivityRead'].includes(method);
     const key = write ? await requestKey(method, parameters) : null;
     if (write) {
@@ -386,7 +388,7 @@
       return;
     }
     const complete = async value => {
-      remember({ token: value.token, expiresAt: value.expiresAt });
+      remember({ token: value.token, expiresAt: value.expiresAt, readOnlyReview: value.readOnlyReview === true });
       if (value.device && value.nextChallenge)
         await savedDevice?.saveChallenge?.(value.device, value.nextChallenge).catch(() => {});
       if (value.startup) {
