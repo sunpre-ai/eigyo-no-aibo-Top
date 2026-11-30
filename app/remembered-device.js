@@ -40,10 +40,33 @@
     return btoa(String.fromCharCode(...new Uint8Array(signature)))
       .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   }
+  function updateChallenge(device, challenge, take) {
+    let claimed = null;
+    return readOrWrite('readwrite', target => {
+      const request = target.get(name);
+      request.onsuccess = () => {
+        const current = request.result;
+        // ログアウト後や別端末の記録を復活・上書きしない。
+        if (!current || current.id !== device.id) return;
+        const value = take ? current.nextChallenge : challenge;
+        const valid = /^[a-f0-9]{64}$/.test(value?.nonce || '') &&
+          Number.isSafeInteger(value?.expiresAt) && value.expiresAt > Date.now() + 1000;
+        const { nextChallenge, ...rest } = current;
+        if (take) {
+          // 同じ保存領域の複数タブでも、一つのチャレンジを一度だけ取り出す。
+          target.put(rest, name);
+          if (valid) claimed = value;
+        } else if (valid) target.put({ ...rest, nextChallenge: value }, name);
+      };
+      return { get result() { return claimed; } };
+    });
+  }
   window.aiboRememberedDevice = Object.freeze({
     load: () => readOrWrite('readonly', target => target.get(name)),
     save: device => readOrWrite('readwrite', target => target.put(device, name)),
     clear: () => readOrWrite('readwrite', target => target.delete(name)),
+    takeChallenge: device => updateChallenge(device, null, true),
+    saveChallenge: (device, challenge) => updateChallenge(device, challenge, false),
     create,
     sign,
   });
