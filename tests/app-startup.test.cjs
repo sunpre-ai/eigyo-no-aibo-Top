@@ -24,7 +24,7 @@ async function fixture(startup, options = {}) {
     addEventListener() {}, dispatchEvent() {},
   };
   vm.runInNewContext(clientSource, {
-    window, navigator: {}, location: { search: '' }, URLSearchParams, AbortSignal,
+    window, navigator: {}, location: { search: '' }, URLSearchParams, AbortSignal, Event,
     Date: class extends Date { static now() { return now; } },
     document: { querySelector: id => id === '#pwa-startup' ? panel : { replaceChildren() {} } },
     sessionStorage: { setItem() { assert.fail('本番セッションや初期データを永続保存しない'); } },
@@ -36,7 +36,7 @@ async function fixture(startup, options = {}) {
       return { ok: true, json: async () => body.action === 'deviceChallenge'
         ? { version: 3, ok: true, nonce: 'fixture-nonce', timings: { serviceMs: 5 } }
         : body.action === 'resumeDevice'
-          ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(startup ? { startup } : {}), ...(options.nextChallenge ? { device: { id: 'fixture-device' }, nextChallenge: options.nextChallenge } : {}) }
+          ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(options.readOnlyReview ? { readOnlyReview: true } : {}), ...(startup ? { startup } : {}), ...(options.nextChallenge ? { device: { id: 'fixture-device' }, nextChallenge: options.nextChallenge } : {}) }
           : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {} } } };
     },
   });
@@ -50,6 +50,31 @@ async function fixture(startup, options = {}) {
   vm.runInContext(readSource, context);
   return { api, context, panel, requests, errors, savedChallenges, expire: () => { now += 20000; } };
 }
+
+test('閲覧専用の表示では案内と入力制限を出し、月・日付の閲覧操作は残す', () => {
+  const nodes = { 'admin-preview-banner': {}, notifications: { disabled: true } };
+  const input = { disabled: false, closest: () => null };
+  const filter = { disabled: false, closest: id => id === '#sales-movement-month-form' };
+  const context = vm.createContext({ data: { readOnlyReview: true }, role: '管理者', $: id => nodes[id], document: { querySelectorAll: selector => selector.startsWith('#content') ? [input, filter] : [] } });
+  vm.runInContext(html.match(/^function applyPreviewReadOnly\(\).*$/m)[0], context);
+  context.applyPreviewReadOnly();
+  assert.equal(nodes['admin-preview-banner'].hidden, false);
+  assert.match(nodes['admin-preview-banner'].textContent, /閲覧専用/);
+  assert.equal(input.disabled, true);
+  assert.equal(filter.disabled, false);
+  assert.equal(nodes.notifications.disabled, false);
+});
+
+test('閲覧専用の端末復元後は読取を許可し、保存・既読・通知を通信前に拒否する', async () => {
+  const f = await fixture(null, { readOnlyReview: true });
+  await f.api.invoke('getPwaPreparedLists', [f.api.token()]);
+  const before = f.requests.length;
+  for (const method of ['saveCaseProgress', 'markNotificationRead', 'submitDailyReport'])
+    await assert.rejects(f.api.invoke(method, [f.api.token()]), { code: 'READ_ONLY' });
+  assert.equal(f.requests.length, before);
+  f.api.forget();
+  await assert.rejects(f.api.invoke('getPwaPreparedLists', ['fixture-session']), { code: 'SESSION_EXPIRED' });
+});
 
 test('認証済みの初期一覧でホームを表示し、3回目のAPI通信を省く', async () => {
   const lists = { home: { marker: 'initial-home' }, cases: {}, notifications: { items: [] } };
