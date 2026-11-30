@@ -7,14 +7,19 @@ const clientSource = readFileSync('app/operations.js', 'utf8');
 const html = readFileSync('app/index.html', 'utf8');
 const readSource = html.slice(html.indexOf('async function pwaReadDashboard('), html.indexOf('function pwaAcceptDashboard('));
 
-async function fixture(startup) {
+async function fixture(startup, options = {}) {
   const requests = [], panel = { dataset: {} };
+  const errors = [], savedChallenges = [];
+  let preparedChallenge = options.preparedChallenge || null;
+  const resumeErrors = [...(options.resumeErrors || [])];
   let now = Date.now();
   const window = {
     AIBO_PWA_CONFIG: { mode: 'production', readMethods: ['getPwaPreparedLists', 'getDashboardView'], endpoint: 'https://api.example.test' },
     aiboRememberedDevice: {
       load: async () => ({ id: 'fixture-device', expiresAt: now + 100000, modulus: 'fixture-public-key' }),
-      sign: async (_device, nonce) => { assert.equal(nonce, 'fixture-nonce'); return 'fixture-signature'; },
+      sign: async (_device, nonce) => { assert.ok([options.preparedChallenge?.nonce, 'fixture-nonce'].includes(nonce)); return 'fixture-signature'; },
+      takeChallenge: async () => { const value = preparedChallenge; preparedChallenge = null; return value; },
+      saveChallenge: async (device, challenge) => savedChallenges.push({ device, challenge }),
     },
     addEventListener() {}, dispatchEvent() {},
   };
@@ -23,25 +28,27 @@ async function fixture(startup) {
     Date: class extends Date { static now() { return now; } },
     document: { querySelector: id => id === '#pwa-startup' ? panel : { replaceChildren() {} } },
     sessionStorage: { setItem() { assert.fail('本番セッションや初期データを永続保存しない'); } },
-    fetch: async (_url, options) => {
-      const body = JSON.parse(options.body);
+    fetch: async (_url, request) => {
+      const body = JSON.parse(request.body);
       requests.push(body);
+      if (body.action === 'resumeDevice' && resumeErrors.length)
+        return { ok: true, json: async () => ({ version: 3, ok: false, code: resumeErrors.shift() }) };
       return { ok: true, json: async () => body.action === 'deviceChallenge'
         ? { version: 3, ok: true, nonce: 'fixture-nonce', timings: { serviceMs: 5 } }
         : body.action === 'resumeDevice'
-          ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(startup ? { startup } : {}) }
+          ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(startup ? { startup } : {}), ...(options.nextChallenge ? { device: { id: 'fixture-device' }, nextChallenge: options.nextChallenge } : {}) }
           : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {} } } };
     },
   });
   const api = window.aiboOperations;
-  await api.setupLogin(() => {}, assert.fail);
+  await api.setupLogin(() => {}, error => { if (!options.expectFailure) assert.fail(error); errors.push(error); });
   const context = vm.createContext({
     window, role: '', previewSelection: null, pwaListOpenPending: true, pwaLists: null,
     pwaDisplayScope: () => 'fixture', dailyState: null,
     rpc: (method, token, ...args) => api.invoke(method, [token, ...args]),
   });
   vm.runInContext(readSource, context);
-  return { api, context, panel, requests, expire: () => { now += 20000; } };
+  return { api, context, panel, requests, errors, savedChallenges, expire: () => { now += 20000; } };
 }
 
 test('認証済みの初期一覧でホームを表示し、3回目のAPI通信を省く', async () => {
@@ -93,4 +100,37 @@ test('管理者の閲覧プレビューに初期の本人データを流用し�
   const result = await f.context.pwaReadDashboard({ name: 'home' }, f.api.token());
   assert.equal(result.snapshot.marker, 'normal-home');
   assert.deepEqual(f.requests.at(-1).args, ['other-cad', 'CAD', '', 'startup']);
+});
+
+test('事前取得した公開チャレンジでも毎回署名し、1回の通信で認証と初期表示を行う', async () => {
+  const preparedChallenge = { nonce: 'c'.repeat(64), expiresAt: Date.now() + 100000 };
+  const nextChallenge = { nonce: 'd'.repeat(64), expiresAt: Date.now() + 100000 };
+  const f = await fixture({ home: {} }, { preparedChallenge, nextChallenge });
+  assert.deepEqual(f.requests.map(r => r.action), ['resumeDevice']);
+  assert.equal(f.requests[0].nonce, preparedChallenge.nonce);
+  assert.equal(f.requests[0].signature, 'fixture-signature');
+  assert.equal(f.requests[0].prefetchChallenge, true);
+  assert.equal(f.savedChallenges[0].challenge, nextChallenge);
+  assert.equal(f.panel.dataset.preparedChallenge, 'true');
+});
+
+test('事前チャレンジが失効・使用済みなら通常取得に一度だけ戻る', async () => {
+  const f = await fixture({ home: {} }, {
+    preparedChallenge: { nonce: 'c'.repeat(64), expiresAt: Date.now() + 100000 },
+    resumeErrors: ['SESSION_EXPIRED'],
+  });
+  assert.deepEqual(f.requests.map(r => r.action), ['resumeDevice', 'deviceChallenge', 'resumeDevice']);
+  assert.equal(f.requests[2].nonce, 'fixture-nonce');
+  assert.equal(f.panel.dataset.preparedChallenge, 'fallback');
+  assert.equal(f.api.token(), 'fixture-session');
+});
+
+test('BUSYではチャレンジ取得を連打せず、認証失敗を利用者へ返す', async () => {
+  const f = await fixture(null, {
+    preparedChallenge: { nonce: 'c'.repeat(64), expiresAt: Date.now() + 100000 },
+    resumeErrors: ['BUSY'], expectFailure: true,
+  });
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.api.token(), '');
+  assert.match(f.errors[0], /ほかの処理/);
 });

@@ -248,21 +248,32 @@
 
   async function resumeDevice(device, startup = false) {
     let started = Date.now();
-    const challenge = await call({ action: 'deviceChallenge', deviceId: device.id, ...(startup ? { startup: true } : {}) });
+    const prepared = startup && await savedDevice.takeChallenge?.(device).catch(() => null);
+    let challenge = prepared || await call({ action: 'deviceChallenge', deviceId: device.id, ...(startup ? { startup: true } : {}) });
     if (startup) recordStartupTiming('deviceChallengeMs', started);
     const panel = document.querySelector('#pwa-startup');
+    if (startup && panel?.dataset) panel.dataset.preparedChallenge = String(!!prepared);
     if (startup && panel?.dataset && challenge.timings)
       panel.dataset.serverChallengeMs = String(challenge.timings.serviceMs);
-    started = Date.now();
-    const signature = await savedDevice.sign(device, challenge.nonce);
-    if (startup) recordStartupTiming('deviceSignatureMs', started);
-    started = Date.now();
-    const result = await call({
-      action: 'resumeDevice', deviceId: device.id, nonce: challenge.nonce,
-      modulus: device.modulus, signature, ...(startup ? { startup: true } : {}),
-    });
-    if (startup) recordStartupTiming('deviceResumeMs', started);
-    return result;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      started = Date.now();
+      const signature = await savedDevice.sign(device, challenge.nonce);
+      if (startup) recordStartupTiming('deviceSignatureMs', started);
+      started = Date.now();
+      try {
+        const result = await call({
+          action: 'resumeDevice', deviceId: device.id, nonce: challenge.nonce,
+          modulus: device.modulus, signature, ...(startup ? { startup: true, prefetchChallenge: true } : {}),
+        });
+        if (startup) recordStartupTiming('deviceResumeMs', started);
+        return result;
+      } catch (error) {
+        // 期限切れ・キャッシュ消失・他タブの使用時だけ、新しいチャレンジで一度やり直す。
+        if (!prepared || attempt || error.code !== 'SESSION_EXPIRED') throw error;
+        challenge = await call({ action: 'deviceChallenge', deviceId: device.id, startup: true });
+        if (panel?.dataset) panel.dataset.preparedChallenge = 'fallback';
+      }
+    }
   }
 
   function takeStartup(supplied) {
@@ -376,6 +387,8 @@
     }
     const complete = async value => {
       remember({ token: value.token, expiresAt: value.expiresAt });
+      if (value.device && value.nextChallenge)
+        await savedDevice?.saveChallenge?.(value.device, value.nextChallenge).catch(() => {});
       if (value.startup) {
         // 認証済みの初期データはこの画面で一度だけ使い、端末へ永続保存しない。
         startupSnapshot = { token: value.token, value: value.startup };
@@ -427,7 +440,7 @@
             onAuthenticating();
             const keys = savedDevice && await savedDevice.create().catch(() => null);
             const result = await call({
-              action: 'login', credential: response.credential, nonce: challenge.nonce, startup: true,
+              action: 'login', credential: response.credential, nonce: challenge.nonce, startup: true, prefetchChallenge: true,
               ...(keys ? { deviceModulus: keys.modulus } : {}),
             });
             if (keys && result.device)

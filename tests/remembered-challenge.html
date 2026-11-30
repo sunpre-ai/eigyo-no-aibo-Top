@@ -1,0 +1,25 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>公開チャレンジの隔離試験</title></head>
+<body><h1>公開チャレンジの隔離試験</h1><pre id="result">実行中</pre>
+<script src="../app/remembered-device.js"></script><script>
+(async () => {
+  const api = window.aiboRememberedDevice, results = [];
+  const check = (value, label) => { if (!value) throw Error(label); results.push('PASS: ' + label); };
+  const device = { id: 'fixture-device', privateKey: 'fixture-only', modulus: 'fixture-only', expiresAt: Date.now() + 100000 };
+  const challenge = { nonce: 'c'.repeat(64), expiresAt: Date.now() + 100000 };
+  try {
+    await api.clear(); await api.save(device); await api.saveChallenge(device, challenge);
+    const claims = await Promise.all([api.takeChallenge(device), api.takeChallenge(device)]);
+    check(claims.filter(Boolean).length === 1, '同時取得でも一度だけ取り出す');
+    check((await api.load()).privateKey === device.privateKey, '端末の鍵と期限を変更しない');
+    await api.save({ ...device, nextChallenge: { ...challenge, expiresAt: Date.now() - 1 } });
+    check(await api.takeChallenge(device) === null, '期限切れのチャレンジは使わない');
+    check(!(await api.load()).nextChallenge, '期限切れ情報を取り除く');
+    await api.saveChallenge({ id: 'other-device' }, challenge);
+    check(!(await api.load()).nextChallenge, '別端末のチャレンジは保存しない');
+    await api.clear(); await api.saveChallenge(device, challenge);
+    check(await api.load() === undefined, 'ログアウト後に端末の記録を再作成しない');
+    document.querySelector('#result').textContent = results.join('\n');
+  } catch (error) { document.querySelector('#result').textContent = results.join('\n') + '\nFAIL: ' + error.message; }
+  finally { await api.clear(); }
+})();
+</script></body></html>
