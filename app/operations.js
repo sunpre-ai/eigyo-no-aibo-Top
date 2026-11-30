@@ -248,8 +248,11 @@
 
   async function resumeDevice(device, startup = false) {
     let started = Date.now();
-    const challenge = await call({ action: 'deviceChallenge', deviceId: device.id });
+    const challenge = await call({ action: 'deviceChallenge', deviceId: device.id, ...(startup ? { startup: true } : {}) });
     if (startup) recordStartupTiming('deviceChallengeMs', started);
+    const panel = document.querySelector('#pwa-startup');
+    if (startup && panel?.dataset && challenge.timings)
+      panel.dataset.serverChallengeMs = String(challenge.timings.serviceMs);
     started = Date.now();
     const signature = await savedDevice.sign(device, challenge.nonce);
     if (startup) recordStartupTiming('deviceSignatureMs', started);
@@ -378,6 +381,7 @@
         startupSnapshot = { token: value.token, value: value.startup };
         const panel = document.querySelector('#pwa-startup');
         if (panel?.dataset && value.startup.timings) {
+          panel.dataset.startupProfile = JSON.stringify(value.startup.timings);
           panel.dataset.serverSessionMs = String(value.startup.timings.sessionMs);
           panel.dataset.serverDataMs = String(value.startup.timings.dataMs);
         }
