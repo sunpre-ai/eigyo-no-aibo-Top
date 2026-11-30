@@ -1,0 +1,93 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const vm = require('node:vm');
+
+const clientSource = readFileSync('app/operations.js', 'utf8');
+const html = readFileSync('app/index.html', 'utf8');
+const readSource = html.slice(html.indexOf('async function pwaReadDashboard('), html.indexOf('function pwaAcceptDashboard('));
+
+async function fixture(startup) {
+  const requests = [], panel = { dataset: {} };
+  let now = Date.now();
+  const window = {
+    AIBO_PWA_CONFIG: { mode: 'production', readMethods: ['getPwaPreparedLists', 'getDashboardView'], endpoint: 'https://api.example.test' },
+    aiboRememberedDevice: {
+      load: async () => ({ id: 'fixture-device', expiresAt: now + 100000, modulus: 'fixture-public-key' }),
+      sign: async (_device, nonce) => { assert.equal(nonce, 'fixture-nonce'); return 'fixture-signature'; },
+    },
+    addEventListener() {}, dispatchEvent() {},
+  };
+  vm.runInNewContext(clientSource, {
+    window, navigator: {}, location: { search: '' }, URLSearchParams, AbortSignal,
+    Date: class extends Date { static now() { return now; } },
+    document: { querySelector: id => id === '#pwa-startup' ? panel : { replaceChildren() {} } },
+    sessionStorage: { setItem() { assert.fail('本番セッションや初期データを永続保存しない'); } },
+    fetch: async (_url, options) => {
+      const body = JSON.parse(options.body);
+      requests.push(body);
+      return { ok: true, json: async () => body.action === 'deviceChallenge'
+        ? { version: 3, ok: true, nonce: 'fixture-nonce' }
+        : body.action === 'resumeDevice'
+          ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(startup ? { startup } : {}) }
+          : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {} } } };
+    },
+  });
+  const api = window.aiboOperations;
+  await api.setupLogin(() => {}, assert.fail);
+  const context = vm.createContext({
+    window, role: '', previewSelection: null, pwaListOpenPending: true, pwaLists: null,
+    pwaDisplayScope: () => 'fixture', dailyState: null,
+    rpc: (method, token, ...args) => api.invoke(method, [token, ...args]),
+  });
+  vm.runInContext(readSource, context);
+  return { api, context, panel, requests, expire: () => { now += 20000; } };
+}
+
+test('認証済みの初期一覧でホームを表示し、3回目のAPI通信を省く', async () => {
+  const lists = { home: { marker: 'initial-home' }, cases: {}, notifications: { items: [] } };
+  const f = await fixture({ lists, timings: { sessionMs: 20, dataMs: 30 } });
+  const result = await f.context.pwaReadDashboard({ name: 'home' }, f.api.token());
+  assert.equal(result.snapshot, lists.home);
+  assert.equal(result.lists, lists);
+  assert.deepEqual(f.requests.map(r => r.action), ['deviceChallenge', 'resumeDevice']);
+  assert.equal(f.requests[1].startup, true);
+  assert.equal(f.panel.dataset.serverSessionMs, '20');
+  assert.equal(f.panel.dataset.serverDataMs, '30');
+  assert.equal(f.api.takeStartup(f.api.token()), null);
+});
+
+test('初期一覧がない場合も同梱ホームを使い、二重に取得しない', async () => {
+  const home = { marker: 'live-home' }, f = await fixture({ lists: null, home });
+  const result = await f.context.pwaReadDashboard({ name: 'home' }, f.api.token());
+  assert.equal(result.snapshot, home);
+  assert.equal(f.requests.length, 2);
+});
+
+test('旧GASの応答や再取得では従来のAPIへ戻り、起動時だけサマリーを省く', async () => {
+  const f = await fixture(null);
+  const result = await f.context.pwaReadDashboard({ name: 'home' }, f.api.token());
+  assert.equal(result.snapshot.marker, 'normal-home');
+  assert.equal(f.requests.length, 3);
+  assert.deepEqual(f.requests[2].args, ['', '', '', 'startup']);
+});
+
+test('初期データは別セッション・認証切れ・ログアウト後に取り出せない', async () => {
+  const bundle = { home: {} }, f = await fixture(bundle);
+  assert.equal(f.api.takeStartup('other-session'), null);
+  assert.equal(f.api.takeStartup(f.api.token()), bundle);
+  const expired = await fixture(bundle);
+  expired.expire();
+  assert.equal(expired.api.takeStartup('fixture-session'), null);
+  const loggedOut = await fixture(bundle);
+  loggedOut.api.forget();
+  assert.equal(loggedOut.api.takeStartup('fixture-session'), null);
+});
+
+test('管理者の閲覧プレビューに初期の本人データを流用しない', async () => {
+  const f = await fixture({ lists: { home: { marker: 'wrong-user' }, cases: {} } });
+  f.context.previewSelection = { alias: 'other-cad', role: 'CAD' };
+  const result = await f.context.pwaReadDashboard({ name: 'home' }, f.api.token());
+  assert.equal(result.snapshot.marker, 'normal-home');
+  assert.deepEqual(f.requests.at(-1).args, ['other-cad', 'CAD', '', 'startup']);
+});

@@ -33,12 +33,14 @@
   const errorFor = (code, detail) => Object.assign(Error([detail, messages[code] || '操作を完了できませんでした。'].filter(Boolean).join(' ')), { code });
   const status = value => { const line = document.querySelector('#pwa-operation-status'); if (line) line.textContent = value; };
   let session;
+  let startupSnapshot = null;
   let dashboardLoaded = false;
   if (!productionRead && config.mode !== 'production') {
     try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); } catch (_) { /* 保存できない端末ではログイン画面を表示する。 */ }
   }
   const pending = new Map();
   const remember = value => {
+    startupSnapshot = null;
     session = value;
     dashboardLoaded = false;
     if (config.mode === 'production') return;
@@ -239,13 +241,32 @@
     try { sessionStorage.removeItem(key); } catch (_) { /* メモリ内の記録は削除済み。 */ }
   }
 
-  async function resumeDevice(device) {
+  function recordStartupTiming(name, started) {
+    const panel = document.querySelector('#pwa-startup');
+    if (panel?.dataset) panel.dataset[name] = String(Date.now() - started);
+  }
+
+  async function resumeDevice(device, startup = false) {
+    let started = Date.now();
     const challenge = await call({ action: 'deviceChallenge', deviceId: device.id });
+    if (startup) recordStartupTiming('deviceChallengeMs', started);
+    started = Date.now();
     const signature = await savedDevice.sign(device, challenge.nonce);
-    return call({
+    if (startup) recordStartupTiming('deviceSignatureMs', started);
+    started = Date.now();
+    const result = await call({
       action: 'resumeDevice', deviceId: device.id, nonce: challenge.nonce,
-      modulus: device.modulus, signature,
+      modulus: device.modulus, signature, ...(startup ? { startup: true } : {}),
     });
+    if (startup) recordStartupTiming('deviceResumeMs', started);
+    return result;
+  }
+
+  function takeStartup(supplied) {
+    if (!supplied || supplied !== token() || startupSnapshot?.token !== supplied) return null;
+    const snapshot = startupSnapshot.value;
+    startupSnapshot = null;
+    return snapshot;
   }
 
   async function invoke(method, args) {
@@ -352,6 +373,15 @@
     }
     const complete = async value => {
       remember({ token: value.token, expiresAt: value.expiresAt });
+      if (value.startup) {
+        // 認証済みの初期データはこの画面で一度だけ使い、端末へ永続保存しない。
+        startupSnapshot = { token: value.token, value: value.startup };
+        const panel = document.querySelector('#pwa-startup');
+        if (panel?.dataset && value.startup.timings) {
+          panel.dataset.serverSessionMs = String(value.startup.timings.sessionMs);
+          panel.dataset.serverDataMs = String(value.startup.timings.dataMs);
+        }
+      }
       await onLogin(value.token);
     };
     if (config.mode === 'preview') {
@@ -372,7 +402,7 @@
       if (device.expiresAt > Date.now()) {
         try {
           onAuthenticating();
-          await complete(await resumeDevice(device));
+          await complete(await resumeDevice(device, true));
           return;
         } catch (error) {
           if (!['SESSION_EXPIRED', 'INVALID', 'FORBIDDEN'].includes(error.code) && error.code) {
@@ -393,7 +423,7 @@
             onAuthenticating();
             const keys = savedDevice && await savedDevice.create().catch(() => null);
             const result = await call({
-              action: 'login', credential: response.credential, nonce: challenge.nonce,
+              action: 'login', credential: response.credential, nonce: challenge.nonce, startup: true,
               ...(keys ? { deviceModulus: keys.modulus } : {}),
             });
             if (keys && result.device)
@@ -407,7 +437,7 @@
   }
 
   window.aiboOperations = Object.freeze({
-    token, forget: () => productionRead ? endLive() : remember(null),
+    token, takeStartup, forget: () => productionRead ? endLive() : remember(null),
     setupLogin, invoke, productionRead, showMode, restrictEditing,
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').then(registration => {

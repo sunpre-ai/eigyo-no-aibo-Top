@@ -2327,7 +2327,10 @@ async function pwaReadDashboard(view, expectedToken){
     return {snapshot:await rpc('getDashboard',expectedToken,previewSelection?.alias||'',previewSelection?.role||'')};
   if(view.name==='home'&&(pwaListOpenPending||pwaLists?.scope!==pwaDisplayScope())){
     pwaListOpenPending=false;
-    const lists=await rpc('getPwaPreparedLists',expectedToken,previewSelection?.alias||'',previewSelection?.role||'').catch(error=>{if(error.code==='INVALID'||error.code==='BUSINESS_ERROR')return null;throw error;});
+    const startup=!previewSelection&&!role?window.aiboOperations.takeStartup?.(expectedToken):null;
+    if(startup?.lists?.home&&startup?.lists?.cases)return {snapshot:startup.lists.home,lists:startup.lists};
+    if(startup?.home)return {snapshot:startup.home};
+    const lists=await rpc('getPwaPreparedLists',expectedToken,previewSelection?.alias||'',previewSelection?.role||'','','startup').catch(error=>{if(error.code==='INVALID'||error.code==='BUSINESS_ERROR')return null;throw error;});
     if(lists?.home&&lists?.cases)return {snapshot:lists.home,lists};
   }
   const [snapshot,daily]=await Promise.all([
