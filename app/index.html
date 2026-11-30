@@ -602,6 +602,7 @@ async function confirmSchedulePriority(button){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-schedule-priority-read]');if(b)void confirmSchedulePriority(b);});
 
+const notificationReadLabel='確認済みにする';
 let notificationReadSession={token:'',pending:new Map(),confirmed:new Map(),queue:Promise.resolve()};
 function notificationReadState(){
   if(notificationReadSession.token!==token)notificationReadSession={token,pending:new Map(),confirmed:new Map(),queue:Promise.resolve()};
@@ -639,7 +640,7 @@ function updateNotificationReadButtons(){
   document.querySelectorAll('[data-notification-read]').forEach(button=>{
     const pending=state.pending.has(button.dataset.notificationRead);
     button.disabled=busy||!!data?.adminPreview||!!previewSelection||pending;
-    button.textContent=pending?'保存中…':'確認しました';
+    button.textContent=pending?'保存中…':notificationReadLabel;
     if(pending)button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');
   });
 }
@@ -680,7 +681,7 @@ async function confirmNotificationRead(button){
       if(token!==state.token)return;
       applyNotificationReadResult(state,id,snapshot);cue.saved();
     }catch(error){cue.failed();
-      if(token===state.token&&data&&!data.adminPreview&&!previewSelection&&!state.confirmed.has(id))message('確認状態の保存結果を確認できませんでした。もう一度「確認しました」を押してください。 '+(error.message||String(error)));
+      if(token===state.token&&data&&!data.adminPreview&&!previewSelection&&!state.confirmed.has(id))message('確認状態の保存結果を確認できませんでした。もう一度「'+notificationReadLabel+'」を押してください。 '+(error.message||String(error)));
     }finally{
       state.pending.delete(id);
       if(token===state.token&&data&&!data.adminPreview&&!previewSelection)refreshNotificationPanel();
@@ -808,7 +809,7 @@ function timberReminderHome(ps){if(!['CAD','管理者'].includes(role))return ''
 function notificationItem(x){
  const pending=notificationReadState().pending.has(x.id),lines=String(x.body||'').split(/\r?\n/).filter(Boolean),project=lines.shift()||'';
  const facts=lines.map(line=>'<p class="notification-fact">'+escape(line)+'</p>').join('');
- return '<article class="'+(x.unread?'notification-new':'reviewed-item')+'"><div class="notification-head">'+(x.unread?'<span class="new-mark">新着</span>':'<span class="progress-done">✓ 確認済</span>')+'<h3>'+escape(x.subject)+'</h3></div><p class="small notification-meta">'+escape(x.at)+' ／ '+(x.mailStatus==='アプリ内通知'?'アプリ内通知':'メール：'+escape(x.mailStatus))+'</p><div class="notification-body"><p class="notification-project">'+escape(project)+'</p>'+facts+'</div>'+(!x.unread&&x.readAt?'<p class="small">確認：'+escape(x.readAt)+' ／ '+escape(data.user.name)+'</p>':'')+'<div class="notification-actions">'+(x.unread?'<button class="primary" data-notification-read="'+escape(x.id)+'"'+(pending?' disabled aria-busy="true"':'')+'>'+(pending?'保存中…':'確認済みにする')+'</button>':'')+((x.id?.startsWith('quote-intake:')||x.id?.startsWith('quote-admin-created:')||x.id?.startsWith('quote-cad-leader:'))&&x.caseId&&(x.id.startsWith('quote-cad-leader:')||(data.notifications?.openableCaseIds?.includes(x.caseId)??data.projects?.some(p=>p.id===x.caseId)))?'<button type="button" data-case="'+escape(x.caseId)+'">'+(x.id.startsWith('quote-cad-leader:')?'CAD担当を決める':x.id.startsWith('quote-admin-created:')?'登録された案件を開く':'依頼の案件を開く')+'</button>':'')+'</div></article>';
+ return '<article class="notification-card '+(x.unread?'notification-new':'reviewed-item')+'"><div class="notification-head">'+(x.unread?'<span class="new-mark">新着</span>':'<span class="progress-done">✓ 確認済</span>')+'<h3>'+escape(x.subject)+'</h3></div><p class="small notification-meta">'+escape(x.at)+' ／ '+(x.mailStatus==='アプリ内通知'?'アプリ内通知':'メール：'+escape(x.mailStatus))+'</p><div class="notification-body"><p class="notification-project">'+escape(project)+'</p>'+facts+'</div>'+(!x.unread&&x.readAt?'<p class="small">確認：'+escape(x.readAt)+' ／ '+escape(data.user.name)+'</p>':'')+'<div class="notification-actions">'+(x.unread?'<button class="primary" data-notification-read="'+escape(x.id)+'"'+(pending?' disabled aria-busy="true"':'')+'>'+(pending?'保存中…':notificationReadLabel)+'</button>':'')+((x.id?.startsWith('quote-intake:')||x.id?.startsWith('quote-admin-created:')||x.id?.startsWith('quote-cad-leader:'))&&x.caseId&&(x.id.startsWith('quote-cad-leader:')||(data.notifications?.openableCaseIds?.includes(x.caseId)??data.projects?.some(p=>p.id===x.caseId)))?'<button type="button" data-case="'+escape(x.caseId)+'">'+(x.id.startsWith('quote-cad-leader:')?'CAD担当を決める':x.id.startsWith('quote-admin-created:')?'登録された案件を開く':'依頼の案件を開く')+'</button>':'')+'</div></article>';
 }
 function notificationPage(){const state=pwaNotificationPageState();const scheduleNote=role==='営業'?'<p class="small">担当案件の上棟日・第一出荷日の未確認の変更は、このページの上部で変更前→変更後を確認できます。下の一覧はその他のお知らせです。</p>':'';const n=pwaVisibleNotifications(data.notifications),fresh=n.items.filter(x=>x.unread),read=n.items.filter(x=>!x.unread);return '<section id="notification-panel" class="panel">'+scheduleNote+'<h2>🔔 '+(role==='営業'?'その他のお知らせ':'お知らせ')+(state?'':' <span class="pill">新着 '+n.unread+'件</span>')+'</h2>'+state+(state?'':('<p class="small">確認したお知らせは下の「確認済み」に移ります。メールの送信状況とは別です。</p>'+(!fresh.length?'<p class="progress-done">✓ '+(role==='営業'?'その他の未確認のお知らせ':'未確認のお知らせ')+'はありません。</p>':'')+fresh.map(notificationItem).join('')+(read.length?'<details><summary>✓ 確認済みのお知らせ '+read.length+'件</summary>'+read.map(notificationItem).join('')+'</details>':'')))+'</section>';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plan-reviewed]');if(b)task(async()=>{await rpc('acknowledgeCompanionPlan',token,b.dataset.planReviewed,b.dataset.requestId);await load();message('✓ 予定を確認済みにしました。「本日確認した予定」に移しました');});});
