@@ -27,7 +27,7 @@
     RESULT_UNKNOWN: '保存結果を確認できませんでした。案件や履歴を確認してから次の操作を行ってください。',
     RESULT_CONFIRMED: '処理は完了しています。最新情報を取得して結果を確認してください。',
     CONFLICT: '同じ保存要求で入力が変わっています。保存結果を確認してください。',
-    BUSY: '処理が混み合っています。少し待ってから再試行してください。',
+    BUSY: 'ほかの処理と一時的に重なりました。数秒待ってから再試行してください。',
     INVALID_REQUEST_ID: '保存要求の期限が切れました。画面と端末時刻を確認してください。',
   };
   const errorFor = (code, detail) => Object.assign(Error([detail, messages[code] || '操作を完了できませんでした。'].filter(Boolean).join(' ')), { code });
