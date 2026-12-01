@@ -77,6 +77,15 @@ function workFocusHome(ps){
  const update=({p,events})=>'<article><h3>'+escape(p.customer+' ／ '+p.site)+' <span class="pill">'+events.length+'件をまとめて表示</span></h3>'+events.slice(0,3).map(e=>'<p><strong>'+escape(e.title)+'</strong><br><small>'+escape(e.at+' ／ '+e.by)+'</small><br>'+escape(e.detail||'')+'</p>').join('')+(events.length>3?'<p class="small">ほかの変更は案件の履歴で確認できます。</p>':'')+'<button type="button" '+(role==='管理者'?'data-work-case':'data-case')+'="'+escape(p.id)+'">変更内容・共有進捗を見る</button></article>';
  return '<section class="panel work-focus" aria-label="重要連絡の確認待ち"><h2>📣 重要連絡の確認待ち <span class="pill">'+pending.length+'件</span></h2><p class="small">日程変更・受注キャンセルの通知先ごとの確認です。メール送信済みと、相手がアプリの「確認しました」を押した状態は別に表示します。確認は作業完了を意味しません。</p>'+(pending.length?pending.slice(0,4).map(notice).join('')+(pending.length>4?'<details><summary>ほかの確認待ち '+(pending.length-4)+'件</summary>'+pending.slice(4).map(notice).join('')+'</details>':''):'<p class="progress-done">現在、記録で確認できる重要連絡の確認待ちはありません。</p>')+(done.length?'<details><summary>相手の確認が済んだ連絡 '+done.length+'件</summary>'+done.slice(0,20).map(notice).join('')+'</details>':'')+'<p class="small">日程変更は現在保持されている最新の通知、キャンセルは有効な登録が対象です。アプリ外の口頭・メール返信は自動で確認済みになりません。</p></section><details class="panel"><summary>🕒 未確認の進捗を案件ごとにまとめて確認 '+updates.length+'案件</summary><p class="small">細かな進捗は案件単位でまとめます。「変更内容を確認しました」は案件の履歴から記録できます。最新情報は「案件データを更新」で取得してください。</p>'+updates.slice(0,5).map(update).join('')+(updates.length>5?'<details><summary>ほかの更新 '+(updates.length-5)+'案件</summary>'+updates.slice(5).map(update).join('')+'</details>':'')+(!updates.length?'<p>未確認の進捗変更はありません。</p>':'')+'</details>';
 }
+function quoteCadDrawingPending(p,state){
+ const version=Number(p.quoteVersion||p.quoteVersions?.at(-1)?.number||1);
+ if(['図面下打ち','下打ち','図面下打ち中','訂正','図面訂正中'].includes(p.stage))return true;
+ if(['図面提出','図面提出済','図面入力完了','見積書提出','見積提出'].includes(p.stage))return false;
+ if(p.quoteCadTask?.version===version)return p.quoteCadTask.pending;
+ if(state.key==='revision')return true;
+ if(p.cadProgress?.stage==='図面提出済'&&Number(p.cadProgress.quoteVersion||1)===version)return false;
+ return state.key!=='submitted'&&!state.steps.some(s=>s.label==='図面入力'&&s.done);
+}
 function todayWorkItems(ps,team=false){
  const today=data.today,soon=new Date(Date.parse(today+'T00:00:00Z')+3*86400000).toISOString().slice(0,10),items=new Map(),manager=role==='管理者'||team&&role==='CAD'&&!!data.user?.cadLeader;
  const add=(p,key,title,due,note,options={})=>{
@@ -101,7 +110,7 @@ function todayWorkItems(ps,team=false){
   if(p.outcome==='見積'){
    const state=caseVisualState(p),submitted=state.key==='submitted',drawn=state.steps.some(s=>s.label==='図面入力'&&s.done);
    if(sales&&!submitted)add(p,'quote-sales',drawn?'見積書を作成・提出する':'見積提出に向け図面・打ち合わせを段取りする',p.quoteDeadline,'見積提出期限。図面の準備状況を確認して進めましょう。',{owner:'営業',blocking:drawn});
-   if(cad&&!p.cadWorkExclusion?.excluded&&!drawn&&!submitted)add(p,'quote-cad',state.key==='revision'?'見積図面を修正し、入力完了を報告する':'見積図面を作成し、入力完了を報告する',p.cadProgress?.due||p.quoteDeadline,'営業の見積作成へ引き継ぎます。期限はCADの登録期限、未登録なら見積提出期限です。',{owner:'CAD'});
+   if(cad&&!p.cadWorkExclusion?.excluded&&quoteCadDrawingPending(p,state))add(p,'quote-cad',state.key==='revision'?'見積図面を修正し、入力完了を報告する':'見積図面を作成し、入力完了を報告する',p.cadProgress?.due||p.quoteDeadline,'営業の見積作成へ引き継ぎます。期限はCADの登録期限、未登録なら見積提出期限です。',{owner:'CAD'});
    if(sales&&submitted&&!p.followed)add(p,'follow','見積提出後の連絡・打ち合わせを確認する',p.salesProgress?.due,'先方への次の連絡日と対応を案件に記録しましょう。',{owner:'営業'});
   }
   if(p.source==='データ'&&p.outcome==='受注'&&!p.salesRecorded){
