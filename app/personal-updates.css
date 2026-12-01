@@ -1,0 +1,14 @@
+/* 相棒は入力欄を覆わず、利用者が開いたときだけ説明を表示する。 */
+#pwa-update-companion{position:fixed;right:18px;bottom:18px;z-index:45;display:flex;align-items:flex-end;gap:10px;max-width:calc(100vw - 28px)}
+#pwa-update-companion[hidden],#pwa-update-companion [hidden]{display:none!important}
+#pwa-update-companion .companion-toggle{position:relative;flex:none;width:70px;height:70px;padding:5px;border:2px solid #8cbfa7;border-radius:50%;background:#e6f4eb;box-shadow:0 3px 12px #214f3b28}
+#pwa-update-companion img{object-fit:contain;border-radius:50%}
+#pwa-update-companion .companion-dot{position:absolute;right:0;top:0;width:17px;height:17px;border:2px solid white;border-radius:50%;background:#d52c42}
+#pwa-update-companion .companion-toggle[data-pending]::before{content:'更新あり';position:absolute;bottom:calc(100% + 7px);right:0;white-space:nowrap;padding:4px 9px;border-radius:10px;background:#286e59;color:white;font-size:13px}
+body:has(#content input:focus,#content textarea:focus,#content select:focus) #pwa-update-companion{visibility:hidden;pointer-events:none}
+#pwa-update-companion .companion-bubble{order:-1;width:320px;max-width:calc(100vw - 112px);max-height:65vh;overflow:auto;padding:16px;border:1px solid #9cc8b0;border-radius:17px;background:white;box-shadow:0 3px 18px #214f3b25}
+#pwa-update-companion .companion-bubble p{font-size:14px;line-height:1.6;margin:8px 0}
+#pwa-update-companion .companion-apply{background:#286e59;color:white;width:100%;font-weight:700}
+#pwa-update-companion summary{cursor:pointer;font-size:13px;margin-top:12px}
+#pwa-update-companion .companion-edit-note{color:#8b4b13}
+@media(max-width:760px){#pwa-update-companion{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}#pwa-update-companion .companion-toggle{width:60px;height:60px}#pwa-update-companion img{width:46px;height:46px}#pwa-update-companion .companion-bubble{max-width:calc(100vw - 96px);padding:13px}}
