@@ -151,9 +151,46 @@ function todayWorkItems(ps,team=false){
 function isRestSalesPlan(p){return p.locationType==='休み'||[p.purpose,p.place].some(v=>/^(?:休み|お休み|休暇|有休|有給|有給休暇|年休|代休|公休|振替休日|休日)$/.test(String(v||'').replace(/[\s　]/g,'')));}
 function workEncouragement(text,mood='happy'){return '<div class="work-cheer">'+caseProgressBird(mood)+'<p>'+escape(text)+'</p></div>';}
 function todayWorkHome(ps){
- const items=todayWorkItems(ps),labels={all:'すべて',overdue:'期限超過',today:'本日まで',blocking:'引き継ぎ・回答待ち',soon:'3日以内',waiting:'相手の返事・入荷待ち',missing:'期限・担当の確認',later:'これから'},groups=Object.keys(labels).filter(k=>k!=='all');
- const row=t=>'<article class="today-work-card work-'+t.group+'" data-work-group="'+t.group+'"><span class="pill">'+labels[t.group]+'</span><h3>'+escape(t.title)+'</h3><p><strong>'+escape([t.customer,t.site].filter(Boolean).join(' ／ '))+'</strong></p><p class="small">担当：'+escape(t.owner||'未割り当て')+'（'+escape(t.ownerRole)+'） ／ '+(t.due?'期限・目標：<strong>'+escape(t.due)+'</strong>':'期限未設定・確認してください')+'</p><p class="small">'+escape(t.note)+'</p><button type="button" '+(t.target?'data-tab="'+t.target+'"':role==='管理者'?'data-work-case="'+escape(t.caseId)+'"':'data-case="'+escape(t.caseId)+'"')+'>対応画面を開く</button></article>';
- return '<section class="panel today-work" aria-label="今日の自分の仕事"><div class="today-work-heading"><div><p class="small">'+escape(data.today)+' ／ '+escape(data.user.name)+'さん</p><h2>'+(role==='管理者'?'今日のチームの仕事':'今日の自分の仕事')+'</h2><p>期限の近い仕事から、一つずつ。一緒に進めよう！</p></div>'+caseProgressBird('happy')+'</div><div class="work-counts">'+['overdue','today','blocking','missing'].map(k=>'<a class="work-count work-'+k+'"'+(items.some(t=>t.group===k)?' href="#work-'+k+'"':' aria-disabled="true"')+'><span>'+labels[k]+'</span><strong>'+items.filter(t=>t.group===k).length+'<small>件</small></strong></a>').join('')+'</div><p class="small">作業ごとの件数です。同じ案件に複数の仕事があります。完了は各対応画面で登録します。期限未設定・未登録の仕事も表示しています。</p>'+(items.length?groups.map((k,index)=>{const ts=items.filter(t=>t.group===k);if(!ts.length)return '';return '<section class="work-group" id="work-'+k+'"><h3>'+labels[k]+' <span class="pill">'+ts.length+'件</span></h3>'+(index===2?workEncouragement('ひと声かけて、次の担当者へつなごう！'):index===4?workEncouragement('返事待ちも忘れずに。次に確認する日を決めておこう。','thinking'):'')+ts.slice(0,4).map(row).join('')+(ts.length>4?'<details><summary>ほかの'+labels[k]+' '+(ts.length-4)+'件を見る</summary>'+ts.slice(4).map(row).join('')+'</details>':'')+'</section>';}).join(''):workEncouragement('今の記録では対応が必要な仕事はありません。今日も応援しているよ！','celebrate'))+'<p class="small">最新のシート・登録情報をもとに表示します。入荷済みや作業完了の未登録、別途管理している仕事も、担当者間で確認してください。</p></section>';
+ const labels={overdue:'期限超過',today:'本日まで',blocking:'引き継ぎ・回答待ち',soon:'3日以内',waiting:'相手の返事・入荷待ち',missing:'期限・担当の確認',later:'これから'};
+ // todayWorkItems は優先度・期限順。物件内の先頭作業で掲載区分を決める。
+ const frames=new Map();
+ for(const task of todayWorkItems(ps)){
+  const key=task.caseId?'case:'+task.caseId:'task:'+task.id;
+  if(!frames.has(key))frames.set(key,[]);
+  frames.get(key).push(task);
+ }
+ const sections=new Map(Object.keys(labels).map(key=>[key,[]]));
+ for(const tasks of frames.values())sections.get(tasks[0].group).push(tasks);
+ const targetLabels={questions:'確認依頼を開く',schedule:'予定を開く',prospects:'開拓先を開く'};
+ function taskRow(task){
+  const target=task.target?'<button type="button" data-tab="'+escape(task.target)+'">'+escape(targetLabels[task.target]||'対応画面を開く')+'</button>':'';
+  return '<li class="work-task"><div class="work-task-text"><strong>'+escape(task.title)+'</strong>'+
+   (task.note?'<p class="small">'+escape(task.note)+'</p>':'')+'</div>'+
+   '<div class="work-task-meta"><span class="pill">'+labels[task.group]+'</span><span>'+escape(task.due||'期限未設定')+'</span>'+
+   '<span>担当：'+escape(task.owner||'未割り当て')+'（'+escape(task.ownerRole)+'）</span>'+target+'</div></li>';
+ }
+ function caseFrame(tasks){
+  const first=tasks[0],name=[first.customer,first.site].filter(Boolean).join(' ／ ');
+  const open=first.caseId?'<button type="button" '+(role==='管理者'?'data-work-case':'data-case')+'="'+escape(first.caseId)+'">案件を開く</button>':'';
+  return '<article class="today-work-card work-'+first.group+'"><div class="work-case-head"><h4>'+escape(name||'その他の仕事')+'</h4>'+open+
+   '</div><ul class="work-task-list">'+tasks.map(taskRow).join('')+'</ul></article>';
+ }
+ function section(key,entries){
+  if(!entries.length)return '';
+  const remaining=entries.length-4;
+  return '<section class="work-group" id="work-'+key+'"><h3>'+labels[key]+' <span class="pill">'+entries.length+'件</span></h3>'+
+   entries.slice(0,4).map(caseFrame).join('')+(remaining>0?'<details><summary>ほかの'+labels[key]+' '+remaining+'件を見る</summary>'+
+   entries.slice(4).map(caseFrame).join('')+'</details>':'')+'</section>';
+ }
+ const counts=['overdue','today','blocking','missing'].map(key=>{
+  const count=sections.get(key).length;
+  return '<a class="work-count work-'+key+'"'+(count?' href="#work-'+key+'"':' aria-disabled="true"')+'><span>'+labels[key]+
+   '</span><strong>'+count+'<small>件</small></strong></a>';
+ }).join('');
+ return '<section class="panel today-work" aria-label="今日の仕事"><div class="today-work-heading"><div><p class="small">'+escape(data.today)+' ／ '+
+  escape(data.user.name)+'さん</p><h2>'+(role==='管理者'?'今日のチームの仕事':'今日の自分の仕事')+'</h2></div>'+caseProgressBird('happy')+
+  '</div><div class="work-counts">'+counts+'</div><p class="small">物件ごとに、最も優先度の高い区分で1件と数えます。物件に紐づかない予定・作業は個別に表示します。</p>'+
+  (frames.size?[...sections].map(([key,entries])=>section(key,entries)).join(''):workEncouragement('今の記録では対応が必要な仕事はありません。','celebrate'))+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='menu-toggle'){const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));$('app').classList.toggle('menu-open',open);}else if(b.dataset.tab){$('app').classList.remove('menu-open');$('menu-toggle').setAttribute('aria-expanded','false');}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-work-case]');if(!b||role!=='管理者')return;const p=data.projects.find(p=>p.id===b.dataset.workCase);if(!p)return;const dialog=$('case-activity-dialog');dialog.innerHTML='<button type="button" data-case-history-close>閉じる</button><h2>'+escape(p.customer+' ／ '+p.site)+'</h2>'+sharedProgressPanel(p)+caseDates(p)+shipmentProgressCard(p,true);dialog.showModal();});
