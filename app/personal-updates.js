@@ -34,7 +34,12 @@
       try {
         const result = await options.fetch(pending?.revision || baseline?.revision || '', !primed);
         if (ticket !== generation || options.context()?.scope !== expected) { sync(); return; }
-        if (!result?.enabled || !result.available) { error = '更新用データを準備中です。'; changed(); return; }
+        if (result?.enabled === false) {
+          baseline = pending = null; primed = false;
+          options.badge?.(false); options.closeNotice?.();
+          error = 'この表示では本人向け更新を利用できません。画面を更新してください。'; changed(); return;
+        }
+        if (!result?.available) { error = '更新用データを準備中です。'; changed(); return; }
         if (result.syncedAt < checkedAt) return;
         checkedAt = result.syncedAt; error = '';
         if (!baseline) baseline = { revision: result.revision, items: result.items };
@@ -86,7 +91,7 @@
     const dirty = new Set();
     const hasEdits = () => {
       for (const form of dirty) if (!form.isConnected) dirty.delete(form);
-      return dirty.size > 0;
+      return dirty.size > 0 || !!document.querySelector?.('dialog[open]');
     };
     const mobile = !!navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

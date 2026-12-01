@@ -78,6 +78,14 @@ test('古い控えと通信失敗では、保留中の候補や表示を上書�
   assert.equal(f.controller.state().pending, 1); assert.match(f.controller.state().error, /接続/);
 });
 
+test('現在の役割で利用できなくなったら、古い更新候補もバッジも解除する', async () => {
+  const f = fixture(); f.controller.adopt({ revision: 'v1', items: {} });
+  f.replies.push(f.result('v2', { a: '2' })); await f.controller.poll(true);
+  f.replies.push({ enabled: false }); await f.controller.poll(true);
+  assert.equal(f.controller.state().pending, 0); assert.equal(f.effects.badge.at(-1), false);
+  assert.equal(await f.controller.apply(), false);
+});
+
 test('ポーリングを重ねず、保存後の遅延応答はキャッシュへ入れない', async () => {
   const f = fixture(); let finish;
   f.replies.push(new Promise(resolve => { finish = resolve; }));
