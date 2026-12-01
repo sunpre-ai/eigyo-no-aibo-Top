@@ -100,9 +100,9 @@
     try { desktopNotice = !mobile && localStorage.getItem(preference) === '1'; } catch (_) { /* 設定を保存できなくても使える。 */ }
     const root = document.createElement('aside');
     root.id = 'pwa-update-companion'; root.hidden = true;
-    root.innerHTML = '<button type="button" class="companion-toggle" aria-label="相棒からのお知らせ" aria-expanded="false">' +
-      '<img src="./workspace-bird.png" alt="" width="56" height="56"><span class="companion-dot" hidden></span></button>' +
-      '<section class="companion-bubble" hidden aria-label="相棒からのお知らせ"><strong>営業の相棒</strong>' +
+    root.innerHTML = '<button type="button" class="companion-toggle" aria-label="さんぴーからのお知らせ" aria-expanded="false">' +
+      '<img src="./workspace-bird.png" alt="" width="56" height="56"><span class="companion-dot" hidden></span><span class="companion-name">さんぴー</span></button>' +
+      '<section class="companion-bubble" hidden aria-label="さんぴーからのお知らせ"><strong>さんぴーからのお知らせ</strong>' +
       '<p class="companion-message" role="status" aria-live="polite"></p><button type="button" class="companion-apply" hidden>更新を反映する</button>' +
       '<p class="companion-edit-note" hidden>入力を保存するか、入力画面を閉じてから反映できます。</p>' +
       '<details><summary>バッジ・通知の設定</summary><p class="companion-capability"></p><button type="button" class="companion-permission"></button>' +
@@ -121,7 +121,7 @@
     }
     function notify() {
       if (mobile || !desktopNotice || !permissionSupported || Notification.permission !== 'granted') return;
-      registration()?.then(reg => reg?.showNotification('営業の相棒：更新があります', {
+      registration()?.then(reg => reg?.showNotification('営業のさんぴー：更新があります', {
         body: 'アプリを開いて、相棒から更新を反映してください。', tag, icon: './icon-192.png', silent: true,
       })).catch(() => {});
     }
@@ -151,7 +151,7 @@
       get('apply').disabled = state.applying || !!context?.busy || hasEdits();
       get('apply').textContent = state.applying ? '反映しています…' : '更新を反映する';
       get('edit-note').hidden = !state.pending || !hasEdits();
-      get('toggle').setAttribute('aria-label', state.pending ? '相棒：更新があります' : '相棒からのお知らせ');
+      get('toggle').setAttribute('aria-label', state.pending ? '相棒：更新があります' : 'さんぴーからのお知らせ');
       settings();
     }
     controller = createController({ ...adapter, context: () => ({ ...adapter.context(), hasEdits: hasEdits(), hidden: document.hidden }), badge, notify, closeNotice, onChange: update });

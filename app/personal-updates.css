@@ -1,4 +1,4 @@
-/* 相棒は入力欄を覆わず、利用者が開いたときだけ説明を表示する。 */
+/* さんぴーは入力欄を覆わず、利用者が開いたときだけ説明を表示する。 */
 #pwa-update-companion{position:fixed;right:18px;bottom:18px;z-index:45;display:flex;align-items:flex-end;gap:10px;max-width:calc(100vw - 28px)}
 #pwa-update-companion[hidden],#pwa-update-companion [hidden]{display:none!important}
 #pwa-update-companion .companion-toggle{position:relative;flex:none;width:70px;height:70px;padding:5px;border:2px solid #8cbfa7;border-radius:50%;background:#e6f4eb;box-shadow:0 3px 12px #214f3b28}
@@ -12,3 +12,5 @@ body:has(#content input:focus,#content textarea:focus,#content select:focus) #pw
 #pwa-update-companion summary{cursor:pointer;font-size:13px;margin-top:12px}
 #pwa-update-companion .companion-edit-note{color:#8b4b13}
 @media(max-width:760px){#pwa-update-companion{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}#pwa-update-companion .companion-toggle{width:60px;height:60px}#pwa-update-companion img{width:46px;height:46px}#pwa-update-companion .companion-bubble{max-width:calc(100vw - 96px);padding:13px}}
+
+#pwa-update-companion .companion-name{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;padding:1px 7px;border:1px solid #8cbfa7;border-radius:9px;background:#fff;color:#175443;font-size:13px;line-height:1.5;font-weight:700}
