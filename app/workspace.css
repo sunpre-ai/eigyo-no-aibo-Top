@@ -170,6 +170,9 @@
   .pwa-workspace #leader-drawing-home .notification-new { padding: .85rem; }
   .pwa-workspace .notification-actions { align-items: stretch; }
 }
+
+.pwa-workspace .pwa-home-mascot{display:flex;flex:none;align-items:center;flex-direction:column;gap:2px}
+.pwa-workspace .pwa-mascot-name{font-size:.75rem;line-height:1.4;font-weight:700;white-space:nowrap}
 .today-work .work-case-head {
   display: flex;
   align-items: center;

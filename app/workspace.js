@@ -168,8 +168,14 @@
         const bird = document.createElement('img');
         bird.className = 'pwa-home-bird';
         bird.src = './workspace-bird.png';
-        bird.alt = '';
-        previous.replaceWith(bird);
+        bird.alt = '皆を応援する小鳥のさんぴー';
+        const mascot = document.createElement('span');
+        mascot.className = 'pwa-home-mascot';
+        const caption = document.createElement('span');
+        caption.className = 'pwa-mascot-name';
+        caption.textContent = 'さんぴー';
+        mascot.append(bird, caption);
+        previous.replaceWith(mascot);
       }
       if (heading) homeSummary.append(heading, work.querySelector('.work-counts'));
       content.prepend(work);
