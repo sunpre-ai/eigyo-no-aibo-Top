@@ -350,6 +350,7 @@
       }
       if (write) {
         clearRequest(key);
+        window.dispatchEvent(new Event('aibo-business-saved'));
         if (showWriteStatus) status(response.value?.saved === true ? '保存しました。' : '処理結果を確認しました。');
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }

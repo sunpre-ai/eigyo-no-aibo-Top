@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="./workspace.css">
 <script src="./workspace.js"></script>
 <script src="./configuration.js"></script><script src="./remembered-device.js"></script><script src="./operations.js"></script>
+<script src="./personal-updates.js"></script><link rel="stylesheet" href="./personal-updates.css">
 <style>#pwa-google-login{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}#pwa-google-login button{width:auto}#pwa-operation-status{font-size:.85rem;color:#365b50}.pwa-test-context{margin-top:.5rem;font-size:.9rem}.pwa-production-read .pwa-test-context{font-weight:700}</style>
 </head><body class="pwa-workspace"><header class="pwa-topbar"><span class="pwa-brand">営業の相棒</span>
       <div id="pwa-context" class="pwa-test-context" hidden>隔離試験環境</div>
@@ -218,7 +219,7 @@ async function task(fn,title='更新中です'){
 async function load(){try{await loadData();}catch(e){if(String(e.message||e).includes('ログインの有効期限')){clearLoginStorage();token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;$('app').hidden=true;$('login').hidden=false;}throw e;}finally{if(!busy)hideLoading();}}
 let dashboardLoadPromise=null;let dashboardLoadKey='';
 async function loadData(){const key=pwaViewKey();if(dashboardLoadPromise&&dashboardLoadKey===key)return dashboardLoadPromise;dashboardLoadKey=key;const pending=performDashboardLoad_();dashboardLoadPromise=pending;try{return await pending;}finally{if(dashboardLoadPromise===pending)dashboardLoadPromise=null;}}
-async function performDashboardLoad_(){const expectedToken=token,expectedPreview=JSON.stringify(previewSelection),expectedRole=role,expectedPrioritySequence=nextSchedulePriorityRead();const view=pwaTargetView(),key=pwaViewKey(view),started=performance.now(),read=++pwaDashboardRead;const {snapshot,daily,lists}=await pwaReadDashboard(view,expectedToken);if(read!==pwaDashboardRead||pwaViewKey()!==key||token!==expectedToken||JSON.stringify(previewSelection)!==expectedPreview||role!==expectedRole)return;pwaAcceptDashboard(snapshot,view,daily,started,lists);snapshot.schedulePriority=mergeSchedulePrioritySnapshot(snapshot.schedulePriority,expectedPrioritySequence,!!snapshot.adminPreview);data=snapshot;$('project-data-warning').hidden=!snapshot.projectRowsUnavailable;data.notifications=mergeNotificationSnapshot(data.notifications);$('pwa-startup').hidden=true;$('login').hidden=true;$('app').hidden=false;$('user').textContent=data.adminPreview?data.adminUser.name+'（管理者）':data.user.name;const old=role;role=data.activeRole||(data.user.roles.includes(old)?old:data.user.roles[0]);const rootRoles=data.adminUser?.roles||data.user.roles;$('role').innerHTML=rootRoles.map(r=>'<option value="'+escape(r)+'">'+escape(r)+'</option>').join('')+(data.previewPeople||[]).map(p=>'<option value="preview:'+escape(p.role)+':'+escape(p.alias)+'">'+(p.role==='CAD'?'図面':'営業')+'：'+escape(p.name)+(p.cadLeader?'（リーダー）':'')+'（試験運用・閲覧）</option>').join('');$('role').value=data.adminPreview?'preview:'+data.adminPreview.role+':'+data.adminPreview.alias:role;updateNotificationBadge();startNotificationPolling();if(tab==='cad-monthly'&&cadMonthlyState?.month)cadMonthlyState=await rpc('getCadMonthly',token,cadMonthlyState.month);if(tab==='performance'&&salesMonthlyState?.month)salesMonthlyState=await rpc('getSalesMonthly',token,salesMonthlyState.month);render();}
+async function performDashboardLoad_(){const expectedToken=token,expectedPreview=JSON.stringify(previewSelection),expectedRole=role,expectedPrioritySequence=nextSchedulePriorityRead();const view=pwaTargetView(),key=pwaViewKey(view),started=performance.now(),read=++pwaDashboardRead;const {snapshot,daily,lists}=await pwaReadDashboard(view,expectedToken);if(read!==pwaDashboardRead||pwaViewKey()!==key||token!==expectedToken||JSON.stringify(previewSelection)!==expectedPreview||role!==expectedRole)return;if(window.aiboPersonalCompanion?.state().applying&&window.aiboPersonalCompanion.hasEdits())return;pwaAcceptDashboard(snapshot,view,daily,started,lists);snapshot.schedulePriority=mergeSchedulePrioritySnapshot(snapshot.schedulePriority,expectedPrioritySequence,!!snapshot.adminPreview);data=snapshot;$('project-data-warning').hidden=!snapshot.projectRowsUnavailable;data.notifications=mergeNotificationSnapshot(data.notifications);$('pwa-startup').hidden=true;$('login').hidden=true;$('app').hidden=false;$('user').textContent=data.adminPreview?data.adminUser.name+'（管理者）':data.user.name;const old=role;role=data.activeRole||(data.user.roles.includes(old)?old:data.user.roles[0]);const rootRoles=data.adminUser?.roles||data.user.roles;$('role').innerHTML=rootRoles.map(r=>'<option value="'+escape(r)+'">'+escape(r)+'</option>').join('')+(data.previewPeople||[]).map(p=>'<option value="preview:'+escape(p.role)+':'+escape(p.alias)+'">'+(p.role==='CAD'?'図面':'営業')+'：'+escape(p.name)+(p.cadLeader?'（リーダー）':'')+'（試験運用・閲覧）</option>').join('');$('role').value=data.adminPreview?'preview:'+data.adminPreview.role+':'+data.adminPreview.alias:role;updateNotificationBadge();startNotificationPolling();if(tab==='cad-monthly'&&cadMonthlyState?.month)cadMonthlyState=await rpc('getCadMonthly',token,cadMonthlyState.month);if(tab==='performance'&&salesMonthlyState?.month)salesMonthlyState=await rpc('getSalesMonthly',token,salesMonthlyState.month);render();window.aiboPersonalCompanion?.adopt(lists?.personal,lists?.syncedAt);setTimeout(pwaReadPreparedQuietly,1200);}
 function applyPreviewReadOnly(){const preview=!!data?.adminPreview,review=!!data?.readOnlyReview,banner=$('admin-preview-banner');banner.hidden=!preview&&!review;if(preview||review){banner.textContent=review?'閲覧専用：全体や各担当者の画面を確認できます。保存・確認済み登録・通知送信はできません。上の「表示する役割」で確認する画面を選んでください。':'🧪 試験運用の画面確認：'+data.adminPreview.name+'さんの'+(role==='CAD'?'CAD':'営業')+'画面を閲覧中（登録・変更はできません）。管理者画面へ戻るには上の「表示する役割」で管理者を選んでください。日程変更は閲覧できますが、通常のお知らせは本人の画面で確認します。';document.querySelectorAll('#content form input,#content form select,#content form textarea,#content form button').forEach(e=>{if(e.closest('#daily-date-form')||e.closest('#cad-month-form')||e.closest('#sales-month-form')||e.closest('#sales-movement-month-form'))return;e.disabled=true;});document.querySelectorAll('[data-companion-check],[data-companion-action],[data-evening-check],[data-evening-edit]').forEach(e=>e.disabled=true);$('notifications').disabled=false;}}
 function updateMainNavigation(){
   const current=selected&&['home','cases'].includes(tab)?'cases':tab;
@@ -229,7 +230,7 @@ function updateMainNavigation(){
   });
   $('menu-toggle').textContent='☰ メニュー'+(label?'（表示中：'+label+'）':'');
 }
-function render(){if(!pwaEnsureDashboardView())return;document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();window.aiboOperations.restrictEditing();}
+function render(){if(!pwaEnsureDashboardView())return;document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
 function canCommunicate(p,wanted){return !!p&&!data.adminPreview&&role===wanted&&data.user.roles.includes(wanted)&&(wanted==='営業'?p.sales:p.cad)===data.user.alias}
 function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias)}
 function canSales(p){return !data.adminPreview&&role==='営業'&&(!p||!p.archived)&&data.user.roles.includes('営業')&&(!p||p.sales===data.user.alias)}
@@ -2349,6 +2350,7 @@ async function pwaReadDashboard(view, expectedToken){
   return {snapshot,daily};
 }
 function pwaAcceptDashboard(snapshot,view,daily,started,lists){
+  if(!lists&&window.aiboPersonalCompanion?.state().pending&&!window.aiboPersonalCompanion.state().applying)window.aiboPersonalCompanion.invalidate();
   const scope=pwaDisplayScope(snapshot.activeRole);
   const previous=pwaLoadedView?.scope===scope?data:null;
   if(lists?.notifications)snapshot.notifications=lists.notifications;
@@ -2464,6 +2466,7 @@ function pwaSyncNotifications(){
   return pending;
 }
 function pwaPollNotifications(){
+  if(window.aiboPersonalCompanion?.active())return;
   const feed=pwaNotificationState();
   if(!busy&&(!feed.prepared||!feed.ready))pwaSyncNotifications();
 }
@@ -2550,50 +2553,13 @@ async function pwaRefreshCurrentList(){
   }
 }
 function pwaReadPreparedQuietly(){
-  if(!token||!data||document.hidden||busy||pwaListRefresh||pwaListAutoRead||
-      window.aiboOperations.productionRead||Date.now()-pwaListAutoAt<300000)return;
-  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'numeric',hourCycle:'h23'}).format());
-  if(hour<6||hour>=21)return;
-  const scope=pwaDisplayScope(),expectedToken=token;
-  pwaListAutoAt=Date.now();
-  const prioritySequence=nextSchedulePriorityRead();
-  const pending=rpc('getPwaPreparedLists',expectedToken,previewSelection?.alias||'',previewSelection?.role||'');
-  pwaListAutoRead=pending;
-  pending.then(lists=>{
-    if(!lists?.home||!lists?.cases||pwaDisplayScope()!==scope||lists.role!==role)return;
-    const view=pwaTargetView(),previous=pwaListRecord(view,scope);
-    pwaStorePreparedLists(lists,scope);
-    const feed=pwaNotificationState(scope);
-    if(lists.notifications){
-      feed.prepared=true;
-      if(lists.syncedAt>feed.at){
-        feed.ready=true;feed.error=false;feed.pending=null;feed.at=lists.syncedAt;
-        data.notifications=mergeNotificationSnapshot(lists.notifications);
-        data.schedulePriority=mergeSchedulePrioritySnapshot(lists.home.schedulePriority,prioritySequence);
-        if(!selected||tab!=='notifications')refreshNotificationPanel();
-        refreshSchedulePriority();
-        pwaUpdateListSync();
-      }
-    }else if(!lists.notifications&&feed.prepared){
-      feed.prepared=false;feed.ready=false;feed.at=0;
-      data.notifications={unread:0,items:[]};
-      if(!selected||tab!=='notifications')refreshNotificationPanel();
-      pwaUpdateListSync();
-      pwaSyncNotifications();
-    }
-    if(previous===pwaListRecord(view,scope)||busy||pwaListRefresh||
-        document.querySelector('#content details[open], #content form:focus-within, dialog[open]'))return;
-    if(pwaRestoreListView(view))render();
-    else if(previous?.prepared){
-      pwaLoadedView=null;
-      render();
-    }
-  }).catch(()=>{}).finally(()=>{if(pwaListAutoRead===pending)pwaListAutoRead=null;});
+  window.aiboPersonalCompanion?.poll();
 }
 function pwaClearPreparedLists(){
   pwaLists=null;pwaListOpenPending=false;pwaListAutoRead=null;pwaListAutoAt=0;pwaListRefresh=null;
   pwaNotificationFeed=null;
   pwaClearConfirmationSession();
+  queueMicrotask(()=>window.aiboPersonalCompanion?.sync());
 }
 setInterval(pwaReadPreparedQuietly,60000);
 document.addEventListener('visibilitychange',pwaReadPreparedQuietly);
@@ -2716,6 +2682,47 @@ if($('pwa-login-retry'))$('pwa-login-retry').onclick=showPwaLogin;
 if(window.aiboOperations.productionRead){
   window.addEventListener('pagehide',()=>{data=null;$('content').replaceChildren();});
 }
+function pwaPersonalContext(){
+  return {scope:pwaDisplayScope(),loggedIn:!!token&&!!data,eligible:!!token&&!!data&&!previewSelection&&!data.adminPreview&&!data.readOnlyReview&&!window.aiboOperations.productionRead&&['営業','CAD'].includes(role)&&data.user.roles.includes(role),busy:busy||!!pwaListRefresh||!!dashboardLoadPromise};
+}
+function pwaPrimePersonalViews(result,replace=false){
+  if(!result.canPrime||!result.snapshot||result.role!==role||!pwaPersonalContext().eligible)return;
+  const scope=pwaDisplayScope();
+  if(pwaLists?.scope!==scope)pwaLists={scope};
+  for(const name of ['home','questions','troubles','prospects']){
+    if(!replace&&pwaLists[name])continue;
+    const base=pwaLists[name]?.value||data,next={...base,...result.snapshot};
+    next.notifications=result.snapshot.notifications||base.notifications||{unread:0,items:[]};
+    if(name==='home'){
+      next.projects=next.projects.filter(p=>!p.archived&&!p.sourceMissing&&p.outcome!=='失注');
+      if(role==='CAD'&&base.sharedTodayErections){
+        const other=base.sharedTodayErections.filter(p=>p.cad!==next.user.alias);
+        const own=next.projects.filter(p=>p.source==='データ'&&p.outcome==='受注'&&p.erection===next.today);
+        next.sharedTodayErections=[...other,...own];
+      }
+    }
+    pwaLists[name]={value:next,at:result.syncedAt,personal:true};
+  }
+}
+async function pwaApplyPersonalBatch(result){
+  if(window.aiboPersonalCompanion.hasEdits()||pwaPersonalContext().busy)return false;
+  const scope=pwaDisplayScope(),view=pwaTargetView(),key=pwaViewKey(view),position=window.scrollY;
+  const previous=pwaLists,loaded=pwaLoadedView,previousData=data;
+  if(result.snapshot)data={...data,notifications:result.snapshot.notifications||data.notifications,schedulePriority:result.snapshot.schedulePriority||data.schedulePriority};
+  pwaLists={scope};pwaLoadedView=null;pwaPrimePersonalViews(result,true);
+  try{
+    if(pwaRestoreListView(view))render();else await load();
+    if(pwaDisplayScope()!==scope)return false;
+    if(pwaViewKey()!==key||window.aiboPersonalCompanion.hasEdits()||pwaLoadedView?.key!==key){pwaLists=previous;pwaLoadedView=loaded;data=previousData;return false;}
+    if(result.snapshot?.notifications){pwaNotificationFeed={scope,ready:true,error:false,pending:null,at:result.syncedAt,prepared:true};updateNotificationBadge();refreshNotificationPanel();}
+    window.scrollTo({top:position,behavior:'instant'});return true;
+  }catch(error){if(pwaDisplayScope()===scope){pwaLists=previous;pwaLoadedView=loaded;data=previousData;}throw error;}
+}
+window.aiboPersonalCompanion=window.aiboPersonalUpdates.mount({
+  context:pwaPersonalContext,
+  fetch:(known,warm)=>rpc('getPwaPersonalUpdates',token,role,known,warm),
+  prime:pwaPrimePersonalViews,apply:pwaApplyPersonalBatch,
+});
 if(token)openPwaDashboard();else showPwaLogin();
 </script>
 </body></html>
