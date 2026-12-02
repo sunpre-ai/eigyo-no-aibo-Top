@@ -1254,7 +1254,7 @@ document.addEventListener('click', async e => {
         $('content').innerHTML =
           (typeof salesQuoteEntryPanel === 'function' ? salesQuoteEntryPanel() : '') + view();
     };
-    const row = (id) => model?.rows.find((q) => q.id === id);
+    const row = (id) => model?.rows?.find((q) => q.id === id);
     const button = (action, label, id = '', extra = '') =>
       '<button type="button" data-q="' +
       action +
@@ -1326,6 +1326,52 @@ document.addEventListener('click', async e => {
         else queueMicrotask(refresh);
       }
     }
+    function officeCalendar() {
+      const calendar = model.tabCalendar;
+      if (!calendar) return '';
+      const [from, to] = calendarWindow();
+      const params = new URLSearchParams({
+        src: calendar.calendarId, ctz: 'Asia/Tokyo', hl: 'ja',
+        mode: calendarMode === 'month' ? 'MONTH' : 'WEEK',
+        dates: from.replaceAll('-', '') + '/' + addDays(to, -1).replaceAll('-', ''),
+        showTitle: '0', showCalendars: '0', showNav: '0', showTabs: '0',
+      });
+      const url = 'https://calendar.google.com/calendar/embed?' + esc(params.toString());
+      const entries = loadedWindow === [from, to].join() ? calendar.entries : [];
+      return '<section class="quote-workspace" aria-label="北川さんのカレンダー"><h2>北川さんのカレンダー</h2>' +
+        '<div class="quote-controls">' + button('office-new', '＋ 予定を登録') +
+        '<a href="' + url + '" target="_blank" rel="noopener noreferrer">Googleカレンダーで開く</a></div>' +
+        '<div class="quote-controls">' + button('previous', '前へ') +
+        '<label>表示日 <input type="date" id="office-calendar-day" value="' + esc(range) + '"></label>' +
+        button('next', '次へ') + button('week', '週') + button('month', '月') + '</div>' +
+        '<iframe title="北川さんのGoogleカレンダー" src="' + url +
+        '" style="display:block;width:100%;height:clamp(480px,70vh,800px);border:0"></iframe>' +
+        (calendar.busy?.length && loadedWindow === [from, to].join() ?
+          '<details><summary>この期間のほかの予定時間（' + calendar.busy.length + '件）</summary><ul>' +
+          calendar.busy.map(e => '<li>' + esc(datetime(e.start).replace('T',' ')) + ' ～ ' +
+          esc(datetime(e.end).replace('T',' ')) + '</li>').join('') + '</ul></details>' : '') +
+        '<h3>自分が登録した予定</h3>' +
+        (calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
+        entries.length ? '<ul>' + entries.map(event => '<li>' + esc(localDate(event.start)) +
+          ' ' + esc(localTime(event.start)) + ' ～ ' + esc(datetime(event.end).replace('T',' ')) + '　' +
+          esc(event.title) + ' ' + button('office-edit','日時を変更',event.id) + '</li>').join('') + '</ul>' :
+        '<p>この期間に営業の相棒から登録した予定はありません。</p>') + '</section>';
+    }
+    function officeForm(event) {
+      const day = range || data.today;
+      open(form(event ? '予定の日時を変更' : '北川さんのカレンダーに予定を登録',
+        '<label>予定名<input name="title" required maxlength="160" ' + (event ? 'readonly ' : '') +
+        'value="' + esc(event?.title || '') + '"></label><div class="quote-form-grid">' +
+        '<label>開始（日本時間）<input type="datetime-local" required name="start" value="' +
+        esc(event ? datetime(event.start) : day + 'T09:00') + '"></label>' +
+        '<label>終了（日本時間）<input type="datetime-local" required name="end" value="' +
+        esc(event ? datetime(event.end) : day + 'T10:00') + '"></label></div>' +
+        '<label><input type="checkbox" name="overlap">重なりを確認して保存する</label>',
+        'office-save', event?.id || ''));
+      const editor = dialog.querySelector('form');
+      editor.dataset.etag = event?.etag || '';
+      editor.dataset.requestId = crypto.randomUUID();
+    }
     function view() {
       if (context !== key()) {
         context = key();
@@ -1345,11 +1391,11 @@ document.addEventListener('click', async e => {
           '</section>'
         );
       if (!model.enabled)
-        return typeof legacyQuotePage === 'function'
+        return officeCalendar() + (typeof legacyQuotePage === 'function'
           ? legacyQuotePage(visible())
           : '<section class="quote-workspace"><h2>見積用</h2><p>' +
               esc(model.message) +
-              '</p><button data-tab="cases">案件を開く</button></section>';
+              '</p><button data-tab="cases">案件を開く</button></section>');
       const rows = model.rows
         .filter(
           (q) =>
@@ -1370,7 +1416,7 @@ document.addEventListener('click', async e => {
       const scheduledRows = hasCalendarData ? model.rows : [];
       const calendarEvents = hasCalendarData ? model.events : [];
       return (
-        '<section class="quote-workspace"><div class="quote-top"><div><h2>見積用</h2><p class="quote-hint">受付から図面入力・完了まで。Excelの反映状況もここで確認できます。</p></div><div class="quote-controls">' +
+        officeCalendar() + '<section class="quote-workspace"><div class="quote-top"><div><h2>見積用</h2><p class="quote-hint">受付から図面入力・完了まで。Excelの反映状況もここで確認できます。</p></div><div class="quote-controls">' +
         button('refresh', loading ? '更新中…' : '更新', '', loading ? 'disabled' : '') +
         (!model.preview
           ? (role !== '管理者' ? button('new', '＋ 新規受付', '', 'class="primary"') : '')
@@ -1780,6 +1826,11 @@ document.addEventListener('click', async e => {
         if (busy) return;
         const action = b.dataset.q,
           q = row(b.dataset.qId);
+        if (action === 'office-new' || action === 'office-edit') {
+          const entry = model.tabCalendar?.entries.find(event => event.id === b.dataset.qId);
+          if (action === 'office-new' || entry) officeForm(entry);
+          return;
+        }
         if (action === 'close') {
           dialog.close();
           return;
@@ -1881,6 +1932,11 @@ document.addEventListener('click', async e => {
       true,
     );
     document.addEventListener('change', (e) => {
+      if (e.target.id === 'office-calendar-day' && e.target.value) {
+        range = e.target.value;
+        redraw();
+        refresh();
+      }
       const article = e.target.closest('[data-quote-deadline]');
       if (article) {
         const end = article.querySelector('[name^="end_"]').value;
@@ -1921,6 +1977,14 @@ document.addEventListener('click', async e => {
         const submit = formEl.querySelector('[type=submit]');
         if (submit) submit.disabled = true;
         try {
+          if (action === 'office-save') {
+            const saved = await rpc('saveQuoteTabEvent', token, {
+              id, etag: formEl.dataset.etag, requestId: formEl.dataset.requestId, title: values.title,
+              start: values.start + ':00+09:00', end: values.end + ':00+09:00', allowOverlap: values.overlap === 'on',
+            });
+            range = localDate(saved.start);
+            message('Googleカレンダーに保存しました');
+          }
           if (action === 'new' || action === 'edit') {
             const files = [...formEl.querySelector('[name=drawings]').files];
             if (
@@ -2009,6 +2073,7 @@ document.addEventListener('click', async e => {
     setInterval(() => {
       if (
         tab === 'quotes' &&
+        !document.activeElement?.closest('form, iframe') &&
         !dialog.open &&
         !busy &&
         !loading &&
