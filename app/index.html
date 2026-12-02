@@ -533,12 +533,63 @@ function quotePage(ps){
   const chosen=ps.find(p=>p.id===selected&&p.source==='見積');if(role==='管理者'&&chosen)return detail(chosen);
   return (typeof salesQuoteEntryPanel==='function'?salesQuoteEntryPanel():'')+(typeof quoteWorkspace==='undefined'?'<p>見積受付を読み込んでいます…</p>':quoteWorkspace.view());
 }
-function legacyQuotePage(ps){
-  if(role==='管理者'){selected='';return managerUnassignedQuotesHome(ps)+managerProgress(ps,'見積');}
-  const quotes=ps.filter(p=>matchesBucket(p,'見積')),quote=quotes.find(p=>p.id===selected);
+function quotePropertyCards(quotes, calendar){
+  const appointments = new Map((calendar?.caseEntries || []).map(event => [event.projectId,event]));
+  const dateTime = value => new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
+  return quotes.map(p=>{
+    const event=appointments.get(p.id);
+    const version=p.quoteVersion || p.quoteVersions?.at(-1)?.number || 1;
+    const editable=p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
+    const schedule=event ? dateTime(event.start)+' ～ '+dateTime(event.end) :
+      calendar?.caseError || calendar?.error ? '取得できませんでした' : '未登録';
+    return '<article class="quote-property"><header><div class="small">'+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3></header>'+
+      '<dl><div><dt>受付番号</dt><dd>'+escape(p.receiptNumber || '未登録')+'</dd></div><div><dt>プラン番号</dt><dd>'+escape(version)+'</dd></div>'+
+      '<div><dt>営業 ／ CAD</dt><dd>'+escape(p.sales || '未設定')+' ／ '+escape(p.cad || '未割当')+'</dd></div>'+
+      '<div><dt>進捗</dt><dd>'+(p.outcome==='受注'?'受注 ／ ':'')+escape(caseVisualState(p).title)+'</dd></div>'+
+      '<div><dt>見積期限</dt><dd class="quote-due">'+escape(p.quoteDeadline || '未設定')+'</dd></div>'+
+      (calendar ? '<div><dt>自分の作業予定</dt><dd>'+escape(schedule)+'</dd></div>' : '')+'</dl>'+
+      '<div class="row">'+(editable?'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'">'+(event?'予定を変更':'予定を登録')+'</button>':'')+
+      '<button type="button" data-case="'+escape(p.id)+'">案件・確認内容を開く</button></div>'+
+      '<details><summary>受付・進捗の詳細</summary>'+receiptDate(p)+caseActivityHint(p)+customerMistakeHistory(p)+customerGuidanceHint(p)+caseDates(p)+quoteOrderDetectionPanel(p)+caseVisualProgress(p,true)+'</details></article>';
+  }).join('');
+}
+let quoteListContext='', quoteListFilter={search:'',stage:'',orders:false}, quoteListCalendar=null;
+function quoteListProjects(ps){
+  return ps.filter(p=>p.source==='見積' && (p.outcome==='見積' || quoteListFilter.orders && p.outcome==='受注'));
+}
+function filteredQuoteCards(ps){
+  const text=quoteListFilter.search.trim().toLocaleLowerCase();
+  return quoteListProjects(ps).filter(p=>(!text || [p.customer,p.site,p.receiptNumber].join(' ').toLocaleLowerCase().includes(text)) &&
+    (!quoteListFilter.stage || (quoteListFilter.stage==='CAD未割当' ? !p.cad : caseVisualState(p).title===quoteListFilter.stage)));
+}
+function renderQuoteListRows(ps,calendar){
+  const rows=filteredQuoteCards(ps);
+  return {count:rows.length,html:rows.length?quotePropertyCards(rows,calendar):'<p>該当する見積物件はありません。</p>'};
+}
+document.addEventListener('input', e=>{
+  const field=e.target.dataset.quoteListFilter;
+  if (!['search','stage','orders'].includes(field)) return;
+  quoteListFilter[field]=field==='orders'?e.target.checked:e.target.value;
+  const rows=renderQuoteListRows(visible(),quoteListCalendar);
+  $('quote-property-results').innerHTML=rows.html;
+  $('quote-property-count').textContent=rows.count+'件';
+});
+function legacyQuotePage(ps,calendar){
+  const scope=JSON.stringify([token,role,previewSelection?.alias]);
+  if(quoteListContext!==scope){quoteListContext=scope;quoteListFilter={search:'',stage:'',orders:false};}
+  quoteListCalendar=calendar;
+  const quote=ps.find(p=>p.source==='見積' && p.id===selected);
   if(quote)return detail(quote);
   selected='';
-  return '<h2>見積用（'+quotes.length+'件）</h2>'+(quotes.length?'<p class="small">図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。</p><section class="grid">'+groupedCaseCards(quotes)+'</section>':'<p>表示できる見積案件はありません。</p>');
+  const rows=renderQuoteListRows(ps,calendar);
+  const stages=[...new Set(ps.filter(p=>p.source==='見積').map(p=>caseVisualState(p).title))];
+  return '<section id="quote-property-list"><h2>見積物件（<span id="quote-property-count">'+rows.count+'件</span>）</h2>'+
+    '<div class="quote-controls"><label>物件検索<input type="search" data-quote-list-filter="search" placeholder="受注先・現場・受付番号" value="'+escape(quoteListFilter.search)+'"></label>'+
+    '<label>進捗<select data-quote-list-filter="stage"><option value="">すべての進捗</option>'+['CAD未割当',...stages].map(s=>'<option '+(quoteListFilter.stage===s?'selected':'')+'>'+escape(s)+'</option>').join('')+'</select></label>'+
+    '<label><input type="checkbox" data-quote-list-filter="orders" '+(quoteListFilter.orders?'checked':'')+'>受注済みも表示</label></div>'+
+    (calendar?.caseError?'<p role="alert">物件ごとの予定を取得できませんでした。<button data-q="refresh">読み直す</button></p>':'')+
+    '<div id="quote-property-results">'+rows.html+'</div></section>'+
+    (role==='管理者'?managerUnassignedQuotesHome(ps)+'<details><summary>管理者の進捗一覧を開く</summary>'+managerProgress(ps,'見積')+'</details>':'');
 }
 function renderPage(){if(pwaRenderPrimaryView())return;updatePastControl();if(tab==='prevention'){$('content').innerHTML=preventionPage();return;}if(tab==='cancellations'){$('content').innerHTML=orderCancellationsPage();return;}$('schedule-nav').hidden=role!=='営業';if(tab==='schedule'){if(role==='営業'){$('content').innerHTML=salesSchedulePage();return;}tab='home';}$('cad-monthly-nav').hidden=!['管理者','CAD'].includes(role);if(tab==='cad-monthly'){$('content').innerHTML=cadMonthlyPage();return;}$('performance-nav').hidden=!['営業','管理者'].includes(role);if(tab==='performance'){if(!['営業','管理者'].includes(role))tab='home';else{$('content').innerHTML=salesMonthlyPage();return;}}if(tab==='notifications'){$('content').innerHTML=notificationPage();return;}const ps=visible();$('cad-team-nav').hidden=!(role==='CAD'&&data.user.cadLeader);if(tab==='cad-team'){if(role!=='CAD'||!data.user.cadLeader){tab='home';}else{$('content').innerHTML=selected?detail(data.projects.find(p=>p.id===selected)):cadTeamOverview();return;}}$('daily-nav').hidden=!['営業','管理者'].includes(role);if(tab==='daily'&&!['営業','管理者'].includes(role))tab='home';if(tab==='daily'){$('content').innerHTML=dailyPage();updateDailyCaseCandidates();dailyCaseMode();return}$('prospect-nav').hidden=!['営業','管理者'].includes(role);if(tab==='troubles'){selected='';$('content').innerHTML=troublePage();return}if(tab==='prospects'&&!['営業','管理者'].includes(role))tab='home';if(tab==='prospects'){selected='';$('content').innerHTML=prospectOverview()+prospectForm();return}if(tab==='quotes'){$('content').innerHTML=quotePage(ps);return}if(role==='管理者'&&selected){const chosen=data.projects.find(p=>p.id===selected&&p.source==='見積');if(chosen){$('content').innerHTML=detail(chosen);return;}}if(role==='管理者'){selected='';$('content').innerHTML=tab==='questions'?caseQuestionPage(ps):tab==='cases'?managerCustomerSummary()+managerProgress(ps)+erectionSalesHome(ps):managerHome(ps);return}if(selected){const p=ps.find(p=>p.id===selected);if(p){$('content').innerHTML=detail(p);return}selected=''}if(tab==='questions'){$('content').innerHTML=caseQuestionPage(ps);return}const qs=data.questions.filter(q=>questionNeedsAction(q)&&ps.some(p=>p.id===q[1])),reports=data.reports.filter(r=>r[7]==='営業未確認'&&ps.some(p=>p.id===r[1])),quotes=ps.filter(p=>p.outcome==='見積'),orders=ps.filter(p=>p.outcome==='受注');const date=new Date(data.today+'T00:00:00Z'),soon=new Date(date);soon.setUTCDate(date.getUTCDate()+3);const due=quotes.filter(p=>p.quoteDeadline&&p.quoteDeadline<=soon.toISOString().slice(0,10)&&!['見積提出','値段交渉'].includes(p.stage));$('content').innerHTML=(['home','overview'].includes(tab)?quoteCadAssignmentHome(ps)+cadCompletedAreaHome()+cadDelayHome(data.projects)+workFocusHome(ps)+todayWorkHome(ps)+'<details class="home-work-overview"><summary>工程別の進捗・予定・チームの情報を見る</summary>'+adminDigestHome()+shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()+(role==='CAD'&&data.user.cadLeader?'<section class="panel"><h2>👥 CADリーダー：全体の進捗確認</h2><p>全体 '+data.projects.filter(p=>p.outcome!=='失注'&&!p.salesRecorded&&(showPast||!pastOrder(p))).length+'件 ／ CADの未解決の困りごと '+data.troubles.filter(t=>t.status!=='解決済').length+'件</p><button class="primary" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')+drawingBatchPanel()+(['営業','CAD'].includes(role)?salesPlanHome():'')+salesCompanionHome()+coordinationHome(ps)+operationalHome(ps)+specialMaterialHome(ps)+teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+prospectOverview()+troubleSummary()+preventionHome()+followupHome(ps)+erectionSalesHome(ps)+postponedErections(ps)+'<h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+qs.length+'件</strong></div><div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'+due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button data-case="'+p.id+'">案件を開く</button></article>').join('')+reports.map(report).join('')+'</details>':'')+(['home','overview'].includes(tab)?'':drawingBatchPanel())+'<h2>案件</h2><p class="small">見積は図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。受注・上棟済枠は上棟日の昇順、同じ日なら初回出荷日の昇順です。</p><div class="row">'+['見積','受注','上棟済','失注'].map(f=>'<button '+(f===filter?'class="primary"':'')+' data-filter="'+f+'">'+f+'物件 '+ps.filter(p=>matchesBucket(p,f)).length+'件</button>').join('')+'</div><section class="grid">'+groupedCaseCards(ps.filter(p=>matchesBucket(p,filter)))+'</section>'}
 $('refresh').onclick=()=>task(async()=>{const refreshStarted=performance.now();if(tab==='daily')dailyState=await rpc('getDailyReport',token,dailyState?.draft?.date||data.today);dailyPreview='';dailyViewing=false;await load();message('最新情報を取得しました（'+((performance.now()-refreshStarted)/1000).toFixed(1)+'秒）')});$('logout').onclick=()=>task(async()=>{await rpc('logout',token);token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;showPast=false;clearLoginStorage();salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;tab='home';selected='';$('app').hidden=true;$('login').hidden=false;pwaClearPreparedLists();showPwaLogin()});$('role').onchange=()=>task(async()=>{const choice=$('role').value;const parts=choice.split(':');previewSelection=parts[0]==='preview'?{role:parts[1],alias:parts.slice(2).join(':')}:null;role=previewSelection?.role||choice;tab='home';selected='';cadMonthlyState=null;salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;showPast=false;await load();message('');});
@@ -1340,6 +1391,7 @@ document.addEventListener('click', async e => {
       const entries = loadedWindow === [from, to].join() ? calendar.entries : [];
       return '<section class="quote-workspace" aria-label="北川さんのカレンダー"><h2>北川さんのカレンダー</h2>' +
         '<div class="quote-controls">' + button('office-new', '＋ 予定を登録') +
+        (!model.enabled ? '<a href="#quote-property-list">見積物件を見る</a>' : '') +
         '<a href="' + url + '" target="_blank" rel="noopener noreferrer">Googleカレンダーで開く</a></div>' +
         '<div class="quote-controls">' + button('previous', '前へ') +
         '<label>表示日 <input type="date" id="office-calendar-day" value="' + esc(range) + '"></label>' +
@@ -1354,14 +1406,15 @@ document.addEventListener('click', async e => {
         (calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
         entries.length ? '<ul>' + entries.map(event => '<li>' + esc(localDate(event.start)) +
           ' ' + esc(localTime(event.start)) + ' ～ ' + esc(datetime(event.end).replace('T',' ')) + '　' +
-          esc(event.title) + ' ' + button('office-edit','日時を変更',event.id) + '</li>').join('') + '</ul>' :
+          esc(event.title) + ' ' + button('office-edit','日時を変更',event.id) +
+          (event.projectId && visible().some(p=>p.id===event.projectId) ? ' <button data-case="'+esc(event.projectId)+'">案件詳細</button>' : '') + '</li>').join('') + '</ul>' :
         '<p>この期間に営業の相棒から登録した予定はありません。</p>') + '</section>';
     }
-    function officeForm(event) {
+    function officeForm(event, project) {
       const day = range || data.today;
       open(form(event ? '予定の日時を変更' : '北川さんのカレンダーに予定を登録',
         '<label>予定名<input name="title" required maxlength="160" ' + (event ? 'readonly ' : '') +
-        'value="' + esc(event?.title || '') + '"></label><div class="quote-form-grid">' +
+        'value="' + esc(event?.title || (project ? (project.customer + ' ／ ' + project.site).slice(0,160) : '')) + '"></label><div class="quote-form-grid">' +
         '<label>開始（日本時間）<input type="datetime-local" required name="start" value="' +
         esc(event ? datetime(event.start) : day + 'T09:00') + '"></label>' +
         '<label>終了（日本時間）<input type="datetime-local" required name="end" value="' +
@@ -1369,6 +1422,7 @@ document.addEventListener('click', async e => {
         '<label><input type="checkbox" name="overlap">重なりを確認して保存する</label>',
         'office-save', event?.id || ''));
       const editor = dialog.querySelector('form');
+      editor.dataset.projectId = project?.id || event?.projectId || '';
       editor.dataset.etag = event?.etag || '';
       editor.dataset.requestId = crypto.randomUUID();
     }
@@ -1392,7 +1446,7 @@ document.addEventListener('click', async e => {
         );
       if (!model.enabled)
         return officeCalendar() + (typeof legacyQuotePage === 'function'
-          ? legacyQuotePage(visible())
+          ? legacyQuotePage(visible(), model.tabCalendar)
           : '<section class="quote-workspace"><h2>見積用</h2><p>' +
               esc(model.message) +
               '</p><button data-tab="cases">案件を開く</button></section>');
@@ -1826,6 +1880,12 @@ document.addEventListener('click', async e => {
         if (busy) return;
         const action = b.dataset.q,
           q = row(b.dataset.qId);
+        if (action === 'office-case') {
+          const project = visible().find(p => p.id === b.dataset.qId && p.outcome === '見積');
+          if (project && Array.isArray(model.tabCalendar?.caseEntries))
+            officeForm(model.tabCalendar.caseEntries.find(event => event.projectId === project.id),project);
+          return;
+        }
         if (action === 'office-new' || action === 'office-edit') {
           const entry = model.tabCalendar?.entries.find(event => event.id === b.dataset.qId);
           if (action === 'office-new' || entry) officeForm(entry);
@@ -1980,6 +2040,7 @@ document.addEventListener('click', async e => {
           if (action === 'office-save') {
             const saved = await rpc('saveQuoteTabEvent', token, {
               id, etag: formEl.dataset.etag, requestId: formEl.dataset.requestId, title: values.title,
+              projectId: formEl.dataset.projectId || '',
               start: values.start + ':00+09:00', end: values.end + ':00+09:00', allowOverlap: values.overlap === 'on',
             });
             range = localDate(saved.start);
@@ -2135,7 +2196,8 @@ function updateQuoteCustomerCheck(focus = false) {
   if (focus && box.innerHTML) { box.scrollIntoView({block:'center'}); box.querySelector('button')?.focus(); }
 }
 function canCreateQuoteEntry() {
-  return !data.adminPreview && role === '営業' && canSales();
+  return !data.adminPreview && (role === '営業' && canSales() ||
+    role === '管理者' && data.quoteEntrySalesPeople?.length > 0);
 }
 function salesQuoteDeadline(days) {
   const date = new Date(data.today + 'T00:00:00Z');
@@ -2151,8 +2213,9 @@ function salesQuoteEntryPanel() {
   const input = (name, label, type = 'text', attrs = '') => '<label>' + label +
     '<input name="' + name + '" type="' + type + '" value="' + escape(d?.[name] ?? '') + '" ' + attrs + '></label>';
   return '<section class="panel sales-quote-entry" aria-label="新しい見積の登録"><h2>新しい見積</h2>' +
-    (!salesQuoteEntryOpen ? (d ? '<p class="entry-draft-note">入力途中の見積があります。'+escape(d.customer || '')+' '+escape(d.site || '')+'</p>' : '<p class="small">受注先・現場・期限が分かれば受付できます。</p>') + '<button type="button" data-sales-quote-new class="primary">'+(d ? '入力途中の見積を続ける' : '＋ 新しい見積を登録')+'</button>' :
-    '<form id="sales-quote-entry-form"><p class="entry-intro">担当営業：<strong>' + escape(data.user.name) + '</strong> ／ 受付日：' + escape(d.receivedDate) + '<br><span class="small">必須は受注先・現場名・見積期限です。分からない項目は空欄で受付できます。</span></p><div class="grid entry-main">' +
+    (!salesQuoteEntryOpen ? (d ? '<p class="entry-draft-note">入力途中の見積があります。'+escape(d.customer || '')+' '+escape(d.site || '')+'</p>' : '') + '<button type="button" data-sales-quote-new class="primary">'+(d ? '入力途中の見積を続ける' : '＋ 見積を受付')+'</button>' :
+    '<form id="sales-quote-entry-form">'+(role==='管理者'?'<label>担当営業（必須）<select name="salesAlias" required><option value="">選択してください</option>'+data.quoteEntrySalesPeople.map(p=>'<option value="'+escape(p.alias)+'" '+(p.alias===d.salesAlias?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>':'<p>担当営業：<strong>'+escape(data.user.name)+'</strong></p>')+
+    '<p class="entry-intro">受付日：' + escape(d.receivedDate) + '<br><span class="small">受注先・現場名・見積期限を入力してください。</span></p><div class="grid entry-main">' +
     '<div>' + input('customer', '受注先名（必須）', 'text', 'required maxlength="150" list="sales-quote-customers" autocomplete="organization" placeholder="名前を入力、または候補から選択"') +
     '<datalist id="sales-quote-customers">'+customers.map(name=>'<option value="'+escape(name)+'"></option>').join('')+'</datalist>' +
     '<p class="small">全担当の既存受注先から選べます。新しい受注先は直接入力できます。</p></div>' +
@@ -2220,11 +2283,14 @@ document.addEventListener('submit', e => {
     updateQuoteCustomerCheck(true);
     return;
   }
-  const requestId = salesQuoteDraft.requestId;
+  const requestId = salesQuoteDraft.requestId, salesAlias = input.salesAlias;
+  delete input.salesAlias;
   task(async () => {
-    const result = await rpc('createSalesQuote', token, requestId, input, role);
+    const result = role === '管理者'
+      ? await rpc('createAdminQuote', token, requestId, input, salesAlias, role)
+      : await rpc('createSalesQuote', token, requestId, input, role);
     if (!result?.saved) throw Error('保存を確認できません。同じ画面からもう一度登録してください。');
-    salesQuoteDraft = null; salesQuoteEntryOpen = false; selected = result.id; tab = 'cases';
+    salesQuoteDraft = null; salesQuoteEntryOpen = false; selected = ''; tab = 'quotes';
     render();
     try { await load(); }
     catch (error) { throw Error('見積は保存済みです。一覧の更新に失敗しました。「案件データを更新」で確認してください。' + error.message); }
