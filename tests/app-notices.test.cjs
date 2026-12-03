@@ -72,6 +72,7 @@ function notificationFixture() {
     pwaPersonalContext: () => ({ eligible: true, busy: false }),
     pwaTargetView: () => ({ name: 'home' }), pwaViewKey: () => 'home',
     pwaLists: { scope: 'own' }, pwaLoadedView: { scope: 'own', key: 'home' },
+    pwaDetailFreshAfter: { token: '', at: 0 },
     pwaOverviewViews: new Set(), pwaApplyConfirmedReports() {},
     mergeSchedulePrioritySnapshot: value => value, nextSchedulePriorityRead: () => 1,
     $: id => {
@@ -79,7 +80,7 @@ function notificationFixture() {
       return nodes.get(id);
     },
     render() {}, updateNotificationBadge() {}, refreshNotificationPanel() {},
-    window: { scrollY: 120, scrollTo() {}, aiboPersonalCompanion: { hasEdits: () => false } },
+    window: { scrollY: 120, scrollTo() {}, addEventListener() {}, aiboPersonalCompanion: { hasEdits: () => false } },
   });
   vm.runInContext(html.match(/^let notificationReadSession=.*;$/m)[0], context);
   for (const [name, next] of [
