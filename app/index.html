@@ -2816,7 +2816,7 @@ function pwaRestoreListView(view){
   next.schedulePriority=previous?.schedulePriority||mergeSchedulePrioritySnapshot(next.schedulePriority,nextSchedulePriorityRead(),!!next.adminPreview);
   pwaApplyConfirmedReports(next);
   data=next;
-  pwaLoadedView={key:pwaViewKey(view),scope,name:view.name};
+  pwaLoadedView={key:pwaViewKey(view),scope,name:view.name,preparedDetail:view.name==='detail'};
   $('project-data-warning').hidden=!next.projectRowsUnavailable;
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs='0';
@@ -2902,9 +2902,20 @@ function pwaRenderPrimaryView(){
   if(view.name!=='detail')return false;
   const chosen=data.projects.find(p=>p.id===selected);
   $('content').innerHTML=chosen?detail(chosen):'<section class="panel"><h2>案件を表示できません</h2><button type="button" data-back>前の画面に戻る</button></section>';
+  if(chosen)pwaProtectPreparedDetail();
   if(pwaDetailAnchor?.key===pwaViewKey())revealDetailTarget($(pwaDetailAnchor.id))?.scrollIntoView({behavior:'smooth',block:'start'});
   pwaDetailAnchor=null;
   return true;
+}
+function pwaProtectPreparedDetail(){
+  if(!pwaLoadedView?.preparedDetail)return;
+  const content=$('content'),editable=!data.adminPreview&&!previewSelection&&!data.readOnlyReview;
+  content.insertAdjacentHTML('afterbegin','<section class="panel" aria-label="詳細の表示状態"><p>最終同期時点の情報を表示しています。入力・変更するときに最新情報を確認します。</p>'+(editable?'<button type="button" id="pwa-edit-detail">入力・変更する</button>':'')+'</section>');
+  content.querySelectorAll('input,select,textarea,button').forEach(control=>{
+    if(!control.matches('#pwa-edit-detail,[data-back],[data-case-history]'))control.disabled=true;
+  });
+  const edit=$('pwa-edit-detail');
+  if(edit)edit.onclick=()=>pwaRefreshDashboard();
 }
 function revealDetailTarget(target){
   for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;

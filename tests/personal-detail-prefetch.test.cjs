@@ -43,8 +43,30 @@ test('本人の準備済み詳細は初回・別案件・開き直しも通信�
     f.c.caseId = id;
     assert.equal(f.c.pwaEnsureDashboardView(), true);
     assert.equal(f.nodes.get('content').dataset.pwaViewMs, '0');
+    assert.equal(f.c.pwaLoadedView.preparedDetail, true);
   }
   assert.equal(f.effects.loads, 0);
+});
+
+test('控えの詳細は閲覧だけを有効にし、入力開始の押下で最新取得へ進む', () => {
+  const controls = [
+    { selector: '#pwa-edit-detail' }, { selector: '[data-back]' },
+    { selector: '[data-case-history]' }, { selector: 'input' },
+    { selector: 'button[data-write]' },
+  ].map(control => ({ ...control, disabled: false, matches: selector => selector.split(',').includes(control.selector) }));
+  const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelectorAll: () => controls };
+  let reads = 0;
+  const c = vm.createContext({
+    pwaLoadedView: { preparedDetail: true }, data: {}, previewSelection: null,
+    $: id => id === 'content' ? content : controls[0], pwaRefreshDashboard: () => reads++,
+  });
+  const start = source.indexOf('function pwaProtectPreparedDetail('), end = source.indexOf('function revealDetailTarget(', start);
+  vm.runInContext(source.slice(start, end), c); c.pwaProtectPreparedDetail();
+  assert.match(content.html, /入力・変更する/);
+  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, true, true]);
+  assert.equal(reads, 0); controls[0].onclick(); assert.equal(reads, 1);
+  c.pwaLoadedView.preparedDetail = false; content.html = '';
+  c.pwaProtectPreparedDetail(); assert.equal(content.html, '');
 });
 
 test('別の本人・役割・未取得案件と古いAPIの応答には詳細キャッシュを使わない', () => {
