@@ -11,6 +11,7 @@ function fixture() {
     data: { user: { alias: 'CAD-A' }, today: '2026-12-03', projects: [], notifications: { items: [], unread: 0 } },
     pwaLists: { scope: 'own' }, pwaLoadedView: { scope: 'own', name: 'home', key: 'home' },
     pwaPendingView: null, pwaOverviewViews: new Set(), pwaDetailFreshAfter: { token: '', at: 0 },
+    pwaListRefresh: null, pwaListAutoAt: 0, performance: { now: () => 1 },
     pwaDisplayScope: () => c.scope, pwaPersonalContext: () => ({ eligible: c.eligible }),
     pwaTargetView: () => ({ name: 'detail', caseId: c.caseId }), caseId: 'A',
     pwaViewKey: view => view ? view.name + ':' + view.caseId : 'detail:' + c.caseId,
@@ -22,6 +23,7 @@ function fixture() {
     render: () => effects.renders++, load: () => { effects.loads++; return Promise.resolve(); },
   });
   for (const [start, end] of [
+    ['function pwaAcceptDashboard(', 'function pwaViewStatus('],
     ['function pwaEnsureDashboardView(', 'function pwaNotificationState('],
     ['function pwaListRecord(', 'function pwaUpdateListSync('],
     ['function pwaPrimePersonalViews(', 'async function pwaApplyPersonalBatch('],
@@ -108,4 +110,18 @@ test('別案件の最新取得では取得済み詳細を残し、保存のイ�
   assert.ok(f.c.pwaListRecord({ name: 'detail', caseId: 'A' }));
   f.events.get('aibo-business-saved')({ type: 'aibo-business-saved' });
   assert.equal(f.c.pwaListRecord({ name: 'detail', caseId: 'A' }), null);
+});
+
+test('通常の画面取得で先読みを失効させず、明示的な最新取得で古い詳細を破棄する', () => {
+  const f = fixture(); f.c.pwaPrimePersonalViews(f.reply());
+  const common = f.c.pwaLists.detail;
+  f.c.pwaAcceptDashboard(f.reply().snapshot, { name: 'detail', caseId: 'A' }, null, 0);
+  assert.equal(f.c.pwaLists.detail, common);
+  assert.equal(f.c.pwaDetailFreshAfter.at, 0);
+  assert.ok(f.c.pwaListRecord({ name: 'detail', caseId: 'B' }));
+  f.c.pwaListRefresh = { scope: 'own' };
+  f.c.pwaAcceptDashboard(f.reply().snapshot, { name: 'detail', caseId: 'A' }, null, 0);
+  assert.equal(f.c.pwaLists.detail, undefined);
+  assert.ok(f.c.pwaDetailFreshAfter.at > 0);
+  assert.ok(f.c.pwaListRecord({ name: 'detail', caseId: 'A' }));
 });

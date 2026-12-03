@@ -2640,7 +2640,7 @@ async function pwaReadDashboard(view, expectedToken){
   return {snapshot,daily};
 }
 function pwaAcceptDashboard(snapshot,view,daily,started,lists){
-  if(!lists)pwaInvalidateDetailViews(true);
+  if(!lists&&pwaListRefresh)pwaInvalidateDetailViews(true);
   if(!lists&&window.aiboPersonalCompanion?.state().pending&&!window.aiboPersonalCompanion.state().applying)window.aiboPersonalCompanion.invalidate();
   const scope=pwaDisplayScope(snapshot.activeRole);
   const previous=pwaLoadedView?.scope===scope?data:null;
