@@ -430,6 +430,13 @@ document.addEventListener('click',event=>{
   if(!button)return;
   event.preventDefault();openSalesDetailSection(button.dataset.salesDetailOpen);
 });
+function salesDetailMoney(p){
+  let statement=statementPanel(p);
+  if(negotiatedSalesAmount(p)!==null)
+    statement=statement.replace(/(<form data-negotiation=[\s\S]*?<\/form>)/,'<details><summary>値決め金額を修正する</summary>$1</details>');
+  if(!inErectionBucket(p)||p.sales!==data.user.alias)return statement;
+  return statement+'<article><h3>売上登録</h3><p class="'+(p.salesRecorded?'progress-done':'pill warn')+'">'+(p.salesRecorded?'売上済':'売上未確認・まだ確定していません')+'</p>'+salesRecordForm(p)+'</article>';
+}
 function salesCompactDetail(p){
   const pendingCommunication=data.reports.some(r=>r[1]===p.id&&r[7]==='営業未確認')||data.questions.some(q=>q[1]===p.id&&q[7]!=='解決済');
   const header=(p.sourceMissing?'<p class="read-only-note">工場表の元行は整理済みです。保管情報を表示しています。売上確認・確認依頼は続けられます。</p>':'')
@@ -438,12 +445,12 @@ function salesCompactDetail(p){
   const communication=data.reports.filter(r=>r[1]===p.id).map(report).join('')+'<h3>図面からの確認依頼</h3>'+data.questions.filter(q=>q[1]===p.id).map(question).join('')+(canCommunicate(p,'CAD')&&p.outcome!=='失注'?'<article><h3>営業へ確認依頼</h3><form id="question-form"><label>件名<input name="subject" required maxlength="80"></label><label>確認内容<textarea name="body" required maxlength="800"></textarea></label><label>回答期限<input type="date" name="due" required value="'+data.today+'"></label><button class="primary">営業へ確認を依頼する</button></form></article>':'');
   return header+salesCaseTaskSummary(p)+quoteAssignmentPanel(p)+quoteCadExclusionPanel(p)
     +salesDetailSection('communication','CADとの確認・図面完了報告'+(pendingCommunication?'（未完了あり）':''),communication,pendingCommunication)
-    +salesDetailSection('money','値決め・売上登録'+(p.salesRecorded?'（売上済）':''),statementPanel(p)+(inErectionBucket(p)?erectionSalesHome([p]):''),inErectionBucket(p)&&!p.salesRecorded)
+    +salesDetailSection('money','値決め・売上登録'+(p.salesRecorded?'（売上済）':''),salesDetailMoney(p),inErectionBucket(p)&&!p.salesRecorded)
     +salesDetailSection('progress','営業・CADの進捗を確認・更新',sharedProgressPanel(p),!inErectionBucket(p))
     +salesDetailSection('quote','見積の提出・再見積・商談結果',quoteLossPanel(p)+quoteRevisionPanel(p),p.source==='見積')
     +salesDetailSection('delivery','日程・現場・配送条件（手運び・小運搬も確認）',siteSurveyInfo(p)+visitPanel(p)+postponeForm(p)+delivery)
     +salesDetailSection('materials','材料・在庫・加工・構造計算',hardwareReminderDetail(p)+shipmentProgressCard(p,true)+timberPanel(p)+specialMaterialPanel(p)+stockConfirmationPanel(p)+structuralOutsourcePanel(p))
-    +salesDetailSection('customer','受注先の共有メモ・注意事項',customerGuidancePanel(p)+customerMistakeHistory(p,true)+preventionCasePanel(p))
+    +salesDetailSection('customer','受注先の共有メモ・注意事項'+(p.customerGuidance?.designatedMaterial?'（指定材・早期発注）':p.customerGuidance?.note?'（共有メモあり）':''),customerGuidancePanel(p)+customerMistakeHistory(p,true)+preventionCasePanel(p))
     +salesDetailSection('history','上棟結果のメモ・変更履歴・受注キャンセル',erectionReviewPanel(p)+caseActivityPanel(p)+orderCancelForm(p));
 }
 
@@ -518,7 +525,8 @@ document.addEventListener('click',event=>{
   if(!button)return;
   event.preventDefault();useNegotiatedSalesAmount(button);
 });
-function erectionSalesCard(p){return '<article class="'+(!p.salesRecorded?'warn':'')+'"><h4>'+escape(p.customer)+' / '+escape(p.site)+'</h4>'+caseDates(p)+(!p.erectionDone?'<p class="pill warn">上棟日経過・上棟実施の確認待ち</p>':'')+'<p>営業 '+escape(p.sales)+' ｜ 上棟日 '+escape(p.erection)+' '+(p.archived?'（工場表整理済・保管情報）':'')+'</p><p><strong>'+ (p.salesRecorded?'✅ 売上済・営業作業完了':'⚠ 売上未確認・営業作業未完了')+'</strong>'+(p.salesRecorded?' ｜ '+escape(p.salesDate)+(role==='CAD'?'':' ｜ '+Number(p.salesAmount).toLocaleString('ja-JP')+'円')+'<br>記録者：'+escape(p.salesBy):'')+'</p><p>'+escape(role==='CAD'?'':p.salesNote||'')+'</p>'+(['営業','CAD'].includes(role)?'<button data-case="'+escape(p.id)+'">内容・確認依頼を見る</button>':'')+(role==='営業'&&p.sales===data.user.alias?'<details '+(selected===p.id?'open':'')+'><summary>💴 売上金額・売上日を登録（修正）</summary><form data-sales-record="'+escape(p.id)+'"><label>売上状況<select name="done"><option value="true" '+(p.salesRecorded?'selected':'')+'>売上済</option><option value="false">売上未確認に戻す</option></select></label><label>売上日<input name="date" type="date" max="'+data.today+'" value="'+escape(p.salesDate||data.today)+'"></label><label>売上金額（円）<input name="amount" type="number" min="0" step="any" value="'+escape(salesAmountInitialValue(p))+'"></label>'+salesAmountCopyControl(p)+'<label>補足・戻す理由<textarea name="note" maxlength="300"></textarea></label><button class="primary">売上状況を保存</button></form></details>':'')+'</article>';}
+function salesRecordForm(p){return '<form data-sales-record="'+escape(p.id)+'"><label>売上状況<select name="done"><option value="true" '+(p.salesRecorded?'selected':'')+'>売上済</option><option value="false">売上未確認に戻す</option></select></label><label>売上日<input name="date" type="date" max="'+data.today+'" value="'+escape(p.salesDate||data.today)+'"></label><label>売上金額（円）<input name="amount" type="number" min="0" step="any" value="'+escape(salesAmountInitialValue(p))+'"></label>'+salesAmountCopyControl(p)+'<label>補足・戻す理由<textarea name="note" maxlength="300"></textarea></label><button class="primary">売上状況を保存</button></form>';}
+function erectionSalesCard(p){return '<article class="'+(!p.salesRecorded?'warn':'')+'"><h4>'+escape(p.customer)+' / '+escape(p.site)+'</h4>'+caseDates(p)+(!p.erectionDone?'<p class="pill warn">上棟日経過・上棟実施の確認待ち</p>':'')+'<p>営業 '+escape(p.sales)+' ｜ 上棟日 '+escape(p.erection)+' '+(p.archived?'（工場表整理済・保管情報）':'')+'</p><p><strong>'+ (p.salesRecorded?'✅ 売上済・営業作業完了':'⚠ 売上未確認・営業作業未完了')+'</strong>'+(p.salesRecorded?' ｜ '+escape(p.salesDate)+(role==='CAD'?'':' ｜ '+Number(p.salesAmount).toLocaleString('ja-JP')+'円')+'<br>記録者：'+escape(p.salesBy):'')+'</p><p>'+escape(role==='CAD'?'':p.salesNote||'')+'</p>'+(['営業','CAD'].includes(role)?'<button data-case="'+escape(p.id)+'">内容・確認依頼を見る</button>':'')+(role==='営業'&&p.sales===data.user.alias?'<details '+(selected===p.id?'open':'')+'><summary>💴 売上金額・売上日を登録（修正）</summary>'+salesRecordForm(p)+'</details>':'')+'</article>';}
 
 function monthlyPerformanceDetails(p){const badges=[['最初の売上登録',p.count>=1,'対象月の売上を1件以上登録'],['折り返し達成',p.target&&p.rate>=50,'月の目標の50%を達成'],['月間目標クリア',p.target&&p.rate>=100,'月の目標の100%を達成']],next=p.target?[25,50,75,100].find(v=>v>p.rate):null;return '<div class="stats monthly-extra"><div>成約率<strong>'+escape(p.winRate==null?'未集計':p.winRate+'%')+'</strong><span class="small">見積から受注 '+(p.won||0)+'件 ／ 失注 '+(p.lost||0)+'件</span></div>'+(role==='管理者'?'<div>粗利率<strong>'+escape(p.grossRate==null?'未計算':p.grossRate+'%')+'</strong><span class="small">原価登録 '+(p.costKnown||0)+'件分'+(p.estimatedCost?'（見込原価を含む）':'')+'</span></div>':'')+'</div><p class="small">成約率は対象月に受注・失注が確定した見積の件数で計算します。直接受注・商談中は除外。'+(p.resultDateMissing?'結果の日付未登録 '+p.resultDateMissing+'件は除外。':'')+(role==='管理者'?'粗利率は対象月の売上確定額と、連携する見積に原価が登録された物件だけで計算します。'+(p.costMissing?'原価未登録 '+p.costMissing+'件は粗利率から除外。':''):'')+'</p><h4>🌟 対象月の達成バッジ</h4>'+badges.map(([name,earned,note])=>'<div class="monthly-badge '+(earned?'earned':'')+'"><strong>'+ (earned?'🏅 獲得済み':'🌱 挑戦中')+' · '+name+'</strong><p class="small">'+note+'</p></div>').join('')+(next?'<p>次のチェックポイント '+next+'%まであと '+Math.max(0,p.target*next/100-p.actual).toLocaleString('ja-JP')+'円</p>':'');}
 
