@@ -224,3 +224,19 @@
 .sales-detail-body{padding:.75rem}.sales-detail-body>.panel,.sales-detail-body>.overview-section{margin:.5rem 0;padding:1rem;box-shadow:none}
 .sales-detail-tasks h3{margin:0 0 .6rem}.sales-detail-tasks ul{list-style:none;margin:0;padding:0}.sales-detail-tasks li{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--line,#dbe4df)}.sales-detail-tasks li span{overflow-wrap:anywhere}.sales-detail-tasks li button{flex:none}
 @media(max-width:600px){.sales-detail-body{padding:.5rem}.sales-detail-body>.panel,.sales-detail-body>.overview-section{padding:.75rem}.sales-detail-tasks{padding:1rem}.sales-detail-section>summary{padding:.85rem}}
+/* 営業の工程確認と、複数案件の入力。スマホでは横スクロールせず縦に並べる。 */
+.case-flow ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:12px 0}
+.case-flow li button{width:100%;height:100%;text-align:left;padding:10px;background:#fff5e4}
+.case-flow li.flow-done button{background:#e5f4ed;border-color:#65a28a}
+.case-flow small{display:block;margin-top:5px;font-size:12px}
+.sales-batch-dialog{width:min(1100px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;padding:20px;border:2px solid #277962;border-radius:18px;color:#243f45;background:#f6f7ef}
+.sales-batch-dialog::backdrop{background:#122b2bc4}
+.batch-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sales-batch-dialog fieldset{min-width:0;border:1px solid #b4c5bf;border-radius:12px;padding:14px;margin:16px 0;background:white}
+.sales-batch-dialog legend{max-width:100%;font-weight:700;padding:0 8px;overflow-wrap:anywhere}
+.batch-fields{display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:16px;align-items:start}
+.batch-fields input[type=checkbox]{width:auto;min-width:22px;min-height:22px;vertical-align:middle}
+.batch-footer{position:sticky;bottom:-20px;background:#f6f7ef;padding:12px 0;border-top:1px solid #b4c5bf}
+.sales-batch-dialog [role=alert]{padding:12px;background:#ffe0d9;color:#8a2015;border:2px solid #b93625;font-weight:700;border-radius:8px}
+.sales-batch-dialog [data-batch-result]:empty{display:none}
+@media(max-width:700px){.case-flow ol{grid-template-columns:repeat(2,minmax(0,1fr))}.batch-fields{grid-template-columns:1fr}.sales-batch-dialog{padding:12px}.batch-footer{bottom:-12px}}
