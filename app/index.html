@@ -447,7 +447,7 @@ function salesCompactDetail(p){
   return header+salesCaseTaskSummary(p)+quoteAssignmentPanel(p)+quoteCadExclusionPanel(p)
     +salesDetailSection('communication','CADとの確認・図面完了報告'+(pendingCommunication?'（未完了あり）':''),communication,pendingCommunication)
     +salesDetailSection('money','値決め・売上登録'+(p.salesRecorded?'（売上済）':''),salesDetailMoney(p),inErectionBucket(p)&&!p.salesRecorded)
-    +salesDetailSection('progress','営業・CADの進捗を確認・更新',sharedProgressPanel(p),!inErectionBucket(p))
+    +salesDetailSection('progress','営業・CADの進捗を確認・更新',status(p,false)+sharedProgressPanel(p),!inErectionBucket(p))
     +salesDetailSection('quote','見積の提出・再見積・商談結果',quoteLossPanel(p)+quoteRevisionPanel(p),p.source==='見積')
     +salesDetailSection('delivery','日程・現場・配送条件（手運び・小運搬も確認）',siteSurveyInfo(p)+visitPanel(p)+postponeForm(p)+delivery)
     +salesDetailSection('materials','材料・在庫・加工・構造計算',hardwareReminderDetail(p)+shipmentProgressCard(p,true)+timberPanel(p)+specialMaterialPanel(p)+stockConfirmationPanel(p)+structuralOutsourcePanel(p))
