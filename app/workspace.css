@@ -212,3 +212,6 @@
 
 /* データ更新中も前回の一覧を残し、取得中であることを明示する。 */
 .pwa-refresh-progress{position:sticky;top:8px;z-index:20;margin:12px 0;padding:14px 18px;border:2px solid #438b79;border-radius:14px;background:#eef8f4;color:#164d41;font-weight:700;box-shadow:0 3px 12px #164d4117;overflow-wrap:anywhere}.pwa-refresh-progress[hidden]{display:none}
+
+/* 値決め金額の転記は、売上の保存と分けて表示する。 */
+.sales-amount-copy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.sales-amount-copy button{flex:0 0 auto}.sales-amount-copy .small{overflow-wrap:anywhere}
