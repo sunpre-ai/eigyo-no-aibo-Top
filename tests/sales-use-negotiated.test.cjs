@@ -1,6 +1,21 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('app/index.html','utf8');
 const source=html.slice(html.indexOf('function negotiatedSalesAmount('),html.indexOf('\nfunction monthlyPerformanceDetails('));
+
+test('売上未入力なら保存済み値決め金額を仮入力し、既存売上・0円・明細変更後は上書きしない',()=>{
+  const f=setup(2500000.25),before=JSON.stringify(f.c.data);
+  assert.equal(f.c.salesAmountInitialValue(f.project),2500000.25);
+  assert.match(f.c.erectionSalesCard(f.project),/value="2500000.25"/);
+  assert.match(f.c.salesAmountCopyControl(f.project),/仮入力しています/);
+  assert.equal(JSON.stringify(f.c.data),before);assert.equal(f.calls.length,0);
+  for(const value of [2000000,0,'0']){f.project.salesAmount=value;assert.equal(f.c.salesAmountInitialValue(f.project),value);}
+  f.project.salesAmount='';f.project.salesRecorded=true;assert.equal(f.c.salesAmountInitialValue(f.project),'');
+  f.project.salesRecorded=false;f.project.finalStatement={revision:'updated'};
+  assert.equal(f.c.salesAmountInitialValue(f.project),'');
+  f.project.negotiationAmount.statementVersion='updated';assert.equal(f.c.salesAmountInitialValue(f.project),2500000.25);
+  f.c.role='CAD';assert.equal(f.c.salesAmountInitialValue(f.project),'');
+  f.c.role='営業';f.c.data.adminPreview=true;assert.equal(f.c.salesAmountInitialValue(f.project),'');
+});
 function setup(amount=2500000){
   const project={id:'O-fixture',sales:'甲',customer:'架空工務店',site:'架空住宅',erectionDone:true,salesRecorded:false,salesAmount:'',negotiationAmount:{amount}},calls=[],events=[];
   const feedback={textContent:''},field={value:'',disabled:false,focus(){this.focused=true;},dispatchEvent:e=>events.push(e)};

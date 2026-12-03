@@ -215,3 +215,12 @@
 
 /* 値決め金額の転記は、売上の保存と分けて表示する。 */
 .sales-amount-copy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.sales-amount-copy button{flex:0 0 auto}.sales-amount-copy .small{overflow-wrap:anywhere}
+
+/* 営業の案件詳細は目的別にまとめ、フォームと履歴は開いて確認する。 */
+.sales-detail-header h2{font-size:clamp(1.1rem,2.4vw,1.4rem);margin-block:0 .65rem;overflow-wrap:anywhere}
+.sales-detail-header .case-dates{display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:.4rem 0}.sales-detail-header .case-dates p{margin:.2rem 0}
+.sales-detail-section{margin:.7rem 0;border:1px solid var(--line,#dbe4df);border-radius:14px;background:#fff;overflow:hidden;scroll-margin-top:1rem}
+.sales-detail-section>summary{padding:1rem;min-height:48px;font-weight:700;color:var(--brand-ink,#1d4b3e);cursor:pointer;background:#f4f8f5}
+.sales-detail-body{padding:.75rem}.sales-detail-body>.panel,.sales-detail-body>.overview-section{margin:.5rem 0;padding:1rem;box-shadow:none}
+.sales-detail-tasks h3{margin:0 0 .6rem}.sales-detail-tasks ul{list-style:none;margin:0;padding:0}.sales-detail-tasks li{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--line,#dbe4df)}.sales-detail-tasks li span{overflow-wrap:anywhere}.sales-detail-tasks li button{flex:none}
+@media(max-width:600px){.sales-detail-body{padding:.5rem}.sales-detail-body>.panel,.sales-detail-body>.overview-section{padding:.75rem}.sales-detail-tasks{padding:1rem}.sales-detail-section>summary{padding:.85rem}}
