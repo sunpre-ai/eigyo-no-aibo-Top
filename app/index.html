@@ -2500,6 +2500,8 @@ function pwaVisibleScheduleItems(snapshot){
 function pwaVisibleNotifications(snapshot){
   if(!snapshot)return {unread:0,items:[]};
   if(data?.adminPreview||previewSelection)return snapshot;
+  // 古い控えを表示するときも、このセッションで保存済みの確認結果を優先する。
+  snapshot=mergeNotificationSnapshot(snapshot);
   const pending=notificationReadState().pending;
   if(!pending.size)return snapshot;
   const items=snapshot.items.filter(item=>!item.unread||!pending.has(item.id));
@@ -2799,7 +2801,7 @@ function pwaRestoreListView(view){
   const record=pwaListRecord(view,scope);
   if(!record)return false;
   const next={...record.value},previous=pwaLoadedView?.scope===scope?data:null;
-  next.notifications=previous?.notifications||next.notifications||{unread:0,items:[]};
+  next.notifications=mergeNotificationSnapshot(previous?.notifications||next.notifications||{unread:0,items:[]});
   next.schedulePriority=previous?.schedulePriority||mergeSchedulePrioritySnapshot(next.schedulePriority,nextSchedulePriorityRead(),!!next.adminPreview);
   pwaApplyConfirmedReports(next);
   data=next;
@@ -2997,7 +2999,7 @@ function pwaPrimePersonalViews(result,replace=false){
   for(const name of ['home','questions','troubles','prospects']){
     if(!replace&&pwaLists[name])continue;
     const base=pwaLists[name]?.value||data,next={...base,...result.snapshot};
-    next.notifications=result.snapshot.notifications||base.notifications||{unread:0,items:[]};
+    next.notifications=mergeNotificationSnapshot(result.snapshot.notifications||base.notifications||{unread:0,items:[]});
     if(name==='home'){
       next.projects=next.projects.filter(p=>!p.archived&&!p.sourceMissing&&p.outcome!=='失注');
       if(role==='CAD'&&base.sharedTodayErections){
@@ -3013,7 +3015,7 @@ async function pwaApplyPersonalBatch(result){
   if(window.aiboPersonalCompanion.hasEdits()||pwaPersonalContext().busy)return false;
   const scope=pwaDisplayScope(),view=pwaTargetView(),key=pwaViewKey(view),position=window.scrollY;
   const previous=pwaLists,loaded=pwaLoadedView,previousData=data;
-  if(result.snapshot)data={...data,notifications:result.snapshot.notifications||data.notifications,schedulePriority:result.snapshot.schedulePriority||data.schedulePriority};
+  if(result.snapshot)data={...data,notifications:mergeNotificationSnapshot(result.snapshot.notifications||data.notifications),schedulePriority:result.snapshot.schedulePriority||data.schedulePriority};
   pwaLists={scope};pwaLoadedView=null;pwaPrimePersonalViews(result,true);
   try{
     if(pwaRestoreListView(view))render();else await load();

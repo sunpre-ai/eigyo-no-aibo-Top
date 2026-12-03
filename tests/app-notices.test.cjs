@@ -60,3 +60,84 @@ test('本日の上棟物件は同じ案件IDを一件にまとめ、同名でも
   assert.match(section, /data-case="sample-a"/);
   assert.doesNotMatch(section, /data-case="sample-b"/);
 });
+
+function notificationFixture() {
+  const notice = { id: 'notice-a', at: '2026-12-02 10:00:00', unread: true };
+  const snapshot = { unread: 1, items: [notice] };
+  const nodes = new Map();
+  const context = vm.createContext({
+    data: { user: { alias: '架空営業' }, projects: [], today: '2026-12-03', notifications: snapshot },
+    token: 'session-a', role: '営業', previewSelection: null,
+    pwaDisplayScope: () => 'own',
+    pwaPersonalContext: () => ({ eligible: true, busy: false }),
+    pwaTargetView: () => ({ name: 'home' }), pwaViewKey: () => 'home',
+    pwaLists: { scope: 'own' }, pwaLoadedView: { scope: 'own', key: 'home' },
+    pwaOverviewViews: new Set(), pwaApplyConfirmedReports() {},
+    mergeSchedulePrioritySnapshot: value => value, nextSchedulePriorityRead: () => 1,
+    $: id => {
+      if (!nodes.has(id)) nodes.set(id, { dataset: {}, removeAttribute() {} });
+      return nodes.get(id);
+    },
+    render() {}, updateNotificationBadge() {}, refreshNotificationPanel() {},
+    window: { scrollY: 120, scrollTo() {}, aiboPersonalCompanion: { hasEdits: () => false } },
+  });
+  vm.runInContext(html.match(/^let notificationReadSession=.*;$/m)[0], context);
+  for (const [name, next] of [
+    ['notificationReadState', 'mergeNotificationSnapshot'],
+    ['mergeNotificationSnapshot', 'applyNotificationReadResult'],
+    ['applyNotificationReadResult', 'updateNotificationReadButtons'],
+    ['pwaVisibleNotifications', 'pwaConfirmationFeedback'],
+    ['pwaListRecord', 'pwaRestoreListView'],
+    ['pwaRestoreListView', 'pwaUpdateListSync'],
+    ['pwaPrimePersonalViews', 'pwaApplyPersonalBatch'],
+  ]) {
+    const start = html.indexOf('function ' + name + '(');
+    const end = html.indexOf('\n' + (next === 'pwaApplyPersonalBatch' ? 'async ' : '') + 'function ' + next + '(', start);
+    assert.ok(start >= 0 && end > start);
+    vm.runInContext(html.slice(start, end), context);
+  }
+  const start = html.indexOf('async function pwaApplyPersonalBatch(');
+  const end = html.indexOf('\nwindow.aiboPersonalCompanion=', start);
+  vm.runInContext(html.slice(start, end), context);
+  const confirm = () => context.applyNotificationReadResult(context.notificationReadState(), notice.id, {
+    unread: 0, items: [{ ...notice, unread: false, readAt: '2026-12-03 08:00:00' }],
+  });
+  return { context, state: context.notificationReadState(), snapshot, confirm };
+}
+
+test('確認済みの通知は古い未読一覧で再表示せず、新しい通知と確認保存中の状態を保つ', () => {
+  const f = notificationFixture(); f.confirm();
+  const fresh = { id: 'notice-b', at: '2026-12-03 10:00:00', unread: true };
+  const pending = { id: 'notice-c', at: '2026-12-03 11:00:00', unread: true };
+  f.state.pending.set(pending.id, true);
+  const incoming = { unread: 3, items: [...f.snapshot.items, fresh, pending] };
+  const visible = f.context.pwaVisibleNotifications(incoming);
+  assert.equal(visible.unread, 1);
+  assert.equal(visible.items.find(item => item.id === 'notice-a').unread, false);
+  assert.equal(visible.items.find(item => item.id === 'notice-a').readAt, '2026-12-03 08:00:00');
+  assert.equal(visible.items.find(item => item.id === fresh.id).unread, true);
+  assert.equal(visible.items.some(item => item.id === pending.id), false);
+  assert.equal(incoming.items[0].unread, true);
+});
+
+test('相棒の更新反映と先読みの再表示でも確認済みの通知を未読に戻さない', async () => {
+  const f = notificationFixture(); f.confirm();
+  const snapshot = { ...f.context.data, notifications: f.snapshot };
+  const result = { canPrime: true, role: '営業', syncedAt: 100, snapshot };
+  assert.equal(await f.context.pwaApplyPersonalBatch(result), true);
+  assert.equal(f.context.data.notifications.unread, 0);
+  assert.equal(f.context.pwaLists.home.value.notifications.unread, 0);
+  // 別画面から先読み済みホームへ戻っても、同じ確認結果を維持する。
+  f.context.data.notifications = undefined;
+  assert.equal(f.context.pwaRestoreListView({ name: 'home' }), true);
+  assert.equal(f.context.data.notifications.unread, 0);
+  assert.equal(snapshot.notifications.unread, 1);
+});
+
+test('別セッションや管理者プレビューへ本人の確認済み状態を持ち越さない', () => {
+  const f = notificationFixture(); f.confirm();
+  f.context.token = 'session-b';
+  assert.equal(f.context.pwaVisibleNotifications(f.snapshot).unread, 1);
+  f.confirm(); f.context.previewSelection = { role: '営業', alias: '別担当' };
+  assert.equal(f.context.pwaVisibleNotifications(f.snapshot).unread, 1);
+});
