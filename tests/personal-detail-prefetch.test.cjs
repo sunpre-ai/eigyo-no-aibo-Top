@@ -10,7 +10,7 @@ function fixture() {
     token: 'token-a', role: 'CAD', scope: 'own', eligible: true, busy: false,
     data: { user: { alias: 'CAD-A' }, today: '2026-12-03', projects: [], notifications: { items: [], unread: 0 } },
     pwaLists: { scope: 'own' }, pwaLoadedView: { scope: 'own', name: 'home', key: 'home' },
-    pwaPendingView: null, pwaOverviewViews: new Set(), pwaDetailFreshAfter: { token: '', at: 0 },
+    pwaPendingView: null, pwaOverviewViews: new Set(), pwaOverviewSections: {}, pwaDetailFreshAfter: { token: '', at: 0 },
     pwaListRefresh: null, pwaListAutoAt: 0, performance: { now: () => 1 },
     pwaDisplayScope: () => c.scope, pwaPersonalContext: () => ({ eligible: c.eligible }),
     pwaTargetView: () => ({ name: 'detail', caseId: c.caseId }), caseId: 'A',

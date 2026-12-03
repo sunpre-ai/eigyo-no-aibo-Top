@@ -286,7 +286,7 @@ function updateMainNavigation(){
   });
   $('menu-toggle').textContent='☰ メニュー'+(label?'（表示中：'+label+'）':'');
 }
-function render(){if(!pwaEnsureDashboardView())return;document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();if(!window.aiboOperations.productionRead&&pwaTargetView().name==='overview')pwaPromoteOverviewToday();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
+function render(){if(!pwaEnsureDashboardView())return;document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
 function canCommunicate(p,wanted){return !!p&&!data.adminPreview&&role===wanted&&data.user.roles.includes(wanted)&&(wanted==='営業'?p.sales:p.cad)===data.user.alias}
 function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias)}
 function canSales(p){return !data.adminPreview&&role==='営業'&&(!p||!p.archived)&&data.user.roles.includes('営業')&&(!p||p.sales===data.user.alias)}
@@ -712,7 +712,7 @@ function legacyQuotePage(ps,calendar){
 }
 function renderPage(){if(pwaRenderPrimaryView())return;updatePastControl();if(tab==='prevention'){$('content').innerHTML=preventionPage();return;}if(tab==='cancellations'){$('content').innerHTML=orderCancellationsPage();return;}$('schedule-nav').hidden=role!=='営業';if(tab==='schedule'){if(role==='営業'){$('content').innerHTML=salesSchedulePage();return;}tab='home';}$('cad-monthly-nav').hidden=!['管理者','CAD'].includes(role);if(tab==='cad-monthly'){$('content').innerHTML=cadMonthlyPage();return;}$('performance-nav').hidden=!['営業','管理者'].includes(role);if(tab==='performance'){if(!['営業','管理者'].includes(role))tab='home';else{$('content').innerHTML=salesMonthlyPage();return;}}if(tab==='notifications'){$('content').innerHTML=notificationPage();return;}const ps=visible();$('cad-team-nav').hidden=!(role==='CAD'&&data.user.cadLeader);if(tab==='cad-team'){if(role!=='CAD'||!data.user.cadLeader){tab='home';}else{$('content').innerHTML=selected?detail(data.projects.find(p=>p.id===selected)):cadTeamOverview();return;}}$('daily-nav').hidden=!['営業','管理者'].includes(role);if(tab==='daily'&&!['営業','管理者'].includes(role))tab='home';if(tab==='daily'){$('content').innerHTML=dailyPage();updateDailyCaseCandidates();dailyCaseMode();return}$('prospect-nav').hidden=!['営業','管理者'].includes(role);if(tab==='troubles'){selected='';$('content').innerHTML=troublePage();return}if(tab==='prospects'&&!['営業','管理者'].includes(role))tab='home';if(tab==='prospects'){selected='';$('content').innerHTML=prospectOverview()+prospectForm();return}if(tab==='quotes'){$('content').innerHTML=quotePage(ps);return}if(role==='管理者'&&selected){const chosen=data.projects.find(p=>p.id===selected&&p.source==='見積');if(chosen){$('content').innerHTML=detail(chosen);return;}}if(role==='管理者'){selected='';$('content').innerHTML=tab==='questions'?caseQuestionPage(ps):tab==='cases'?managerCustomerSummary()+managerProgress(ps)+erectionSalesHome(ps):managerHome(ps);return}if(selected){const p=ps.find(p=>p.id===selected);if(p){$('content').innerHTML=detail(p);return}selected=''}if(tab==='questions'){$('content').innerHTML=caseQuestionPage(ps);return}const qs=data.questions.filter(q=>questionNeedsAction(q)&&ps.some(p=>p.id===q[1])),reports=data.reports.filter(r=>r[7]==='営業未確認'&&ps.some(p=>p.id===r[1])),quotes=ps.filter(p=>p.outcome==='見積'),orders=ps.filter(p=>p.outcome==='受注');const date=new Date(data.today+'T00:00:00Z'),soon=new Date(date);soon.setUTCDate(date.getUTCDate()+3);const due=quotes.filter(p=>p.quoteDeadline&&p.quoteDeadline<=soon.toISOString().slice(0,10)&&!['見積提出','値段交渉'].includes(p.stage));$('content').innerHTML=(['home','overview'].includes(tab)?quoteCadAssignmentHome(ps)+cadCompletedAreaHome()+cadDelayHome(data.projects)+workFocusHome(ps)+todayWorkHome(ps)+'<details class="home-work-overview"><summary>工程別の進捗・予定・チームの情報を見る</summary>'+adminDigestHome()+shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()+(role==='CAD'&&data.user.cadLeader?'<section class="panel"><h2>👥 CADリーダー：全体の進捗確認</h2><p>全体 '+data.projects.filter(p=>p.outcome!=='失注'&&!p.salesRecorded&&(showPast||!pastOrder(p))).length+'件 ／ CADの未解決の困りごと '+data.troubles.filter(t=>t.status!=='解決済').length+'件</p><button class="primary" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')+drawingBatchPanel()+(['営業','CAD'].includes(role)?salesPlanHome():'')+salesCompanionHome()+coordinationHome(ps)+operationalHome(ps)+specialMaterialHome(ps)+teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+prospectOverview()+troubleSummary()+preventionHome()+followupHome(ps)+erectionSalesHome(ps)+postponedErections(ps)+'<h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+qs.length+'件</strong></div><div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'+due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button data-case="'+p.id+'">案件を開く</button></article>').join('')+reports.map(report).join('')+'</details>':'')+(['home','overview'].includes(tab)?'':drawingBatchPanel())+'<h2>案件</h2><p class="small">見積は図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。受注・上棟済枠は上棟日の昇順、同じ日なら初回出荷日の昇順です。</p><div class="row">'+['見積','受注','上棟済','失注'].map(f=>'<button '+(f===filter?'class="primary"':'')+' data-filter="'+f+'">'+f+'物件 '+ps.filter(p=>matchesBucket(p,f)).length+'件</button>').join('')+'</div><section class="grid">'+groupedCaseCards(ps.filter(p=>matchesBucket(p,filter)))+'</section>'}
 $('refresh').onclick=()=>pwaRefreshDashboard();$('logout').onclick=()=>task(async()=>{await rpc('logout',token);token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;showPast=false;clearLoginStorage();salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;tab='home';selected='';$('app').hidden=true;$('login').hidden=false;pwaClearPreparedLists();showPwaLogin()});$('role').onchange=()=>task(async()=>{const choice=$('role').value;const parts=choice.split(':');previewSelection=parts[0]==='preview'?{role:parts[1],alias:parts.slice(2).join(':')}:null;role=previewSelection?.role||choice;tab='home';selected='';cadMonthlyState=null;salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;showPast=false;await load();message('');});
-document.addEventListener('click',e=>{if(!data?.adminPreview)return;const b=e.target.closest('button');if(!b)return;const allowed=['refresh','logout','past-toggle','notifications','pwa-retry-view'].includes(b.id)||b.dataset.tab||b.dataset.filter||b.dataset.progressFilter||b.dataset.companionView||b.dataset.case||b.dataset.cadWorkCase||b.hasAttribute('data-back')||b.dataset.dailyReport||b.closest('#daily-date-form')||b.closest('#cad-month-form')||b.closest('#sales-month-form');if(!allowed){e.preventDefault();e.stopImmediatePropagation();message('担当者画面は閲覧専用です。');}},true);
+document.addEventListener('click',e=>{if(!data?.adminPreview)return;const b=e.target.closest('button');if(!b)return;const allowed=['refresh','logout','past-toggle','notifications','pwa-retry-view'].includes(b.id)||b.hasAttribute('data-overview-section')||b.dataset.tab||b.dataset.filter||b.dataset.progressFilter||b.dataset.companionView||b.dataset.case||b.dataset.cadWorkCase||b.hasAttribute('data-back')||b.dataset.dailyReport||b.closest('#daily-date-form')||b.closest('#cad-month-form')||b.closest('#sales-month-form');if(!allowed){e.preventDefault();e.stopImmediatePropagation();message('担当者画面は閲覧専用です。');}},true);
 document.addEventListener('submit',e=>{
  const f=e.target;if(!f.matches('form[data-quote-cad-exclusion]')||data?.adminPreview)return;
  e.preventDefault();e.stopImmediatePropagation();task(async()=>{const v=f.elements;await rpc('setQuoteCadExclusion',token,f.dataset.quoteCadExclusion,{excluded:v.excluded.value==='true',reason:v.reason.value,confirm:v.confirm.checked},Number(v.version.value),v.stateToken.value);await load();message('この見積版の実績対象設定を保存しました');});
@@ -2603,12 +2603,19 @@ let pwaLoadedView=null,pwaPendingView=null,pwaDashboardRead=0,pwaDetailAnchor=nu
 let pwaLists=null,pwaListOpenPending=false,pwaListAutoAt=0,pwaListAutoRead=null,pwaListRefresh=null;
 let pwaDetailFreshAfter={token:'',at:0};
 let pwaNotificationFeed=null;
+let pwaOverviewSelection=null;
+const pwaOverviewSections={
+  'overview-process':'工程別の進捗',
+  'overview-history':'変更・確認の履歴',
+  'overview-plans':'予定・確認事項',
+  'overview-metrics':'実績・集計',
+};
 const pwaOverviewViews=new Set(['overview','questions','schedule','cad-team','cad-monthly','performance','cancellations','prevention','troubles','prospects']);
 const pwaViewLabels={
   home:'ホーム',overview:'進捗・予定',cases:'案件一覧',detail:'案件詳細',quotes:'見積用',
   questions:'確認依頼',schedule:'営業予定','cad-team':'CADチーム','cad-monthly':'CAD月間実績',
   performance:'月間売上',daily:'日報',notifications:'お知らせ',cancellations:'受注キャンセル',
-  prevention:'ミス・再発防止',troubles:'困りごと',prospects:'新規開拓'
+  prevention:'ミス・再発防止',troubles:'困りごと',prospects:'新規開拓',...pwaOverviewSections
 };
 function pwaDisplayScope(displayRole=role){
   return JSON.stringify([token,previewSelection,displayRole]);
@@ -2617,13 +2624,15 @@ function pwaTargetView(){
   if(window.aiboOperations.productionRead)return {name:'legacy',caseId:''};
   if(selected&&(['home','overview','cases','questions','notifications','cad-team'].includes(tab)||tab==='quotes'&&role==='管理者'))
     return {name:'detail',caseId:selected};
+  if(tab==='overview'&&pwaOverviewSelection?.scope===pwaDisplayScope())
+    return {name:pwaOverviewSelection.name,caseId:''};
   return {name:tab,caseId:tab==='cases'?(role==='管理者'?progressFilter:filter):''};
 }
 function pwaViewKey(view=pwaTargetView(),displayRole=role){
   return JSON.stringify([pwaDisplayScope(displayRole),view.name,view.caseId]);
 }
 async function pwaReadDashboard(view, expectedToken){
-  if(['legacy','overview'].includes(view.name))
+  if(view.name==='legacy')
     return {snapshot:await rpc('getDashboard',expectedToken,previewSelection?.alias||'',previewSelection?.role||'')};
   if(view.name==='home'&&(pwaListOpenPending||pwaLists?.scope!==pwaDisplayScope())){
     pwaListOpenPending=false;
@@ -2634,7 +2643,7 @@ async function pwaReadDashboard(view, expectedToken){
     if(lists?.home&&lists?.cases)return {snapshot:lists.home,lists};
   }
   const [snapshot,daily]=await Promise.all([
-    rpc('getDashboardView',expectedToken,view.name,view.name==='cases'?'受注':view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
+    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
     view.name==='daily'&&!dailyState?rpc('getDailyReport',expectedToken,data.today):null
   ]);
   return {snapshot,daily};
@@ -2656,10 +2665,10 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists){
   if(lists){
     pwaListAutoAt=Date.now();
     pwaStorePreparedLists(lists,scope);
-  }else if(['home','cases'].includes(view.name)||pwaOverviewViews.has(view.name)){
+  }else if(['home','cases'].includes(view.name)||pwaOverviewViews.has(view.name)||pwaIsOverviewSection(view)){
     pwaListAutoAt ||= Date.now();
     if(pwaLists?.scope!==scope)pwaLists={scope};
-    pwaLists[view.name]={value:snapshot,at:Date.now()};
+    pwaLists[view.name==='overview'?'home':view.name]={value:snapshot,at:Date.now()};
   }
   pwaApplyConfirmedReports(snapshot);
   if(view.name!=='legacy'){
@@ -2676,20 +2685,25 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists){
   pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name};
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs=String(Math.round(performance.now()-started));
+  delete $('content').dataset.pwaOverviewLoading;
 }
-function pwaPromoteOverviewToday(){
-  const content=$('content'),today=content.querySelector('.today-work');
-  if(today&&today!==content.firstElementChild)content.prepend(today);
+function pwaIsOverviewSection(view){
+  return Object.hasOwn(pwaOverviewSections,view.name);
+}
+function pwaOverviewNavigation(active){
+  return '<nav class="panel pwa-overview-nav" aria-label="進捗・予定の区画"><div class="row">'
+    +(active==='overview'?'':'<button type="button" data-overview-section="">今日の仕事へ戻る</button>')
+    +Object.entries(pwaOverviewSections).map(([name,label])=>'<button type="button" data-overview-section="'+name+'"'
+    +(active===name?' aria-current="page" class="primary"':'')+'>'+label+'</button>').join('')
+    +'<button type="button" data-tab="cases">案件一覧を開く</button></div></nav>';
 }
 function pwaViewStatus(view,error){
   const content=$('content');
-  // 同じログイン・表示役割のホームだけを使い、最新取得が終わるまで閲覧用に表示する。
-  const overviewToday=view.name==='overview'&&pwaRestoreListView({name:'home',caseId:''});
-  const today=overviewToday?todayWorkHome(visible(),true):'';
-  const title=overviewToday?'進捗・予定の詳細':pwaViewLabels[view.name]||'業務画面';
-  content.innerHTML=today+'<section class="panel" role="status"><h2>'+escape(title)+'</h2>'
+  const section=pwaIsOverviewSection(view);
+  const title=pwaViewLabels[view.name]||'業務画面';
+  content.innerHTML=(section?pwaOverviewNavigation(view.name):'')+'<section class="panel" role="status"><h2>'+escape(title)+'</h2>'
     +(error?'<p>データを取得できませんでした。</p><button type="button" id="pwa-retry-view">もう一度読み込む</button>':
-      '<p>読み込んでいます…</p>'+(overviewToday?'':'<div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>'))+'</section>';
+      '<p>読み込んでいます…</p><div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>')+'</section>';
   if(view.name==='cases'&&pwaLoadedView?.scope===pwaDisplayScope()&&pwaLoadedView.name==='cases'){
     const buckets=content.querySelector('section');
     const ps=visible();
@@ -2698,10 +2712,12 @@ function pwaViewStatus(view,error){
     ).join('')+'</div>';
     buckets.insertAdjacentHTML('beforeend',filters);
   }
-  content.dataset.pwaView=overviewToday?(error?'overview-today-error':'overview-today'):error?'error':'loading';
+  content.dataset.pwaView=error?'error':'loading';
+  if(section)content.dataset.pwaOverviewLoading=view.name;
+  else delete content.dataset.pwaOverviewLoading;
   delete content.dataset.pwaViewMs;
-  content.setAttribute('aria-busy',String(!overviewToday&&!error));
-  if(overviewToday)pwaUpdateListSync();
+  content.setAttribute('aria-busy',String(!section&&!error));
+  if(section)pwaUpdateListSync();
   if(error){
     if(pwaLoadedView?.key===pwaViewKey(view))pwaLoadedView=null;
     $('pwa-retry-view').onclick=render;
@@ -2729,8 +2745,7 @@ function pwaEnsureDashboardView(){
   }
   if(pwaRestoreListView(view))return true;
   if(pwaPendingView?.key===key){
-    // 読込中に別の画面へ移動して戻ったときも、今日の仕事を表示し直す。
-    if(view.name==='overview'&&!['overview-today','loading'].includes($('content').dataset.pwaView))
+    if(pwaIsOverviewSection(view)&&$('content').dataset.pwaOverviewLoading!==view.name)
       pwaViewStatus(view);
     return false;
   }
@@ -2813,6 +2828,7 @@ function pwaStorePreparedLists(lists,scope){
 }
 function pwaListRecord(view,scope=pwaDisplayScope()){
   if(pwaLists?.scope!==scope)return null;
+  if(view.name==='overview')return pwaLists.home;
   if(view.name==='detail'){
     const own=pwaLists['detail:'+view.caseId],common=pwaLists.detail;
     const record=(own?.at||0)>(common?.at||0)?own:common;
@@ -2834,6 +2850,7 @@ function pwaRestoreListView(view){
   $('project-data-warning').hidden=!next.projectRowsUnavailable;
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs='0';
+  delete $('content').dataset.pwaOverviewLoading;
   $('content').removeAttribute('aria-busy');
   return true;
 }
@@ -2841,12 +2858,11 @@ function pwaUpdateListSync(){
   const panel=$('pwa-list-sync');
   if(!panel)return;
   const view=pwaTargetView(),scope=pwaDisplayScope();
-  const overviewToday=view.name==='overview'&&['overview-today','overview-today-error'].includes($('content').dataset.pwaView);
-  const record=view.name==='notifications'?pwaNotificationState(scope):pwaListRecord(overviewToday?{name:'home'}:view,scope);
+  const record=view.name==='notifications'?pwaNotificationState(scope):pwaListRecord(view,scope);
   panel.hidden=!record?.at;
   if(!record?.at)return;
   const time=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(record.at);
-  const pending=pwaListRefresh?.scope===scope||overviewToday&&$('content').dataset.pwaView==='overview-today';
+  const pending=pwaListRefresh?.scope===scope;
   $('pwa-list-sync-time').textContent=(pending?'最新の情報を取得中 · ':'')+'最終同期 '+time;
   $('pwa-list-refresh').disabled=pending||busy;
 }
@@ -2878,7 +2894,7 @@ async function pwaRefreshDashboard(){
 }
 async function pwaRefreshCurrentList(){
   const view=pwaTargetView();
-  if(!['home','cases','notifications','detail'].includes(view.name)&&!pwaOverviewViews.has(view.name))return;
+  if(!['home','cases','notifications','detail'].includes(view.name)&&!pwaOverviewViews.has(view.name)&&!pwaIsOverviewSection(view))return;
   return pwaRefreshDashboard();
 }
 function pwaReadPreparedQuietly(){
@@ -2886,6 +2902,7 @@ function pwaReadPreparedQuietly(){
 }
 function pwaClearPreparedLists(){
   pwaLists=null;pwaListOpenPending=false;pwaListAutoRead=null;pwaListAutoAt=0;pwaListRefresh=null;
+  pwaOverviewSelection=null;
   pwaNotificationFeed=null;
   pwaClearConfirmationSession();
   queueMicrotask(()=>window.aiboPersonalCompanion?.sync());
@@ -2914,6 +2931,21 @@ function pwaRenderPrimaryView(){
       +'<button type="button" data-tab="overview">進捗・予定を開く</button></div>';
     return true;
   }
+  if(view.name==='overview'){
+    const content=$('content');
+    content.innerHTML=todayWorkHome(visible());
+    // 区画への入口を、今日の仕事の見出しの直後に置く。
+    const today=content.querySelector('.today-work');
+    content.prepend(today);
+    today.querySelector('.today-work-heading').insertAdjacentHTML('afterend',pwaOverviewNavigation(view.name));
+    return true;
+  }
+  if(pwaIsOverviewSection(view)){
+    $('content').innerHTML=pwaOverviewNavigation(view.name)
+      +'<section class="panel"><h2>'+escape(pwaViewLabels[view.name])+'</h2></section>'
+      +pwaRenderOverviewSection(view.name);
+    return true;
+  }
   if(view.name!=='detail')return false;
   const chosen=data.projects.find(p=>p.id===selected);
   $('content').innerHTML=chosen?detail(chosen):'<section class="panel"><h2>案件を表示できません</h2><button type="button" data-back>前の画面に戻る</button></section>';
@@ -2922,6 +2954,53 @@ function pwaRenderPrimaryView(){
   pwaDetailAnchor=null;
   return true;
 }
+function pwaRenderOverviewSection(name){
+  const ps=visible();
+  if(name==='overview-history')return adminDigestHome()+workFocusHome(ps);
+  if(name==='overview-metrics')return (role==='管理者'?managerOverviewHome(ps)+managerCustomerSummary():cadDelayHome(data.projects))
+    +teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+cadCompletedAreaHome();
+  if(name==='overview-plans')return salesPlanHome()+salesCompanionHome()+managerCompanionHome()+coordinationHome(ps)
+    +followupHome(ps)+prospectOverview()+troubleSummary()+preventionHome()+caseBackupStatus();
+  return (role==='管理者'?managerUnassignedQuotesHome(ps)+managerProgress(ps):quoteCadAssignmentHome(ps))
+    +shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()
+    +(role==='CAD'&&data.user.cadLeader?'<section class="panel"><button type="button" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')
+    +drawingBatchPanel()+operationalHome(ps)+specialMaterialHome(ps)+erectionSalesHome(ps)+postponedErections(ps)
+    +pwaOverviewProcessTasks(ps)
+    +'<div class="row"><button type="button" data-tab="questions">確認依頼を開く</button>'
+    +'<button type="button" data-tab="cases">案件を開く</button></div>';
+}
+function pwaOverviewProcessTasks(ps){
+  const ids=new Set(ps.map(p=>p.id));
+  const questions=data.questions.filter(q=>questionNeedsAction(q)&&ids.has(q[1]));
+  const reports=data.reports.filter(r=>r[7]==='営業未確認'&&ids.has(r[1]));
+  const soon=new Date(data.today+'T00:00:00Z');
+  soon.setUTCDate(soon.getUTCDate()+3);
+  const date=soon.toISOString().slice(0,10);
+  const due=ps.filter(p=>p.outcome==='見積'&&p.quoteDeadline&&p.quoteDeadline<=date&&!['見積提出','値段交渉'].includes(p.stage));
+  return '<section class="panel"><h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+questions.length+'件</strong></div>'
+    +'<div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'
+    +due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer+' / '+p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button type="button" data-case="'+escape(p.id)+'">案件を開く</button></article>').join('')
+    +reports.map(report).join('')+'</section>';
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(button?.dataset.tab==='overview')pwaOverviewSelection=null;
+  if(!button?.hasAttribute('data-overview-section')||tab!=='overview'||busy)return;
+  const name=button.dataset.overviewSection;
+  if(name&&!Object.hasOwn(pwaOverviewSections,name))return;
+  if(window.aiboPersonalCompanion?.hasEdits()){
+    message('入力中の内容を保存するか、入力画面を閉じてから移動してください。');return;
+  }
+  pwaOverviewSelection=name?{name,scope:pwaDisplayScope()}:null;
+  selected='';
+  render();
+  $('content').focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+},true);
+window.addEventListener('aibo-business-saved',()=>{
+  if(!pwaLists)return;
+  for(const name of Object.keys(pwaOverviewSections))delete pwaLists[name];
+});
 function pwaProtectPreparedDetail(){
   if(!pwaLoadedView?.preparedDetail)return;
   const content=$('content'),editable=!data.adminPreview&&!previewSelection&&!data.readOnlyReview;
