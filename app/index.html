@@ -2731,6 +2731,7 @@ async function pwaRefreshDashboard(){
   const scope=pwaDisplayScope(),view=pwaTargetView(),started=performance.now();
   const request={scope,key:pwaViewKey(view)},progress=$('pwa-refresh-progress');
   pwaListRefresh=request;
+  message('');
   const tick=()=>{progress.textContent='最新データを取得中… '+Math.floor((performance.now()-started)/1000)+'秒（表示中は前回の情報です）';};
   progress.hidden=false;tick();pwaUpdateListSync();
   const timer=setInterval(tick,1000);

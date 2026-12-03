@@ -34,7 +34,7 @@ test('一覧を残して更新時間を表示し、二重更新・取得中の�
   f.complete();await pending;
   assert.equal(f.c.busy,false);assert.equal(f.nodes.get('content').inert,false);
   assert.equal(f.nodes.get('pwa-refresh-progress').hidden,true);assert.equal(f.timers.size,0);
-  assert.match(f.effects.messages[0],/最新情報を取得しました/);
+  assert.match(f.effects.messages.at(-1),/最新情報を取得しました/);
 });
 
 test('入力途中は通信せず、失敗時は一覧を残してエラーを出し、再更新できる',async()=>{
