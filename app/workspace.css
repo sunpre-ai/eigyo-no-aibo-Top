@@ -91,6 +91,9 @@
 .work-counts .work-postErection { grid-column: 1 / -1; }
 .work-erectionCheck { border-left: 5px solid #ce8d29; background: #fff7e7; }
 .work-counts .work-erectionCheck { grid-column: 1 / -1; }
+.sales-registration-reminder { border: 2px solid #ce8d29; background: #fff8e8; }
+.sales-registration-reminder article { background: #fff; }
+.sales-registration-reminder h2 { color: #805000; }
 .pwa-workspace .today-work .work-group { border: 0; border-radius: var(--card); padding: .8rem 1rem; background: var(--surface); box-shadow: var(--shadow); }
 .pwa-workspace #menu-toggle, .pwa-workspace #floating-home, .pwa-workspace #pwa-mobile-nav { display: none; }
 .pwa-workspace :is(button, a):focus-visible { outline: 3px solid #1a557d; outline-offset: 2px; }

@@ -6,7 +6,7 @@ const html = fs.readFileSync('app/index.html', 'utf8');
 function setup(role='営業') {
   const data={today:'2026-12-03',user:{alias:'甲',name:'架空担当'},questions:[],reports:[],salesPeople:[{alias:'甲',name:'架空担当'}]};
   const ui=vm.createContext({role,data,canSales:p=>role==='営業'&&p.sales===data.user.alias,escape:v=>String(v??''),caseProgressBird:()=>'',shipmentProgressState:()=>({items:[]}),summarizeWorkDelays:(_ps,_people,tasks)=>tasks});
-  for(const name of ['confirmedErection','inErectionBucket','isRestSalesPlan','todayWorkItems','workEncouragement','salesDelayModel','erectionControl']) {
+  for(const name of ['confirmedErection','inErectionBucket','isRestSalesPlan','todayWorkItems','workEncouragement','salesDelayModel','erectionControl','salesRegistrationReminderHome']) {
     const start=html.indexOf('function '+name+'(');
     vm.runInContext(html.slice(start,html.indexOf('\nfunction ',start+1)),ui);
   }
