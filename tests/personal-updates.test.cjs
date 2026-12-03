@@ -4,15 +4,15 @@ const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const window = {};
 vm.runInNewContext(readFileSync('app/personal-updates.js', 'utf8'), { window });
-function fixture() {
-  const effects = { prime: [], apply: [], badge: [], notify: [] }, replies = [];
+function fixture(overrides = {}) {
+  const effects = { prime: [], apply: [], badge: [], notify: [], warm: [] }, replies = [];
   let context = { scope: 'A', eligible: true, busy: false, hasEdits: false, hidden: false };
   let time = 100000;
   const controller = window.aiboPersonalUpdates.createController({
     context: () => context, now: () => time,
-    fetch: async () => { const next = replies.shift(); if (next instanceof Error) throw next; return await next; },
+    fetch: async (_known, warm) => { effects.warm.push(warm); const next = replies.shift(); if (next instanceof Error) throw next; return await next; },
     prime: value => effects.prime.push(value), apply: async value => { effects.apply.push(value); return true; },
-    badge: value => effects.badge.push(value), notify: () => effects.notify.push(true),
+    badge: value => effects.badge.push(value), notify: () => effects.notify.push(true), ...overrides,
   });
   const result = (revision, items, syncedAt = 100, snapshot = {}) => ({ enabled: true, available: true, role: 'CAD', revision, items, syncedAt, canPrime: true, snapshot });
   return { controller, effects, replies, result, context, nextTime: () => { time += 60000; }, changeScope: scope => { context = { ...context, scope }; } };
@@ -99,7 +99,22 @@ test('保存後に残った古い候補は表示用に使わず、反映時に�
   f.replies.push(f.result('v2', { a: '2' })); await f.controller.poll(true);
   f.controller.invalidate(); await f.controller.apply();
   assert.equal(f.effects.apply[0].snapshot, undefined);
+  assert.equal(f.effects.apply[0].detailReady, false);
   assert.equal(f.effects.apply[0].canPrime, false);
+});
+
+test('保存後に破棄した先読みは、新しい同期時刻を確認してから取得し直す', async () => {
+  let after = Infinity;
+  const f = fixture({ needsPrime: at => at >= after });
+  f.replies.push(f.result('v1', { a: '1' }, 100)); await f.controller.poll(true);
+  f.controller.invalidate(); after = 200;
+  f.replies.push(f.result('v1', { a: '1' }, 100)); await f.controller.poll(true);
+  assert.equal(f.effects.warm.at(-1), false);
+  f.replies.push(f.result('v1', { a: '1' }, 200)); await f.controller.poll(true);
+  assert.equal(f.effects.warm.at(-1), false);
+  f.replies.push(f.result('v1', { a: '1' }, 200)); await f.controller.poll(true);
+  assert.equal(f.effects.warm.at(-1), true);
+  assert.equal(f.effects.prime.length, 2);
 });
 
 test('スマホでは権限や以前のPC設定があってもシステム通知を送らず、バッジだけを使う', async () => {

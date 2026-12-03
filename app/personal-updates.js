@@ -32,7 +32,8 @@
       const ticket = generation, expected = scope;
       inFlight = true; lastAttempt = now();
       try {
-        const result = await options.fetch(pending?.revision || baseline?.revision || '', !primed);
+        const warm = !primed || !!options.needsPrime?.(checkedAt);
+        const result = await options.fetch(pending?.revision || baseline?.revision || '', warm);
         if (ticket !== generation || options.context()?.scope !== expected) { sync(); return; }
         if (result?.enabled === false) {
           baseline = pending = null; primed = false;
@@ -51,7 +52,7 @@
           if (first && options.context()?.hidden) options.notify?.();
         } else {
           pending = null; options.badge?.(false); options.closeNotice?.();
-          if (!primed && result.snapshot && !options.context()?.hasEdits && !options.context()?.busy) {
+          if (warm && result.snapshot && !options.context()?.hasEdits && !options.context()?.busy) {
             options.prime?.(result); primed = true;
           }
         }
@@ -82,7 +83,7 @@
     function invalidate() {
       generation++; inFlight = false; primed = true; lastAttempt = 0;
       // 自分の保存や最新読取より古い候補を、後から画面へ戻さない。
-      if (pending) pending = { ...pending, snapshot: undefined, canPrime: false };
+      if (pending) pending = { ...pending, snapshot: undefined, detailReady: false, canPrime: false };
     }
     return Object.freeze({ poll, apply, adopt, sync, state, invalidate });
   }

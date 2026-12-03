@@ -2601,6 +2601,7 @@ function pwaConfirmCaseChanges(button){
 <script>
 let pwaLoadedView=null,pwaPendingView=null,pwaDashboardRead=0,pwaDetailAnchor=null;
 let pwaLists=null,pwaListOpenPending=false,pwaListAutoAt=0,pwaListAutoRead=null,pwaListRefresh=null;
+let pwaDetailFreshAfter={token:'',at:0};
 let pwaNotificationFeed=null;
 const pwaOverviewViews=new Set(['overview','questions','schedule','cad-team','cad-monthly','performance','cancellations','prevention','troubles','prospects']);
 const pwaViewLabels={
@@ -2639,6 +2640,7 @@ async function pwaReadDashboard(view, expectedToken){
   return {snapshot,daily};
 }
 function pwaAcceptDashboard(snapshot,view,daily,started,lists){
+  if(!lists)pwaInvalidateDetailViews(true);
   if(!lists&&window.aiboPersonalCompanion?.state().pending&&!window.aiboPersonalCompanion.state().applying)window.aiboPersonalCompanion.invalidate();
   const scope=pwaDisplayScope(snapshot.activeRole);
   const previous=pwaLoadedView?.scope===scope?data:null;
@@ -2666,6 +2668,10 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists){
     snapshot.schedulePriority??=previous?.schedulePriority;
     snapshot.projectRowsUnavailable??=previous?.projectRowsUnavailable??false;
     if(daily)dailyState=daily;
+  }
+  if(view.name==='detail'){
+    if(pwaLists?.scope!==scope)pwaLists={scope};
+    pwaLists['detail:'+view.caseId]={value:snapshot,at:Date.now()};
   }
   pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name};
   $('content').dataset.pwaView=view.name;
@@ -2793,6 +2799,11 @@ function pwaStorePreparedLists(lists,scope){
 }
 function pwaListRecord(view,scope=pwaDisplayScope()){
   if(pwaLists?.scope!==scope)return null;
+  if(view.name==='detail'){
+    const own=pwaLists['detail:'+view.caseId],common=pwaLists.detail;
+    const record=(own?.at||0)>(common?.at||0)?own:common;
+    return record?.value.projects.some(p=>p.id===view.caseId)?record:null;
+  }
   const own=pwaLists[view.name],overview=pwaOverviewViews.has(view.name)&&pwaLists.overview;
   return overview&&(overview.at>(own?.at||0))?overview:own;
 }
@@ -2852,7 +2863,7 @@ async function pwaRefreshDashboard(){
 }
 async function pwaRefreshCurrentList(){
   const view=pwaTargetView();
-  if(!['home','cases','notifications'].includes(view.name)&&!pwaOverviewViews.has(view.name))return;
+  if(!['home','cases','notifications','detail'].includes(view.name)&&!pwaOverviewViews.has(view.name))return;
   return pwaRefreshDashboard();
 }
 function pwaReadPreparedQuietly(){
@@ -3010,7 +3021,19 @@ function pwaPrimePersonalViews(result,replace=false){
     }
     pwaLists[name]={value:next,at:result.syncedAt,personal:true};
   }
+  // 初回の先読みと、相棒を押した更新反映だけで詳細の控えを差し替える。
+  if(result.detailReady&&(!pwaLists.detail||replace)&&
+      (pwaDetailFreshAfter.token!==token||result.syncedAt>=pwaDetailFreshAfter.at)){
+    const snapshot=result.snapshot;
+    pwaLists.detail={value:{...snapshot,notifications:mergeNotificationSnapshot(snapshot.notifications||data.notifications)},at:result.syncedAt,personal:true};
+  }
 }
+function pwaInvalidateDetailViews(preserveLive=false){
+  pwaDetailFreshAfter={token,at:Date.now()};
+  if(!pwaLists)return;
+  for(const key of Object.keys(pwaLists))if(key==='detail'||key.startsWith('detail:')&&preserveLive!==true)delete pwaLists[key];
+}
+window.addEventListener('aibo-business-saved',pwaInvalidateDetailViews);
 async function pwaApplyPersonalBatch(result){
   if(window.aiboPersonalCompanion.hasEdits()||pwaPersonalContext().busy)return false;
   const scope=pwaDisplayScope(),view=pwaTargetView(),key=pwaViewKey(view),position=window.scrollY;
@@ -3028,6 +3051,7 @@ async function pwaApplyPersonalBatch(result){
 window.aiboPersonalCompanion=window.aiboPersonalUpdates.mount({
   context:pwaPersonalContext,
   fetch:(known,warm)=>rpc('getPwaPersonalUpdates',token,role,known,warm),
+  needsPrime:at=>!pwaLists?.detail&&(pwaDetailFreshAfter.token!==token||at>=pwaDetailFreshAfter.at),
   prime:pwaPrimePersonalViews,apply:pwaApplyPersonalBatch,
 });
 if(token)openPwaDashboard();else showPwaLogin();
