@@ -6,17 +6,29 @@ const vm = require('node:vm');
 const html = fs.readFileSync('app/index.html','utf8');
 const start = html.indexOf('function todayWorkHome(');
 const render = html.slice(start, html.indexOf('\ndocument.addEventListener',start));
-function home(tasks, role='CAD') {
+function home(tasks, role='CAD', previewOnly=false) {
   const ui = vm.createContext({role, data:{today:'2026-12-01', user:{name:'架空担当'}},
     todayWorkItems:()=>tasks, escape:v=>String(v).replaceAll('<','&lt;').replaceAll('"','&quot;'),
-    caseProgressBird:()=>'', workEncouragement:text=>text});
+    caseProgressBird:()=>'', workEncouragement:text=>text,
+    salesRegistrationReminderHome:()=>'<aside>売上登録の案内</aside>',
+    erectionControl:()=>'<button data-erection-done>上棟完了</button>'});
   vm.runInContext(render, ui);
-  return ui.todayWorkHome([]);
+  return ui.todayWorkHome([], previewOnly);
 }
 function task(caseId, group, title, extra={}) {
   return {caseId,id:caseId+'|'+title,customer:'架空工務店',site:'同名邸',group,title,
     owner:'甲',ownerRole:'CAD',due:'',note:'根拠',...extra};
 }
+
+test('先行表示は作業と案件への導線を保ち、上棟完了の操作と売上登録の案内を出さない',()=>{
+  const items=[task('a','erectionCheck','上棟の確認',{erectionConfirmation:true})];
+  const output=home(items,'営業',true);
+  assert.match(output,/今日の自分の仕事/);
+  assert.match(output,/上棟の確認/);
+  assert.match(output,/data-case="a"/);
+  assert.doesNotMatch(output,/data-erection-done|売上登録の案内/);
+  assert.match(home(items,'営業'),/data-erection-done/);
+});
 
 test('区分が異なる作業を物件ID単位で一枠にし、同名別案件・予定は分ける',()=>{
   const items=[task('a','overdue','木取表',{due:'2026-11-20'}),task('a','missing','初期入力'),
