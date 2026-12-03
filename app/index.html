@@ -406,6 +406,7 @@ function salesDetailSection(key,label,body,open=false){
 }
 function salesTaskSection(task){
   const key=task.id.split('|').at(-1);
+  if(key==='erection-confirm')return 'header';
   if(['sales','negotiation'].includes(key))return 'money';
   if(/^(stock|special|hardware|timber|structural)/.test(key))return 'materials';
   if(/^(site|schedule|shipping)/.test(key))return 'delivery';
@@ -431,7 +432,7 @@ document.addEventListener('click',event=>{
   event.preventDefault();openSalesDetailSection(button.dataset.salesDetailOpen);
 });
 function salesDetailMoney(p){
-  let statement=statementPanel(p);
+  let statement=statementPanel(p).replace('すぐ下の「💴 売上金額・売上日を登録」へ入力してください。','下の「売上登録」で売上日と金額を確認し、保存してください。');
   if(negotiatedSalesAmount(p)!==null)
     statement=statement.replace(/(<form data-negotiation=[\s\S]*?<\/form>)/,'<details><summary>値決め金額を修正する</summary>$1</details>');
   if(!inErectionBucket(p)||p.sales!==data.user.alias)return statement;
@@ -440,7 +441,7 @@ function salesDetailMoney(p){
 function salesCompactDetail(p){
   const pendingCommunication=data.reports.some(r=>r[1]===p.id&&r[7]==='営業未確認')||data.questions.some(q=>q[1]===p.id&&q[7]!=='解決済');
   const header=(p.sourceMissing?'<p class="read-only-note">工場表の元行は整理済みです。保管情報を表示しています。売上確認・確認依頼は続けられます。</p>':'')
-    +'<button data-back>'+(tab==='quotes'?'見積一覧へ戻る':'案件一覧へ戻る')+'</button><article class="sales-detail-header"><h2>'+escape(p.customer)+' ／ '+escape(p.site)+' '+caseActivityBadge(p)+'</h2>'+receiptDate(p)+caseDates(p)+'<p class="small">営業：'+escape(p.sales||'未設定')+' ／ CAD：'+escape(p.cad||'未設定')+' ／ '+escape(p.salesProgress?.stage||p.stage||p.outcome||'')+'</p>'+(p.erectionDone?'<p class="pill erection-done">上棟完了確認済み</p>':'')+'<div class="row erection-actions">'+erectionControl(p)+'</div></article>';
+    +'<button data-back>'+(tab==='quotes'?'見積一覧へ戻る':'案件一覧へ戻る')+'</button><article class="sales-detail-header" id="sales-detail-header"><h2>'+escape(p.customer)+' ／ '+escape(p.site)+' '+caseActivityBadge(p)+'</h2>'+receiptDate(p)+caseDates(p)+'<p class="small">営業：'+escape(p.sales||'未設定')+' ／ CAD：'+escape(p.cad||'未設定')+' ／ '+escape(p.salesProgress?.stage||p.stage||p.outcome||'')+'</p>'+(p.erectionDone?'<p class="pill erection-done">上棟完了確認済み</p>':'')+'<div class="row erection-actions">'+erectionControl(p)+'</div></article>';
   const delivery=(canSales(p)&&p.source==='データ'?'<article><h3>上棟日・初回出荷日の変更</h3><p class="small">シートに入力済みの日付は確定です。ここから変更した場合も、シートを直接変更した場合も担当CADへ知らせます。</p>'+scheduleUpdateForm(p)+'<h3>現場確認をCADへ共有</h3><form id="schedule-form"><label hidden><input type="checkbox" name="erection" style="width:auto" '+(p.erectionConfirmed?'checked':'')+'> 上棟日 '+escape(p.erection||(p.erectionPending?'延期・日程未定':'未登録'))+' を確定</label><label hidden><input type="checkbox" name="shipping" style="width:auto" '+(p.shippingConfirmed?'checked':'')+'> 第一出荷日 '+escape(p.shipping||'未登録')+' を確定</label><input name="approval" type="hidden" value="'+escape(p.approval||'')+'"><p>承認状況は共有進捗の営業欄で更新できます。</p><h3>現場の配送条件</h3><p>'+ (p.shipping&&p.shipping<data.today?'初回出荷日は経過済みのため、現場確認のリマインダー対象外です。必要があれば配車担当に確認して記録を補えます。':'現場確認の結果を下の欄に記録してください。判断が難しい点は、配車担当への現場下見依頼から事前に確認を依頼できます。')+'</p>'+siteFields(p.siteSurvey)+'<button class="primary">保存してCADへ知らせる</button></form></article>':'');
   const communication=data.reports.filter(r=>r[1]===p.id).map(report).join('')+'<h3>図面からの確認依頼</h3>'+data.questions.filter(q=>q[1]===p.id).map(question).join('')+(canCommunicate(p,'CAD')&&p.outcome!=='失注'?'<article><h3>営業へ確認依頼</h3><form id="question-form"><label>件名<input name="subject" required maxlength="80"></label><label>確認内容<textarea name="body" required maxlength="800"></textarea></label><label>回答期限<input type="date" name="due" required value="'+data.today+'"></label><button class="primary">営業へ確認を依頼する</button></form></article>':'');
   return header+salesCaseTaskSummary(p)+quoteAssignmentPanel(p)+quoteCadExclusionPanel(p)
