@@ -167,7 +167,6 @@ function salesRegistrationReminderHome(ps){
  const row=p=>'<article><h3>'+escape(p.customer+' ／ '+p.site)+'</h3><p>上棟日：'+escape(p.erection||'未登録')+' ／ 売上未登録</p><button type="button" class="primary" data-case="'+escape(p.id)+'">案件を開いて売上登録する</button></article>';
  return '<section class="panel sales-registration-reminder" aria-label="売上登録のお願い"><h2>🔔 売上登録をお願いします <span class="pill">'+pending.length+'件</span></h2><p>上棟完了は確認済みです。値決め・売上日・金額を確認し、売上状況を「売上済」で保存してください。</p><p class="small">「売上済」の保存後に、この案内と対象のお知らせは自動で消えます。お知らせを確認済みにするだけでは売上登録は完了しません。</p>'+pending.slice(0,4).map(row).join('')+(pending.length>4?'<details><summary>ほかの売上未登録 '+(pending.length-4)+'件を見る</summary>'+pending.slice(4).map(row).join('')+'</details>':'')+'</section>';
 }
-function salesBatchEntry(){return role==='営業'&&!data.adminPreview&&!data.readOnlyReview?'<div class="row"><button type="button" class="primary" data-sales-batch-open>上棟・売上・材料をまとめて入力</button></div>':'';}
 function todayWorkHome(ps,previewOnly=false){
  const labels={overdue:'期限超過',erectionCheck:'上棟翌日の完了確認',today:'本日まで',blocking:'引き継ぎ・回答待ち',postErection:'上棟後の残作業',soon:'3日以内',waiting:'相手の返事・入荷待ち',missing:'期限・担当の確認',later:'これから'};
  // todayWorkItems は優先度・期限順。物件内の先頭作業で掲載区分を決める。

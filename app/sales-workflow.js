@@ -10,7 +10,7 @@
     return [
       {label:'受注',done:order,section:'quote',note:order?'受注登録済み':'見積・商談中'},
       {label:'データ完成',done:order&&p.source==='データ'&&p.complete===true,section:'progress',note:p.complete===true?'確認済み':'CADの完成確認待ち'},
-      {label:'加工',done:machined,section:'materials',note:machined?'6工程確認済み':factory.length?factory.filter(x=>x.state==='done').length+'/6工程確認済み':'工場の確認情報待ち'},
+      {label:'加工',done:order&&p.source==='データ'&&machined,section:'materials',note:machined?'6工程確認済み':factory.length?factory.filter(x=>x.state==='done').length+'/6工程確認済み':'工場の確認情報待ち'},
       {label:'上棟',done:order&&p.erectionDone===true,section:'header',note:p.erectionDone?'実施確認済み':'実施の確認待ち'},
       {label:'値決め',done:priced,section:'money',note:priced?'金額登録済み':n?'最新明細で再確認':'金額の確認待ち'},
       {label:'売上登録',done:p.salesRecorded===true,section:'money',note:p.salesRecorded?'売上確定済み':'日付・金額の確認待ち'}
@@ -65,15 +65,17 @@
       await bridge.task(async()=>{
         const snapshot=await bridge.invoke('getDashboard',c.token,'','');
         if(context().token!==c.token||context().role!==c.role)return;
+        if(snapshot.projectRowsUnavailable)throw Error('案件情報を取得できませんでした。時間をおいて開き直してください。');
         const projects=snapshot.projects.filter(p=>eligible(p,c)&&(!p.archived||canSell(p,snapshot.today)));
         const today=snapshot.today,completed=new Set(),attempts=new Map();
         dialog=document.createElement('dialog');dialog.className='sales-batch-dialog';
         dialog.innerHTML='<form data-sales-batch><div class="batch-heading"><h2>案件をまとめて入力</h2><button type="button" data-batch-close>閉じる</button></div><p>自分の担当案件だけを表示しています。変更する項目だけ選び、最後にまとめて保存してください。上棟は翌日以降に実施を確認します。</p><label>案件を絞り込む<input type="search" data-batch-search placeholder="受注先・現場名"></label><p class="small">非表示にした案件の入力も保存対象です。手配済みの材料・依頼済みの外注は、案件詳細で変更してください。</p><div class="batch-rows">'+projects.map((p,i)=>{
           const special=live(p)&&noneAllowed(p.specialMaterials),outsource=live(p)&&noneAllowed(p.structuralOutsource);
-          return '<fieldset data-batch-row="'+i+'"><legend>'+esc(p.customer+' ／ '+p.site)+'</legend><p class="small">上棟日：'+esc(p.erection||'未登録')+' ／ 特殊材：'+esc(p.specialMaterials?.status||'未確認')+' ／ 外注：'+esc(p.structuralOutsource?.status||'未確認')+'</p><div class="batch-fields"><label><input type="checkbox" name="erection" '+(canErect(p,today)?'':'disabled')+'> '+(p.erectionDone?'上棟確認済み':'上棟完了を確認')+'</label><div><label><input type="checkbox" name="sale" '+(canSell(p,today)?'':'disabled')+'> '+(p.salesRecorded?'売上登録済み':'売上日・金額を確認し売上済にする')+'</label><label>売上日<input type="date" name="date" max="'+esc(today)+'" value="'+esc(p.salesDate||today)+'"><button type="button" data-calendar-picker>カレンダーから選ぶ</button></label><label>売上金額（円）<input type="number" min="0" step="any" name="amount" value="'+esc(initialAmount(p))+'"></label><p class="small">値決め金額は候補として表示。金額は修正できます。チェックして保存するまで確定しません。</p></div><label>特殊材の有無<select name="special" '+(special?'':'disabled')+'><option value="">変更しない</option><option value="不要">なし（仕様確認済み）</option><option value="未発注">あり・未発注</option></select></label><label>構造計算の外注<select name="outsource" '+(outsource?'':'disabled')+'><option value="">変更しない</option><option value="不要">外注なし（確認済み）</option></select></label></div><p data-batch-result role="status"></p></fieldset>';
+          return '<fieldset data-batch-row="'+i+'"><legend>'+esc(p.customer+' ／ '+p.site)+'</legend><p class="small">上棟日：'+esc(p.erection||'未登録')+' ／ 特殊材：'+esc(p.specialMaterials?.status||'未確認')+' ／ 外注：'+esc(p.structuralOutsource?.status||'未確認')+'</p><div class="batch-fields"><label><input type="checkbox" name="erection" '+(canErect(p,today)?'':'disabled')+'> '+(p.erectionDone?'上棟確認済み':'上棟完了を確認')+'</label><div><label><input type="checkbox" name="sale" '+(canSell(p,today)?'':'disabled')+'> '+(p.salesRecorded?'売上登録済み':'売上日・金額を確認し売上済にする')+'</label><div '+(canSell(p,today)?'':'hidden')+'><label>売上日<input type="date" name="date" max="'+esc(today)+'" value="'+esc(p.salesDate||today)+'"><button type="button" data-calendar-picker>カレンダーから選ぶ</button></label><label>売上金額（円）<input type="number" min="0" step="any" name="amount" value="'+esc(initialAmount(p))+'"></label><p class="small">値決め金額は候補として表示。金額は修正できます。チェックして保存するまで確定しません。</p></div>'+(!canSell(p,today)?'<p class="small">'+(p.salesRecorded?'売上登録済みです。修正は案件詳細から行えます。':'売上は上棟後に登録できます。')+'</p>':'')+'</div><label>特殊材の有無<select name="special" '+(special?'':'disabled')+'><option value="">変更しない</option><option value="不要">なし（仕様確認済み）</option><option value="未発注">あり・未発注</option></select></label><label>構造計算の外注<select name="outsource" '+(outsource?'':'disabled')+'><option value="">変更しない</option><option value="不要">外注なし（確認済み）</option></select></label></div><p data-batch-result role="status"></p></fieldset>';
         }).join('')+'</div><div class="batch-footer"><p role="status" data-batch-summary>まだ保存していません。</p><button class="primary" type="submit">選んだ内容をまとめて保存</button></div></form>';
         document.body.append(dialog);dialog.showModal();
         const form=dialog.querySelector('form'),summary=dialog.querySelector('[data-batch-summary]');
+        if(!projects.length)summary.textContent='現在、まとめて入力できる受注案件はありません。';
         dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
         function close(){if(writing)return;const hasInput=[...form.querySelectorAll('fieldset')].some(row=>row.querySelector('[name=erection]:checked,[name=sale]:checked')||row.querySelector('[name=special]').value||row.querySelector('[name=outsource]').value);if(hasInput&&!confirm('未保存の選択があります。入力を閉じますか？'))return;dialog.close();dialog.remove();dialog=null;}
         dialog.querySelector('[data-batch-close]').onclick=close;
@@ -103,7 +105,7 @@
             await execute(operations,async(method,...args)=>bridge.invoke(method,c.token,...args),completed,(op,error)=>{
               const result=op.row.querySelector('[data-batch-result]');
               if(error){failed++;result.textContent+='【未保存・要確認】'+({erection:'上棟',sale:'売上',special:'特殊材',outsource:'外注'}[op.key])+': '+(error.message||String(error))+' ';result.setAttribute('role','alert');}
-              else{saved++;const field=op.row.querySelector('[name='+({erection:'erection',sale:'sale',special:'special',outsource:'outsource'}[op.key])+']');if(field.type==='checkbox')field.checked=false;else field.value='';disabled[controls.indexOf(field)]=true;result.textContent+='✓ '+({erection:'上棟',sale:'売上',special:'特殊材',outsource:'外注'}[op.key])+' 保存済み ';}
+              else{saved++;const field=op.row.querySelector('[name='+({erection:'erection',sale:'sale',special:'special',outsource:'outsource'}[op.key])+']');if(field.type==='checkbox')field.checked=false;else field.value='';disabled[controls.indexOf(field)]=true;if(field.tagName==='SELECT')field.options[0].textContent='保存済み：'+(op.key==='special'?(op.args[1]==='不要'?'なし':'あり・未発注'):'外注なし');else field.parentElement.append('（保存済み）');if(op.key==='sale')for(const input of op.row.querySelectorAll('[name=date],[name=amount],[data-calendar-picker]'))disabled[controls.indexOf(input)]=true;result.textContent+='✓ '+({erection:'上棟',sale:'売上',special:'特殊材',outsource:'外注'}[op.key])+' 保存済み ';}
             });
             // 登録ごとの全画面更新を避け、最後に一度だけ最新情報を取得する。
             if(saved){try{await bridge.refresh();}catch(error){summary.textContent='保存結果は各行に表示しています。一覧の再取得に失敗しました：'+error.message;return;}}
