@@ -209,3 +209,6 @@
 .quote-property h3{margin:3px 0 10px}.quote-property dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:0 0 14px}
 .quote-property dt{font-size:.85rem}.quote-property dd{margin:2px 0;font-weight:650}.quote-property .quote-due{font-size:1.4rem;font-weight:750;line-height:1.2}
 .quote-property details{margin-top:10px}.sales-quote-entry [data-sales-quote-new]{min-height:58px;padding-inline:28px;font-size:1.2rem}
+
+/* データ更新中も前回の一覧を残し、取得中であることを明示する。 */
+.pwa-refresh-progress{position:sticky;top:8px;z-index:20;margin:12px 0;padding:14px 18px;border:2px solid #438b79;border-radius:14px;background:#eef8f4;color:#164d41;font-weight:700;box-shadow:0 3px 12px #164d4117;overflow-wrap:anywhere}.pwa-refresh-progress[hidden]{display:none}
