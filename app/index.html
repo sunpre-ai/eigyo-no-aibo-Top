@@ -87,11 +87,13 @@ function quoteCadDrawingPending(p,state){
  if(p.cadProgress?.stage==='図面提出済'&&Number(p.cadProgress.quoteVersion||1)===version)return false;
  return state.key!=='submitted'&&!state.steps.some(s=>s.label==='図面入力'&&s.done);
 }
+function confirmedErection(p){return p?.source==='データ'&&p.outcome==='受注'&&p.erectionDone===true;}
 function todayWorkItems(ps,team=false){
  const today=data.today,soon=new Date(Date.parse(today+'T00:00:00Z')+3*86400000).toISOString().slice(0,10),items=new Map(),manager=role==='管理者'||team&&role==='CAD'&&!!data.user?.cadLeader;
  const add=(p,key,title,due,note,options={})=>{
   const owner=options.owner||role;
-  const group=due&&due<today?'overdue':due===today?'today':options.blocking?'blocking':due&&due<=soon?'soon':options.waiting?'waiting':!due?'missing':'later';
+  const afterErection=owner==='営業'&&confirmedErection(p);
+  const group=afterErection?'postErection':due&&due<today?'overdue':due===today?'today':options.blocking?'blocking':due&&due<=soon?'soon':options.waiting?'waiting':!due?'missing':'later';
   const id=(p?.id||'')+'|'+key;
   items.set(id,{id,caseId:p?.id||'',customer:p?.customer||'',site:p?.site||'',title,due:due||'',note:note||'',owner:owner==='営業'?p?.sales:owner==='CAD'?p?.cad:options.person,ownerRole:owner,group,...options,owner:owner==="営業"?p?.sales:owner==="CAD"?p?.cad:options.person});
  };
@@ -103,7 +105,7 @@ function todayWorkItems(ps,team=false){
   if(outsourced?.status==='未依頼'&&salesOwner)add(p,'structural-request','構造計算の外注先・依頼日・納品予定日を決める','','構造計算の外注が未依頼です。不要なら「不要」を登録してください。',{owner:'営業'});
   if(outsourced?.status==='納品済み'&&(salesOwner||cadOwner))add(p,'structural-review','届いた構造計算の内容・訂正の要否を確認する',outsourced.received||'','外注先：'+(outsourced.vendor||'未登録')+'。CADは確認結果を営業へ連絡し、営業が確認済み・修正依頼中を登録します。',{owner:cadOwner&&!salesOwner?'CAD':'営業',blocking:true});
   const stock=p.stockConfirmation;
-  if(p.source==='データ'&&p.outcome==='受注'&&!p.salesRecorded&&salesOwner&&!['不要','入荷済み'].includes(p.specialMaterials?.status)){
+  if(p.source==='データ'&&p.outcome==='受注'&&!confirmedErection(p)&&!p.salesRecorded&&salesOwner&&!['不要','入荷済み'].includes(p.specialMaterials?.status)){
    if(stock?.status!=='確認済み'||stock.result==='要確認')add(p,'stock','発注前に現場担当へ在庫・引当・不足数を確認する',p.specialMaterials?.arrival||'','確認先：'+(stock?.person||'未登録')+' ／ '+(stock?.status||'未確認')+'。確認日・材料・数量を記録してください。',{owner:'営業',waiting:stock?.status==='確認依頼中'});
    if(p.stockAllocationWarning?.otherCount)add(p,'stock-allocation','同じ材料の他案件引当を現場担当へ再確認する','','他案件でも同じ照合キーの材料が引当済みです。二重に使用しないよう、在庫管理担当者へ確認してください。',{owner:'営業',blocking:true});
   }
@@ -116,8 +118,14 @@ function todayWorkItems(ps,team=false){
   }
   if(p.source==='データ'&&p.outcome==='受注'&&!p.salesRecorded){
    if(sales){
-    if(inErectionBucket(p)){add(p,'sales','上棟結果・値決めを確認し、売上を登録する','','上棟結果と先方の要望も案件で確認しましょう。',{owner:'営業'});}
+    if(confirmedErection(p)){
+     const statement=p.finalStatement,amount=p.negotiationAmount;
+     if(!amount)add(p,'negotiation','値決め・交渉金額を確認して登録する','','案件の「値決め金額・売上金額」から登録してください。',{owner:'営業'});
+     else if(amount.statementVersion!==(statement?.revision||statement?.at||''))add(p,'negotiation','最終明細書の更新後の値決め金額を再確認する','','登録済みの金額と最新の明細書が一致するか確認してください。',{owner:'営業'});
+     add(p,'sales','売上金額・売上日を登録する','','上棟済です。値決めと上棟結果を確認し、売上状況を登録してください。',{owner:'営業'});
+    }
     else {
+     if(p.erection&&p.erection<today&&!p.erectionPostponed)add(p,'erection-confirm','上棟が完了したか確認する','','上棟予定日の翌日以降に、実際の完了を確認してください。確認後は上棟前の期限超過から外れます。未実施なら延期を登録してください。',{owner:'営業',group:'erectionCheck',erectionConfirmation:true});
      if(!p.shippingConfirmed||!p.erectionConfirmed)add(p,'schedule','上棟日・第一出荷日を確定してCADへ共有する',p.salesTargets?.shippingDecisionDue,'出荷日確定の目標。未確定のままなら先方に確認しましょう。',{owner:'営業',blocking:true});
      if(!['済','ー'].includes(p.spec))add(p,'spec-sales','仕様書を作成・確認してCADへ引き継ぐ',p.salesProgress?.stage==='仕様書作成中'?p.salesProgress.due:'','仕様書の状況を共有し、CADが進められる内容を伝えましょう。',{owner:'営業',blocking:true});
      if(p.approval!=='承')add(p,'approval','承認取得・打ち合わせを進めてCADへ回答する',p.salesTargets?.approvalDue,'第一出荷日の21日前が目標（土日祝は前倒し）。',{owner:'営業',blocking:true});
@@ -145,13 +153,13 @@ function todayWorkItems(ps,team=false){
   [...(c?.waiting||[]),...(c?.urgent||[]).filter(t=>t.deferred)].forEach(t=>{const p=byId.get(t.caseId),a=t.response;if(!p||a?.answer!=='wait')return;add(p,'waiting-'+t.key,'返事待ちを再確認：'+t.title,a.date,'次の確認日 ／ '+(a.note||t.reason||''),{owner:'営業',waiting:true});});
   (data.prospects||[]).filter(p=>p.alias===data.user.alias&&!['初受注','終了'].includes(p.stage)).forEach(p=>add(null,'prospect-'+p.id,p.nextAction||'開拓先の次の対応を決める',p.due,p.note,{owner:'営業',person:p.alias,target:'prospects',customer:p.company}));
  }
- const order=['overdue','today','blocking','soon','waiting','missing','later'];
+ const order=['overdue','erectionCheck','today','blocking','postErection','soon','waiting','missing','later'];
  return [...items.values()].sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group)||(a.due||'9999').localeCompare(b.due||'9999')||(a.start||'').localeCompare(b.start||'')||a.id.localeCompare(b.id));
 }
 function isRestSalesPlan(p){return p.locationType==='休み'||[p.purpose,p.place].some(v=>/^(?:休み|お休み|休暇|有休|有給|有給休暇|年休|代休|公休|振替休日|休日)$/.test(String(v||'').replace(/[\s　]/g,'')));}
 function workEncouragement(text,mood='happy'){return '<div class="work-cheer">'+caseProgressBird(mood)+'<p>'+escape(text)+'</p></div>';}
 function todayWorkHome(ps){
- const labels={overdue:'期限超過',today:'本日まで',blocking:'引き継ぎ・回答待ち',soon:'3日以内',waiting:'相手の返事・入荷待ち',missing:'期限・担当の確認',later:'これから'};
+ const labels={overdue:'期限超過',erectionCheck:'上棟翌日の完了確認',today:'本日まで',blocking:'引き継ぎ・回答待ち',postErection:'上棟後の残作業',soon:'3日以内',waiting:'相手の返事・入荷待ち',missing:'期限・担当の確認',later:'これから'};
  // todayWorkItems は優先度・期限順。物件内の先頭作業で掲載区分を決める。
  const frames=new Map();
  for(const task of todayWorkItems(ps)){
@@ -166,8 +174,8 @@ function todayWorkHome(ps){
   const target=task.target?'<button type="button" data-tab="'+escape(task.target)+'">'+escape(targetLabels[task.target]||'対応画面を開く')+'</button>':'';
   return '<li class="work-task"><div class="work-task-text"><strong>'+escape(task.title)+'</strong>'+
    (task.note?'<p class="small">'+escape(task.note)+'</p>':'')+'</div>'+
-   '<div class="work-task-meta"><span class="pill">'+labels[task.group]+'</span><span>'+escape(task.due||'期限未設定')+'</span>'+
-   '<span>担当：'+escape(task.owner||'未割り当て')+'（'+escape(task.ownerRole)+'）</span>'+target+'</div></li>';
+   '<div class="work-task-meta"><span class="pill">'+labels[task.group]+'</span><span>'+escape(task.erectionConfirmation?'上棟予定日の翌日以降':task.group==='postErection'?(task.due?'以前の対応期限：'+task.due:'上棟済・未完了の対応'):task.due||'期限未設定')+'</span>'+
+   '<span>担当：'+escape(task.owner||'未割り当て')+'（'+escape(task.ownerRole)+'）</span>'+target+(task.erectionConfirmation?erectionControl(ps.find(p=>p.id===task.caseId)):'')+'</div></li>';
  }
  function caseFrame(tasks){
   const first=tasks[0],name=[first.customer,first.site].filter(Boolean).join(' ／ ');
@@ -178,11 +186,11 @@ function todayWorkHome(ps){
  function section(key,entries){
   if(!entries.length)return '';
   const remaining=entries.length-4;
-  return '<section class="work-group" id="work-'+key+'"><h3>'+labels[key]+' <span class="pill">'+entries.length+'件</span></h3>'+
+  return '<section class="work-group" id="work-'+key+'"><h3>'+labels[key]+' <span class="pill">'+entries.length+'件</span></h3>'+(key==='postErection'?'<p class="small">上棟済みの案件です。上棟前の期限超過には含めず、売上登録・値決めや未解決の対応を残しています。以前の次の対応・確認依頼は、対応済みかを確認して更新してください。</p>':'')+
    entries.slice(0,4).map(caseFrame).join('')+(remaining>0?'<details><summary>ほかの'+labels[key]+' '+remaining+'件を見る</summary>'+
    entries.slice(4).map(caseFrame).join('')+'</details>':'')+'</section>';
  }
- const counts=['overdue','today','blocking','missing'].map(key=>{
+ const counts=[...(sections.get('erectionCheck').length?['erectionCheck']:[]),'overdue','today','blocking','missing',...(sections.get('postErection').length?['postErection']:[])].map(key=>{
   const count=sections.get(key).length;
   return '<a class="work-count work-'+key+'"'+(count?' href="#work-'+key+'"':' aria-disabled="true"')+'><span>'+labels[key]+
    '</span><strong>'+count+'<small>件</small></strong></a>';
@@ -314,7 +322,7 @@ function caseVisualProgress(p,compact=false){const s=caseVisualState(p);return '
 
 function status(p,includeDates=true){return quoteOrderDetectionPanel(p)+caseVisualProgress(p,!includeDates)+(includeDates?caseDates(p):'')+(p.source==='データ'?'<p><strong>承認：</strong>'+escape({'':'未登録',打:'打合せ中',待:'承認待ち',承:'承認取得済み'}[p.approval]||'要確認')+'</p><p><strong>データ作成：</strong>構造材 '+progressText(p.structural||'未入力')+' / 羽柄・合板 '+progressText(p.secondary||'未入力')+'</p><p>加工データ全て完成：'+progressText(p.complete?'済':'未完了')+'</p>'+factoryProgress(p):'<p>見積期限：'+escape(p.quoteDeadline||'未登録')+'</p>')}
 function matchesBucket(p,bucket){if(bucket==='上棟済')return inErectionBucket(p);if(bucket==='受注')return p.outcome==='受注'&&!inErectionBucket(p);return p.outcome===bucket}
-function erectionControl(p){if(p.source!=='データ'||!canSales(p))return '';if(p.erectionDone)return '<button data-erection-done="'+escape(p.id)+'" data-done="false">受注タブへ戻す</button>';if(!p.erection||p.erection>data.today)return '';return '<button data-postpone="'+escape(p.id)+'">☔ 延期</button><button class="primary" data-erection-done="'+escape(p.id)+'" data-done="true">🔨 上棟済にする</button>'}
+function erectionControl(p){if(!p||p.source!=='データ'||!canSales(p))return '';if(p.erectionDone)return '<button data-erection-done="'+escape(p.id)+'" data-done="false">受注タブへ戻す</button>';if(!p.erection||p.erection>data.today)return '';return '<button data-postpone="'+escape(p.id)+'">☔ 延期</button>'+(p.erection<data.today?'<button class="primary" data-erection-done="'+escape(p.id)+'" data-done="true">🔨 上棟完了を確認</button>':'<span class="small">上棟完了は翌日以降に確認してください。</span>')}
 function postponeForm(p){if(!canSales(p)||p.source!=='データ'||p.erectionDone||!p.erection&&!p.erectionPostponed)return '';return '<article id="postpone-panel"><h3>☔ 上棟の延期・日程変更</h3><form id="postpone-form"><p class="small">延期を登録すると「データ」のK列・上棟日も更新します。日程未定の場合はK列の日付を空欄にし、以前の日付は履歴に残します。</p><label>新しい日程<select name="timing"><option value="date">新しい日付が決まっている</option><option value="unknown">日程未定</option></select></label><label>新しい上棟予定日<input name="date" type="date"></label><label>延期理由<textarea name="reason" maxlength="160" required placeholder="例：雨天のため延期"></textarea></label><button class="primary">延期を登録する</button></form></article>'}
 function postponedErections(ps){const pending=ps.filter(p=>p.erectionPostponed&&!p.erectionDone);if(!pending.length)return '';return '<section class="panel"><h2>☔ 延期・日程確認待ち '+pending.length+'件</h2>'+pending.map(p=>'<article><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p class="pill warn">'+(p.erectionPending?'日程未定':'新しい上棟予定：'+escape(p.erection))+'</p><p>'+escape(p.postponeReason)+'</p>'+(role==='管理者'?'':'<button data-case="'+escape(p.id)+'">日程を確認・更新する</button>')+'</article>').join('')+'</section>'}
 function todayErections(ps){
@@ -443,7 +451,7 @@ function salesDelayModel(ps){
  if(role!=='管理者'||data.adminPreview)return null;
  const active=ps.filter(p=>!p.cancelled&&!p.archived&&!p.sourceMissing&&!p.salesRecorded&&['見積','受注'].includes(p.outcome)),byId=new Map(active.map(p=>[p.id,p]));
  const followups=(data.companionTeam||[]).flatMap(p=>(p.followups||[]).map(f=>({...f,alias:p.alias}))),keys={estimate:'quote-sales',submit:'quote-sales',follow:'follow',schedule:'schedule',site:'site',special:'special',approval:'approval'};
- const tasks=todayWorkItems(active).filter(t=>t.ownerRole==='営業'&&byId.has(t.caseId)).map(t=>{const p=byId.get(t.caseId),key=t.id.slice((t.caseId+'|').length),response=followups.find(f=>f.alias===(p.sales||'')&&f.caseId===p.id&&(f.kind==='question'?'question-'+f.ref:keys[f.kind])===key);return {...t,waiting:!!t.waiting||response?.answer==='wait'||key==='structural-outsource',due:delayDate(response?.answer==='wait'?response.date:'')||t.due};});
+ const tasks=todayWorkItems(active).filter(t=>t.ownerRole==='営業'&&t.group!=='postErection'&&byId.has(t.caseId)).map(t=>{const p=byId.get(t.caseId),key=t.id.slice((t.caseId+'|').length),response=followups.find(f=>f.alias===(p.sales||'')&&f.caseId===p.id&&(f.kind==='question'?'question-'+f.ref:keys[f.kind])===key);return {...t,waiting:!!t.waiting||response?.answer==='wait'||key==='structural-outsource',due:delayDate(response?.answer==='wait'?response.date:'')||t.due};});
  return summarizeWorkDelays(active,data.salesPeople,tasks,'sales');
 }
 function cadDelayModel(ps){

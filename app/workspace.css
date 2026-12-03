@@ -87,6 +87,10 @@
 .pwa-workspace .work-counts .work-today { background: #fff0d2; color: #7a4400; }
 .pwa-workspace .work-counts .work-blocking { background: #e2eef8; color: #1a557d; }
 .pwa-workspace .work-counts .work-missing { background: #eef1ef; color: #55666a; }
+.work-postErection { border-left: 5px solid #35816f; background: #edf7f2; color: #245344; }
+.work-counts .work-postErection { grid-column: 1 / -1; }
+.work-erectionCheck { border-left: 5px solid #ce8d29; background: #fff7e7; }
+.work-counts .work-erectionCheck { grid-column: 1 / -1; }
 .pwa-workspace .today-work .work-group { border: 0; border-radius: var(--card); padding: .8rem 1rem; background: var(--surface); box-shadow: var(--shadow); }
 .pwa-workspace #menu-toggle, .pwa-workspace #floating-home, .pwa-workspace #pwa-mobile-nav { display: none; }
 .pwa-workspace :is(button, a):focus-visible { outline: 3px solid #1a557d; outline-offset: 2px; }
