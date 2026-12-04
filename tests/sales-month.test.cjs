@@ -5,6 +5,8 @@ test('対象月の免除は指定した2026年9〜11月だけで、上棟日か�
  for(const m of ['', '2026-08','2026-12','2027-09'])assert.equal(month.trial(m),false);
  const p={salesInputExempt:true,salesRecorded:false,erectionDone:true,salesTargetMonth:'2026-10'};
  assert.equal(flow.canSell(p,'2026-12-04'),false);assert.equal(flow.stages(p)[5].exempt,true);assert.equal(flow.stages(p)[5].done,false);
+ const complete={...p,source:'データ',outcome:'受注',complete:true,factory:{items:Array.from({length:6},()=>({state:'done'}))},negotiationAmount:{amount:100}};
+ assert.match(flow.flowHtml(complete),/売上入力免除あり/);assert.doesNotMatch(flow.flowHtml(complete),/すべて登録済み/);
 });
 test('管理者は全体、営業は自分の未売上受注だけ。閲覧モード・CAD・確定済みを拒否する',()=>{
  const p={id:'fictional-order',source:'データ',outcome:'受注',sales:'甲'},c={role:'営業',data:{user:{alias:'甲',roles:['営業']}}};
