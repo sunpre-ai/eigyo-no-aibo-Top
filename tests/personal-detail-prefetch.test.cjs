@@ -54,9 +54,10 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
   const controls = [
     { selector: '#pwa-edit-detail' }, { selector: '[data-back]' },
     { selector: '[data-case-history]' }, { selector: 'input' },
-    { selector: 'button[data-write]' },
+    { selector: 'button[data-write]' }, { selector: '[data-edit-prepared-detail]' },
   ].map(control => ({ ...control, disabled: false, matches: selector => selector.split(',').includes(control.selector) }));
-  const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelectorAll: () => controls };
+  const form = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelector: () => controls[5] };
+  const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelectorAll: selector => selector === 'form[data-negotiation]' ? [form] : controls };
   let reads = 0;
   const c = vm.createContext({
     pwaLoadedView: { preparedDetail: true }, data: {}, previewSelection: null,
@@ -65,8 +66,10 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
   const start = source.indexOf('function pwaProtectPreparedDetail('), end = source.indexOf('function revealDetailTarget(', start);
   vm.runInContext(source.slice(start, end), c); c.pwaProtectPreparedDetail();
   assert.match(content.html, /入力・変更する/);
-  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, true, true]);
+  assert.deepEqual(controls.map(control => control.disabled), [false, false, false, true, true, false]);
+  assert.match(form.html, /最新情報を確認して金額の入力を開始する/);
   assert.equal(reads, 0); controls[0].onclick(); assert.equal(reads, 1);
+  controls[5].onclick(); assert.equal(reads, 2);
   c.pwaLoadedView.preparedDetail = false; content.html = '';
   c.pwaProtectPreparedDetail(); assert.equal(content.html, '');
 });
