@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const html=fs.readFileSync('app/index.html','utf8');
 function setup(){
  const p={id:'O-fixture',sales:'甲',cad:'乙',customer:'架空工務店',site:'架空住宅',source:'データ',outcome:'受注'},calls=[];
- const c=vm.createContext({data:{user:{alias:'甲'},reports:[],questions:[]},role:'営業',tab:'cases',escape:v=>String(v??''),
+ const c=vm.createContext({data:{user:{alias:'甲'},reports:[],questions:[]},salesMonthCaseControl:()=>'',role:'営業',tab:'cases',escape:v=>String(v??''),
   document:{addEventListener(){}},report:()=>'',question:()=>'',negotiatedSalesAmount:()=>null,salesRecordForm:()=>'<form data-sales-record="O-fixture"></form>',canSales:()=>false,canCommunicate:()=>false,inErectionBucket:p=>!!p.erectionDone,
   todayWorkItems:()=>[{id:'O-fixture|sales',title:'売上を登録する',group:'postErection'},{id:'O-fixture|stock',title:'在庫を確認する',group:'missing'}],
   fullDetail:()=> '従来のCAD・管理者画面'});
