@@ -240,3 +240,8 @@
 .sales-batch-dialog [role=alert]{padding:12px;background:#ffe0d9;color:#8a2015;border:2px solid #b93625;font-weight:700;border-radius:8px}
 .sales-batch-dialog [data-batch-result]:empty{display:none}
 @media(max-width:700px){.case-flow ol{grid-template-columns:repeat(2,minmax(0,1fr))}.batch-fields{grid-template-columns:1fr}.sales-batch-dialog{padding:12px}.batch-footer{bottom:-12px}}
+/* 売上対象月だけをまとめて整理する画面。 */
+.sales-month-common,.sales-month-fields{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px}
+.sales-month-fields input[type=checkbox]{width:auto;min-width:22px;min-height:22px;vertical-align:middle}
+[data-month-result]:empty{display:none}
+@media(max-width:700px){.sales-month-common,.sales-month-fields{grid-template-columns:1fr}}
