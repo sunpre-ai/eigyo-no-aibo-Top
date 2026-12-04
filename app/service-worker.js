@@ -1,5 +1,6 @@
 const prefix = 'aibo-pwa-workflow:' + new URL(self.registration.scope).pathname + ':';
-const cacheName = prefix + "sales-trial-month-20261204";
+const screenVersion = "progress-refresh-20261204";
+const cacheName = prefix + screenVersion;
 const assets = ["./index.html","./operations.js","./workspace.css","./workspace.js","./sales-workflow.js","./sales-month.js","./workspace-bird.png","./remembered-device.js","./configuration.js","./manifest.json","./icon-192.png","./icon-512.png","./personal-updates.js","./personal-updates.css"];
 const shell = new Set(assets.map(file => new URL(file, self.registration.scope).href));
 
@@ -15,6 +16,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('message', event => {
   if (event.data === 'activate') self.skipWaiting();
+  if (event.data === 'aibo-screen-version') event.ports[0]?.postMessage(screenVersion);
 });
 self.addEventListener('notificationclick', event => {
   if (event.notification.tag !== 'aibo-personal-updates') return;

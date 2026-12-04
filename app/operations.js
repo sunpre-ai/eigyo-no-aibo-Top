@@ -460,15 +460,15 @@
     token, takeStartup, forget: () => productionRead ? endLive() : remember(null),
     setupLogin, invoke, productionRead, showMode, restrictEditing,
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').then(registration => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then(registration => {
     const offer = () => {
       if (!registration.waiting || !navigator.serviceWorker.controller) return;
       const button = document.querySelector('#pwa-refresh-shell');
       if (!button) return;
       button.hidden = false;
       button.onclick = () => {
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-        registration.waiting?.postMessage('activate');
+        // 入力中の画面は再読込せず、更新は別タブで行う。
+        window.open('./update.html', '_blank', 'noopener');
       };
     };
     offer();
