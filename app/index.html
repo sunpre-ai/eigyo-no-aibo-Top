@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="progress-refresh-20261204"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-early-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{font-family:system-ui,sans-serif;color:#243f45;background:#f6f7ef;font-size:16px}*{box-sizing:border-box}body{margin:0}header{padding:20px;background:#e2f0e9}header h1{margin:0;font-size:24px}main{max-width:1200px;margin:auto;padding:16px}button,input,select,textarea{font:inherit;padding:12px;border:1px solid #b4c5bf;border-radius:12px;max-width:100%}input,select,textarea{width:100%;background:white;color:#243f45}label{display:block;margin:12px 0}button{background:#fff;color:#243f45;cursor:pointer;min-height:44px}button.primary{background:#277962;color:white}button.home{background:#ffcf84;color:#593413}button:disabled{opacity:.5;cursor:wait}nav,.row{display:flex;gap:10px;flex-wrap:wrap}nav{margin:16px 0}article,.panel{background:white;border:1px solid #d5e2dc;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}h2,h3{margin:0 0 12px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.grid article{margin:0}.pill{display:inline-block;padding:5px 10px;border-radius:10px;background:#eef4f0}.warn{background:#fff0d9;color:#834500}.late{background:#ffe5df;color:#9e2b21}p{margin:10px 0}.small{font-size:14px;color:#536868}.stats{display:flex;flex-wrap:wrap;gap:12px}.stats>div{flex:1;min-width:120px;padding:16px;background:#fff0d9;border-radius:16px}.stats strong{font-size:26px;display:block}#message{white-space:pre-wrap;padding:10px;color:#8b3829}#login{max-width:460px;margin:24px auto}textarea{min-height:100px}.daily-report-line{display:block;min-height:1.8em}.daily-report-detail{margin-left:2em}fieldset{border:0;padding:0;margin:0}a{color:#196a58}button:focus-visible,input:focus-visible{outline:3px solid #ffab47;outline-offset:2px}@media(min-width:850px){.layout{display:grid;grid-template-columns:180px 1fr;gap:20px}nav{flex-direction:column;align-self:start}nav button{text-align:left}header{padding-left:max(20px,calc((100vw - 1200px)/2))}}
 
 :root{--brand:#286d59;--bird:#e2f2e9;--paint:#ffe1a1;--ink:#243f45;--surface:#fff;--cheek:#e5a59b}
@@ -714,7 +714,7 @@ function legacyQuotePage(ps,calendar){
     '<div id="quote-property-results">'+rows.html+'</div></section>'+
     (role==='管理者'?managerUnassignedQuotesHome(ps)+'<details><summary>管理者の進捗一覧を開く</summary>'+managerProgress(ps,'見積')+'</details>':'');
 }
-function renderPage(){if(pwaRenderPrimaryView())return;updatePastControl();if(tab==='prevention'){$('content').innerHTML=preventionPage();return;}if(tab==='cancellations'){$('content').innerHTML=orderCancellationsPage();return;}$('schedule-nav').hidden=role!=='営業';if(tab==='schedule'){if(role==='営業'){$('content').innerHTML=salesSchedulePage();return;}tab='home';}$('cad-monthly-nav').hidden=!['管理者','CAD'].includes(role);if(tab==='cad-monthly'){$('content').innerHTML=cadMonthlyPage();return;}$('performance-nav').hidden=!['営業','管理者'].includes(role);if(tab==='performance'){if(!['営業','管理者'].includes(role))tab='home';else{$('content').innerHTML=salesMonthlyPage();return;}}if(tab==='notifications'){$('content').innerHTML=notificationPage();return;}const ps=visible();$('cad-team-nav').hidden=!(role==='CAD'&&data.user.cadLeader);if(tab==='cad-team'){if(role!=='CAD'||!data.user.cadLeader){tab='home';}else{$('content').innerHTML=selected?detail(data.projects.find(p=>p.id===selected)):cadTeamOverview();return;}}$('daily-nav').hidden=!['営業','管理者'].includes(role);if(tab==='daily'&&!['営業','管理者'].includes(role))tab='home';if(tab==='daily'){$('content').innerHTML=dailyPage();updateDailyCaseCandidates();dailyCaseMode();return}$('prospect-nav').hidden=!['営業','管理者'].includes(role);if(tab==='troubles'){selected='';$('content').innerHTML=troublePage();return}if(tab==='prospects'&&!['営業','管理者'].includes(role))tab='home';if(tab==='prospects'){selected='';$('content').innerHTML=prospectOverview()+prospectForm();return}if(tab==='quotes'){$('content').innerHTML=quotePage(ps);return}if(role==='管理者'&&selected){const chosen=data.projects.find(p=>p.id===selected&&p.source==='見積');if(chosen){$('content').innerHTML=detail(chosen);return;}}if(role==='管理者'){selected='';$('content').innerHTML=tab==='questions'?caseQuestionPage(ps):tab==='cases'?managerCustomerSummary()+managerProgress(ps)+erectionSalesHome(ps):managerHome(ps);return}if(selected){const p=ps.find(p=>p.id===selected);if(p){$('content').innerHTML=detail(p);return}selected=''}if(tab==='questions'){$('content').innerHTML=caseQuestionPage(ps);return}const qs=data.questions.filter(q=>questionNeedsAction(q)&&ps.some(p=>p.id===q[1])),reports=data.reports.filter(r=>r[7]==='営業未確認'&&ps.some(p=>p.id===r[1])),quotes=ps.filter(p=>p.outcome==='見積'),orders=ps.filter(p=>p.outcome==='受注');const date=new Date(data.today+'T00:00:00Z'),soon=new Date(date);soon.setUTCDate(date.getUTCDate()+3);const due=quotes.filter(p=>p.quoteDeadline&&p.quoteDeadline<=soon.toISOString().slice(0,10)&&!['見積提出','値段交渉'].includes(p.stage));$('content').innerHTML=(['home','overview'].includes(tab)?quoteCadAssignmentHome(ps)+cadCompletedAreaHome()+cadDelayHome(data.projects)+workFocusHome(ps)+todayWorkHome(ps)+'<details class="home-work-overview"><summary>工程別の進捗・予定・チームの情報を見る</summary>'+adminDigestHome()+shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()+(role==='CAD'&&data.user.cadLeader?'<section class="panel"><h2>👥 CADリーダー：全体の進捗確認</h2><p>全体 '+data.projects.filter(p=>p.outcome!=='失注'&&!p.salesRecorded&&(showPast||!pastOrder(p))).length+'件 ／ CADの未解決の困りごと '+data.troubles.filter(t=>t.status!=='解決済').length+'件</p><button class="primary" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')+drawingBatchPanel()+(['営業','CAD'].includes(role)?salesPlanHome():'')+salesCompanionHome()+coordinationHome(ps)+operationalHome(ps)+specialMaterialHome(ps)+teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+prospectOverview()+troubleSummary()+preventionHome()+followupHome(ps)+erectionSalesHome(ps)+postponedErections(ps)+'<h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+qs.length+'件</strong></div><div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'+due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button data-case="'+p.id+'">案件を開く</button></article>').join('')+reports.map(report).join('')+'</details>':'')+(['home','overview'].includes(tab)?'':drawingBatchPanel())+'<h2>案件</h2><p class="small">見積は図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。受注・上棟済枠は上棟日の昇順、同じ日なら初回出荷日の昇順です。</p><div class="row">'+['見積','受注','上棟済','失注'].map(f=>'<button '+(f===filter?'class="primary"':'')+' data-filter="'+f+'">'+f+'物件 '+ps.filter(p=>matchesBucket(p,f)).length+'件</button>').join('')+'</div><section class="grid">'+groupedCaseCards(ps.filter(p=>matchesBucket(p,filter)))+'</section>'}
+function renderPage(){if(pwaRenderPrimaryView())return;updatePastControl();if(tab==='prevention'){$('content').innerHTML=preventionPage();return;}if(tab==='cancellations'){$('content').innerHTML=orderCancellationsPage();return;}$('schedule-nav').hidden=role!=='営業';if(tab==='schedule'){if(role==='営業'){$('content').innerHTML=salesSchedulePage();return;}tab='home';}$('cad-monthly-nav').hidden=!['管理者','CAD'].includes(role);if(tab==='cad-monthly'){$('content').innerHTML=cadMonthlyPage();return;}$('performance-nav').hidden=!['営業','管理者'].includes(role);if(tab==='performance'){if(!['営業','管理者'].includes(role))tab='home';else{$('content').innerHTML=salesMonthlyPage();return;}}if(tab==='notifications'){$('content').innerHTML=notificationPage();return;}const ps=visible();$('cad-team-nav').hidden=!(role==='CAD'&&data.user.cadLeader);if(tab==='cad-team'){if(role!=='CAD'||!data.user.cadLeader){tab='home';}else{$('content').innerHTML=selected?detail(data.projects.find(p=>p.id===selected)):cadTeamOverview();return;}}$('daily-nav').hidden=!['営業','管理者'].includes(role);if(tab==='daily'&&!['営業','管理者'].includes(role))tab='home';if(tab==='daily'){$('content').innerHTML=dailyPage();updateDailyCaseCandidates();dailyCaseMode();return}$('prospect-nav').hidden=!['営業','管理者'].includes(role);if(tab==='troubles'){selected='';$('content').innerHTML=troublePage();return}if(tab==='prospects'&&!['営業','管理者'].includes(role))tab='home';if(tab==='prospects'){selected='';$('content').innerHTML=prospectOverview()+prospectForm();return}if(tab==='quotes'){quoteWorkspace.paint(quotePage(ps));return}if(role==='管理者'&&selected){const chosen=data.projects.find(p=>p.id===selected&&p.source==='見積');if(chosen){$('content').innerHTML=detail(chosen);return;}}if(role==='管理者'){selected='';$('content').innerHTML=tab==='questions'?caseQuestionPage(ps):tab==='cases'?managerCustomerSummary()+managerProgress(ps)+erectionSalesHome(ps):managerHome(ps);return}if(selected){const p=ps.find(p=>p.id===selected);if(p){$('content').innerHTML=detail(p);return}selected=''}if(tab==='questions'){$('content').innerHTML=caseQuestionPage(ps);return}const qs=data.questions.filter(q=>questionNeedsAction(q)&&ps.some(p=>p.id===q[1])),reports=data.reports.filter(r=>r[7]==='営業未確認'&&ps.some(p=>p.id===r[1])),quotes=ps.filter(p=>p.outcome==='見積'),orders=ps.filter(p=>p.outcome==='受注');const date=new Date(data.today+'T00:00:00Z'),soon=new Date(date);soon.setUTCDate(date.getUTCDate()+3);const due=quotes.filter(p=>p.quoteDeadline&&p.quoteDeadline<=soon.toISOString().slice(0,10)&&!['見積提出','値段交渉'].includes(p.stage));$('content').innerHTML=(['home','overview'].includes(tab)?quoteCadAssignmentHome(ps)+cadCompletedAreaHome()+cadDelayHome(data.projects)+workFocusHome(ps)+todayWorkHome(ps)+'<details class="home-work-overview"><summary>工程別の進捗・予定・チームの情報を見る</summary>'+adminDigestHome()+shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()+(role==='CAD'&&data.user.cadLeader?'<section class="panel"><h2>👥 CADリーダー：全体の進捗確認</h2><p>全体 '+data.projects.filter(p=>p.outcome!=='失注'&&!p.salesRecorded&&(showPast||!pastOrder(p))).length+'件 ／ CADの未解決の困りごと '+data.troubles.filter(t=>t.status!=='解決済').length+'件</p><button class="primary" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')+drawingBatchPanel()+(['営業','CAD'].includes(role)?salesPlanHome():'')+salesCompanionHome()+coordinationHome(ps)+operationalHome(ps)+specialMaterialHome(ps)+teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+prospectOverview()+troubleSummary()+preventionHome()+followupHome(ps)+erectionSalesHome(ps)+postponedErections(ps)+'<h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+qs.length+'件</strong></div><div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'+due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button data-case="'+p.id+'">案件を開く</button></article>').join('')+reports.map(report).join('')+'</details>':'')+(['home','overview'].includes(tab)?'':drawingBatchPanel())+'<h2>案件</h2><p class="small">見積は図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。受注・上棟済枠は上棟日の昇順、同じ日なら初回出荷日の昇順です。</p><div class="row">'+['見積','受注','上棟済','失注'].map(f=>'<button '+(f===filter?'class="primary"':'')+' data-filter="'+f+'">'+f+'物件 '+ps.filter(p=>matchesBucket(p,f)).length+'件</button>').join('')+'</div><section class="grid">'+groupedCaseCards(ps.filter(p=>matchesBucket(p,filter)))+'</section>'}
 $('refresh').onclick=()=>pwaRefreshDashboard();$('logout').onclick=()=>task(async()=>{await rpc('logout',token);token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;showPast=false;clearLoginStorage();salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;tab='home';selected='';$('app').hidden=true;$('login').hidden=false;pwaClearPreparedLists();showPwaLogin()});$('role').onchange=()=>task(async()=>{const choice=$('role').value;const parts=choice.split(':');previewSelection=parts[0]==='preview'?{role:parts[1],alias:parts.slice(2).join(':')}:null;role=previewSelection?.role||choice;tab='home';selected='';cadMonthlyState=null;salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;showPast=false;await load();message('');});
 document.addEventListener('click',e=>{if(!data?.adminPreview)return;const b=e.target.closest('button');if(!b)return;const allowed=['refresh','logout','past-toggle','notifications','pwa-retry-view'].includes(b.id)||b.hasAttribute('data-overview-section')||b.dataset.tab||b.dataset.filter||b.dataset.progressFilter||b.dataset.companionView||b.dataset.case||b.dataset.cadWorkCase||b.hasAttribute('data-back')||b.dataset.dailyReport||b.closest('#daily-date-form')||b.closest('#cad-month-form')||b.closest('#sales-month-form');if(!allowed){e.preventDefault();e.stopImmediatePropagation();message('担当者画面は閲覧専用です。');}},true);
 document.addEventListener('submit',e=>{
@@ -1423,10 +1423,37 @@ document.addEventListener('click', async e => {
       }).format(new Date(d));
     const datetime = (d) => localDate(d) + 'T' + localTime(d);
     const key = () => token + '|' + role + '|' + (previewSelection?.alias || '');
+    let paintedScope = '';
+    function paint(html) {
+      const content = $('content');
+      const frame = content.querySelector('iframe[title="北川さんのGoogleカレンダー"]');
+      if (!frame || paintedScope !== key()) {
+        paintedScope = key();
+        content.innerHTML = html;
+        return;
+      }
+      const next = document.createElement('template');
+      next.innerHTML = html;
+      const replacement = next.content.querySelector('iframe[title="北川さんのGoogleカレンダー"]');
+      if (!replacement || replacement.src !== frame.src) {
+        content.replaceChildren(next.content);
+        return;
+      }
+      // 同じ期間の埋め込みをDOMから外すと、Googleがもう一度読み込まれる。
+      const replaceAround = (current, fresh) => {
+        while (current.previousSibling) current.previousSibling.remove();
+        while (current.nextSibling) current.nextSibling.remove();
+        const before = document.createDocumentFragment();
+        while (fresh.previousSibling) before.prepend(fresh.previousSibling);
+        current.before(before);
+        while (fresh.nextSibling) current.parentNode.append(fresh.nextSibling);
+      };
+      replaceAround(frame, replacement);
+      replaceAround(frame.parentNode, replacement.parentNode);
+    }
     const redraw = () => {
-      if (tab === 'quotes')
-        $('content').innerHTML =
-          (typeof salesQuoteEntryPanel === 'function' ? salesQuoteEntryPanel() : '') + view();
+      if (tab === 'quotes' && !$('content').querySelector('[data-quote-dashboard-pending]'))
+        paint((typeof salesQuoteEntryPanel === 'function' ? salesQuoteEntryPanel() : '') + view());
     };
     const row = (id) => model?.rows?.find((q) => q.id === id);
     const button = (action, label, id = '', extra = '') =>
@@ -1488,6 +1515,10 @@ document.addEventListener('click', async e => {
       try {
         const result = await rpc('getQuoteWorkspace', token, ...bounds);
         if (isCurrent()) {
+          const previous = model?.tabCalendar, next = result.tabCalendar;
+          if (previous && next && loadedWindow === requestedWindow &&
+              (JSON.stringify(previous.entries) !== JSON.stringify(next.entries) ||
+               JSON.stringify(previous.busy) !== JSON.stringify(next.busy))) paintedScope = '';
           model = result;
           context = own;
           loadedWindow = requestedWindow;
@@ -1500,8 +1531,7 @@ document.addEventListener('click', async e => {
         else queueMicrotask(refresh);
       }
     }
-    function officeCalendar() {
-      const calendar = model.tabCalendar;
+    function officeCalendar(calendar = model?.tabCalendar) {
       if (!calendar) return '';
       const [from, to] = calendarWindow();
       const params = new URLSearchParams({
@@ -1513,8 +1543,8 @@ document.addEventListener('click', async e => {
       const url = 'https://calendar.google.com/calendar/embed?' + esc(params.toString());
       const entries = loadedWindow === [from, to].join() ? calendar.entries : [];
       return '<section class="quote-workspace" aria-label="北川さんのカレンダー"><h2>北川さんのカレンダー</h2>' +
-        '<div class="quote-controls">' + button('office-new', '＋ 予定を登録') +
-        (!model.enabled ? '<a href="#quote-property-list">見積物件を見る</a>' : '') +
+        '<div class="quote-controls">' + button('office-new', '＋ 予定を登録', '', calendar.pending ? 'disabled' : '') +
+        (!calendar.pending && !model?.enabled ? '<a href="#quote-property-list">見積物件を見る</a>' : '') +
         '<a href="' + url + '" target="_blank" rel="noopener noreferrer">Googleカレンダーで開く</a></div>' +
         '<div class="quote-controls">' + button('previous', '前へ') +
         '<label>表示日 <input type="date" id="office-calendar-day" value="' + esc(range) + '"></label>' +
@@ -1526,7 +1556,7 @@ document.addEventListener('click', async e => {
           calendar.busy.map(e => '<li>' + esc(datetime(e.start).replace('T',' ')) + ' ～ ' +
           esc(datetime(e.end).replace('T',' ')) + '</li>').join('') + '</ul></details>' : '') +
         '<h3>自分が登録した予定</h3>' +
-        (calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
+        (calendar.pending ? (calendar.error ? '' : '<p role="status">作業予定を読み込んでいます…</p>') : calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
         entries.length ? '<ul>' + entries.map(event => '<li>' + esc(localDate(event.start)) +
           ' ' + esc(localTime(event.start)) + ' ～ ' + esc(datetime(event.end).replace('T',' ')) + '　' +
           esc(event.title) + ' ' + button('office-edit','日時を変更',event.id) +
@@ -1549,7 +1579,7 @@ document.addEventListener('click', async e => {
       editor.dataset.etag = event?.etag || '';
       editor.dataset.requestId = crypto.randomUUID();
     }
-    function view() {
+    function start() {
       if (context !== key()) {
         context = key();
         model = null;
@@ -1559,8 +1589,21 @@ document.addEventListener('click', async e => {
         loadedWindow = '';
         queueMicrotask(refresh);
       }
+    }
+    function pendingCalendar(hint, failure = '') {
+      if (!hint?.calendarId) return '';
+      return officeCalendar({ calendarId: hint.calendarId, entries: [], pending: true, error: failure });
+    }
+    function pendingDashboard(hint, status) {
+      start();
+      const calendar = model ? officeCalendar() : pendingCalendar(hint);
+      return calendar + '<div data-quote-dashboard-pending>' + status + '</div>';
+    }
+    function view() {
+      start();
       if (!model)
         return (
+          pendingCalendar(data.quoteTabStart, error) +
           '<section class="quote-workspace"><h2>見積用</h2>' +
           (error
             ? '<p class="quote-error">' + esc(error) + '</p>' + button('refresh', '読み直す')
@@ -2034,7 +2077,7 @@ document.addEventListener('click', async e => {
         busy = true;
         b.disabled = true;
         try {
-          if (action === 'refresh') await refresh();
+          if (action === 'refresh') { paintedScope = ''; await refresh(); }
           if ((action === 'week' || action === 'month') && action !== calendarMode) {
             calendarMode = action;
             redraw();
@@ -2166,6 +2209,7 @@ document.addEventListener('click', async e => {
               projectId: formEl.dataset.projectId || '',
               start: values.start + ':00+09:00', end: values.end + ':00+09:00', allowOverlap: values.overlap === 'on',
             });
+            paintedScope = '';
             range = localDate(saved.start);
             message('Googleカレンダーに保存しました');
           }
@@ -2265,7 +2309,7 @@ document.addEventListener('click', async e => {
       )
         refresh();
     }, 60000);
-    return { view, refresh };
+    return { view, refresh, paint, pendingDashboard };
   })();
 </script>
 
@@ -2705,9 +2749,14 @@ function pwaViewStatus(view,error){
   const content=$('content');
   const section=pwaIsOverviewSection(view);
   const title=pwaViewLabels[view.name]||'業務画面';
-  content.innerHTML=(section?pwaOverviewNavigation(view.name):'')+'<section class="panel" role="status"><h2>'+escape(title)+'</h2>'
+  const statusHtml=(section?pwaOverviewNavigation(view.name):'')+'<section class="panel" role="status"><h2>'+escape(title)+'</h2>'
     +(error?'<p>データを取得できませんでした。</p><button type="button" id="pwa-retry-view">もう一度読み込む</button>':
       '<p>読み込んでいます…</p><div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>')+'</section>';
+  if(view.name==='quotes' && !selected && pwaLoadedView?.scope===pwaDisplayScope()){
+    const hint=data.quoteTabStart ?? (pwaLists?.scope===pwaDisplayScope() ? pwaLists.home?.value.quoteTabStart : null);
+    if(hint?.calendarId)quoteWorkspace.paint(quoteWorkspace.pendingDashboard(hint,statusHtml));
+    else content.innerHTML=statusHtml;
+  }else content.innerHTML=statusHtml;
   if(view.name==='cases'&&pwaLoadedView?.scope===pwaDisplayScope()&&pwaLoadedView.name==='cases'){
     const buckets=content.querySelector('section');
     const ps=visible();

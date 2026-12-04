@@ -4,6 +4,22 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/index.html','utf8');
 const part = html.slice(html.indexOf('function quotePropertyCards('),html.indexOf('function renderPage()'));
+test('見積の取得を待つ間にカレンダーだけを表示し、予定登録は待つ', () => {
+  const jobs = [];
+  const data = {today:'2026-12-05', quoteTabStart:{calendarId:'office@example.test'}};
+  const context = vm.createContext({data, token:'token', role:'CAD', previewSelection:null,
+    document:{getElementById:()=>({}),addEventListener(){}},setInterval(){},
+    URLSearchParams,escape:String,queueMicrotask:job=>jobs.push(job)});
+  const start = html.indexOf('const quoteWorkspace =');
+  vm.runInContext(html.slice(start,html.indexOf('</script>',start)), context);
+  const first = vm.runInContext('quoteWorkspace.view()',context);
+  assert.match(first,/<iframe[^>]+calendar\.google\.com/);
+  assert.match(first,/data-q="office-new"[^>]+disabled/);
+  assert.doesNotMatch(first,/この期間に営業の相棒から登録した予定はありません/);
+  assert.equal(jobs.length,1);
+  delete data.quoteTabStart;
+  assert.doesNotMatch(vm.runInContext('quoteWorkspace.view()',context),/<iframe/);
+});
 test('同じ現場名でも案件IDで自分の予定を表示し、版、受付番号、役割に応じた操作を保つ',()=>{
   const sandbox = {document:{addEventListener(){}},escape:s=>String(s).replaceAll('<','&lt;'),
     role:'CAD',token:'試験',previewSelection:null,selected:'',caseVisualState:()=>({title:'作図中'})};
