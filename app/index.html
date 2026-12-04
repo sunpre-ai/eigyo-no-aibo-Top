@@ -3011,7 +3011,7 @@ function pwaProtectPreparedDetail(){
   content.insertAdjacentHTML('afterbegin','<section class="panel" aria-label="詳細の表示状態"><p>最終同期時点の情報を表示しています。入力・変更するときに最新情報を確認します。</p>'+(editable?'<button type="button" id="pwa-edit-detail">入力・変更する</button>':'')+'</section>');
   if(editable)content.querySelectorAll('form[data-negotiation]').forEach(form=>{
     form.insertAdjacentHTML('afterbegin','<aside class="warn"><p>先行表示のため、この金額欄はまだ入力できません。最新情報を確認すると入力できます。</p><button type="button" data-edit-prepared-detail>最新情報を確認して金額の入力を開始する</button></aside>');
-    form.querySelector('[data-edit-prepared-detail]').onclick=()=>pwaRefreshDashboard();
+    form.querySelector('[data-edit-prepared-detail]').onclick=async()=>{const expectedCase=selected;await pwaRefreshDashboard();if(selected===expectedCase&&!pwaLoadedView?.preparedDetail)openSalesDetailSection('money');};
   });
   content.querySelectorAll('input,select,textarea,button').forEach(control=>{
     if(!control.matches('#pwa-edit-detail,[data-edit-prepared-detail],[data-back],[data-case-history]'))control.disabled=true;

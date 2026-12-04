@@ -50,7 +50,7 @@ test('本人の準備済み詳細は初回・別案件・開き直しも通信�
   assert.equal(f.effects.loads, 0);
 });
 
-test('控えの詳細は閲覧だけを有効にし、入力開始の押下で最新取得へ進む', () => {
+test('控えの詳細は閲覧だけを有効にし、入力開始の押下で最新取得へ進む', async () => {
   const controls = [
     { selector: '#pwa-edit-detail' }, { selector: '[data-back]' },
     { selector: '[data-case-history]' }, { selector: 'input' },
@@ -58,10 +58,10 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
   ].map(control => ({ ...control, disabled: false, matches: selector => selector.split(',').includes(control.selector) }));
   const form = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelector: () => controls[5] };
   const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelectorAll: selector => selector === 'form[data-negotiation]' ? [form] : controls };
-  let reads = 0;
+  let reads = 0, opened = '';
   const c = vm.createContext({
-    pwaLoadedView: { preparedDetail: true }, data: {}, previewSelection: null,
-    $: id => id === 'content' ? content : controls[0], pwaRefreshDashboard: () => reads++,
+    pwaLoadedView: { preparedDetail: true }, data: {}, previewSelection: null, selected:'fixture-case',
+    $: id => id === 'content' ? content : controls[0], pwaRefreshDashboard: () => {reads++;c.pwaLoadedView.preparedDetail=false;},openSalesDetailSection:key=>opened=key,
   });
   const start = source.indexOf('function pwaProtectPreparedDetail('), end = source.indexOf('function revealDetailTarget(', start);
   vm.runInContext(source.slice(start, end), c); c.pwaProtectPreparedDetail();
@@ -69,7 +69,7 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
   assert.deepEqual(controls.map(control => control.disabled), [false, false, false, true, true, false]);
   assert.match(form.html, /最新情報を確認して金額の入力を開始する/);
   assert.equal(reads, 0); controls[0].onclick(); assert.equal(reads, 1);
-  controls[5].onclick(); assert.equal(reads, 2);
+  await controls[5].onclick(); assert.equal(reads, 2); assert.equal(opened,'money');
   c.pwaLoadedView.preparedDetail = false; content.html = '';
   c.pwaProtectPreparedDetail(); assert.equal(content.html, '');
 });
