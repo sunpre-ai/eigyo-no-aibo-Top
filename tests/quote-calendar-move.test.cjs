@@ -11,14 +11,14 @@ function fixture(rpc) {
   const entry = { id: 'event', etag: 'v1', title: '試験', projectId: 'case',
     start: '2026-12-05T09:00:00+09:00', end: '2026-12-05T10:00:00+09:00' };
   const calendar = { entries: [entry], caseEntries: [{ ...entry }], busy: [] };
-  const calls = [], errors = [], opened = [];
+  const calls = [], errors = [], opened = [], reads = [];
   const context = vm.createContext({ model: { tabCalendar: calendar }, key: () => 'editor',
     tab: 'quotes', token: 'fixture', busy: false, movingId: '', redraw() {}, message() {},
-    refresh: async () => {}, showAppError: err => errors.push(err.message),
+    refresh: async () => { reads.push(true); }, showAppError: err => errors.push(err.message),
     officeForm: (...args) => opened.push(args), dialog: { querySelector: () => ({}) },
     rpc: async (method, token, input) => { calls.push({ method, input }); return rpc(input); } });
   vm.runInContext(source, context);
-  return { entry, calendar, calls, errors, opened, context };
+  return { entry, calendar, calls, errors, opened, reads, context };
 }
 
 test('ドラッグで一覧と物件カードを即時更新し、元の予定ID・更新版で一度だけ保存する', async () => {
@@ -37,6 +37,7 @@ test('ドラッグで一覧と物件カードを即時更新し、元の予定ID
   await pending;
   assert.equal(f.calendar.entries.length, 1);
   assert.equal(f.entry.etag, 'v2');
+  assert.equal(f.reads.length, 0);
 });
 
 test('重複は移動前に確認し、失敗時は元の日時を表示する', async () => {
@@ -52,5 +53,6 @@ test('重複は移動前に確認し、失敗時は元の日時を表示する',
   assert.equal(f.entry.start, original);
   assert.equal(f.calendar.caseEntries[0].start, original);
   assert.deepEqual(f.errors, ['通信エラー']);
+  assert.equal(f.reads.length, 1);
   assert.equal(f.context.busy, false);
 });
