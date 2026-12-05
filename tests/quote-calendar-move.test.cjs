@@ -12,7 +12,7 @@ function fixture(rpc) {
     start: '2026-12-05T09:00:00+09:00', end: '2026-12-05T10:00:00+09:00' };
   const calendar = { entries: [entry], caseEntries: [{ ...entry }], busy: [] };
   const calls = [], errors = [], opened = [], reads = [];
-  const context = vm.createContext({ model: { tabCalendar: calendar }, key: () => 'editor',
+  const context = vm.createContext({ performance, model: { tabCalendar: calendar }, key: () => 'editor',
     tab: 'quotes', token: 'fixture', busy: false, movingId: '', redraw() {}, message() {},
     refresh: async () => { reads.push(true); }, showAppError: err => errors.push(err.message),
     officeForm: (...args) => opened.push(args), dialog: { querySelector: () => ({}) },
@@ -32,6 +32,7 @@ test('ドラッグで一覧と物件カードを即時更新し、元の予定ID
   assert.equal(f.calls[0].input.id, 'event');
   assert.equal(f.calls[0].input.etag, 'v1');
   assert.equal(f.calls[0].input.allowOverlap, false);
+  assert.equal(f.calls[0].input.measureMove, true);
   assert.equal(f.opened.length, 0);
   finish();
   await pending;
