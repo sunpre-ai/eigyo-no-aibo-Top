@@ -29,13 +29,13 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   const base={source:'見積',outcome:'見積',customer:'受注先',site:'同じ現場',cad:'A'};
   const cases=[{...base,id:'1',quoteVersion:2,receiptNumber:'0012'},
     {...base,id:'2',receiptNumber:'0013'},{...base,id:'3',outcome:'受注'}];
-  const cal={caseEntries:[{projectId:'1',title:'確認',start:'2027-02-01T09:00:00+09:00',end:'2027-02-01T10:00:00+09:00'}]};
+  const cal={caseEntries:[{id:'event-a',projectId:'1',title:'確認',start:'2027-02-01T09:00:00+09:00',end:'2027-02-01T10:00:00+09:00'}]};
   const view=sandbox.legacyQuotePage(cases,cal);
   assert.equal((view.match(/class="quote-property"/g)||[]).length,2);
   assert.match(view,/受付番号<\/dt><dd>0012/);
   assert.match(view,/プラン番号<\/dt><dd>2/);
   assert.match(view,/プラン番号<\/dt><dd>1/);
-  assert.match(view,/data-q-id="1">予定を変更/);
+  assert.match(view,/data-q-id="1"[^>]*>予定を変更/);
   assert.match(view,/data-q-id="2">予定を登録/);
   assert.doesNotMatch(sandbox.legacyQuotePage(cases,null),/data-q="office-case"/);
   vm.runInContext("quoteListFilter.search='0013'",sandbox);
@@ -46,12 +46,12 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   assert.doesNotMatch(withOrders.html,/data-q-id="3"/);
 });
 
-test('水金のCAD一覧だけに北川の見積を併記し、検索・件数・閲覧範囲を保つ',()=>{
+test('水金のCAD一覧に全CAD担当を併記し、検索・件数・操作範囲を保つ',()=>{
   const quote=(id,cad)=>({id,cad,source:'見積',outcome:'見積',site:id});
   const own=quote('水金の現場','水'), peer=quote('北川の現場','北川');
   const projects=[own,peer,quote('別の担当','北'),{...peer,id:'取消',cancelled:true},
     {...peer,id:'過去の受注',outcome:'受注',past:true}];
-  const user={alias:'水',cadLeader:true};
+  const user={alias:'水',cadLeader:true,quoteTeamControl:true};
   const fields={'quote-property-results':{},'quote-property-count':{}};
   let onInput;
   const ctx={role:'CAD',data:{user,projects},token:'test',previewSelection:null,selected:'',
@@ -62,16 +62,19 @@ test('水金のCAD一覧だけに北川の見積を併記し、検索・件数�
     ctx[fn]=()=>'';
   vm.createContext(ctx); vm.runInContext(part,ctx);
   const page=ctx.legacyQuotePage([own],{caseEntries:[]});
-  assert.equal((page.match(/class="quote-property"/g)||[]).length,2);
-  assert.match(page,/北川さん担当・閲覧用/);
-  assert.doesNotMatch(page,/別の担当|取消|過去の受注/);
+  assert.equal((page.match(/class="quote-property"/g)||[]).length,3);
+  assert.match(page,/北川さん担当/);
+  assert.match(page,/別の担当/);
+  assert.doesNotMatch(page,/閲覧用|取消|過去の受注/);
   assert.match(page,/data-q-id="水金の現場"/);
-  assert.equal(ctx.quoteBoardProjects([own,peer]).length,2);
+  assert.equal(ctx.quoteBoardProjects([own,peer]).length,3);
   onInput({target:{dataset:{quoteListFilter:'search'},value:'北川の現場'}});
   assert.equal(fields['quote-property-count'].textContent,'1件');
   const card=fields['quote-property-results'].innerHTML;
   assert.match(card,/北川の現場/);
-  assert.doesNotMatch(card,/水金の現場|自分の作業予定|<button/);
+  assert.doesNotMatch(card,/水金の現場|自分の作業予定/);
+  assert.match(card,/data-q-id="北川の現場"/);
+  assert.match(card,/data-case="北川の現場"/);
   ctx.showPast=true;
   assert.ok(ctx.quoteBoardProjects([own]).some(p=>p.past));
   for(const [alias,leader,role] of [['水',false,'CAD'],['別',true,'CAD'],['水',true,'営業']]){

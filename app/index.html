@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-cad-list-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-team-control-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{font-family:system-ui,sans-serif;color:#243f45;background:#f6f7ef;font-size:16px}*{box-sizing:border-box}body{margin:0}header{padding:20px;background:#e2f0e9}header h1{margin:0;font-size:24px}main{max-width:1200px;margin:auto;padding:16px}button,input,select,textarea{font:inherit;padding:12px;border:1px solid #b4c5bf;border-radius:12px;max-width:100%}input,select,textarea{width:100%;background:white;color:#243f45}label{display:block;margin:12px 0}button{background:#fff;color:#243f45;cursor:pointer;min-height:44px}button.primary{background:#277962;color:white}button.home{background:#ffcf84;color:#593413}button:disabled{opacity:.5;cursor:wait}nav,.row{display:flex;gap:10px;flex-wrap:wrap}nav{margin:16px 0}article,.panel{background:white;border:1px solid #d5e2dc;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}h2,h3{margin:0 0 12px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.grid article{margin:0}.pill{display:inline-block;padding:5px 10px;border-radius:10px;background:#eef4f0}.warn{background:#fff0d9;color:#834500}.late{background:#ffe5df;color:#9e2b21}p{margin:10px 0}.small{font-size:14px;color:#536868}.stats{display:flex;flex-wrap:wrap;gap:12px}.stats>div{flex:1;min-width:120px;padding:16px;background:#fff0d9;border-radius:16px}.stats strong{font-size:26px;display:block}#message{white-space:pre-wrap;padding:10px;color:#8b3829}#login{max-width:460px;margin:24px auto}textarea{min-height:100px}.daily-report-line{display:block;min-height:1.8em}.daily-report-detail{margin-left:2em}fieldset{border:0;padding:0;margin:0}a{color:#196a58}button:focus-visible,input:focus-visible{outline:3px solid #ffab47;outline-offset:2px}@media(min-width:850px){.layout{display:grid;grid-template-columns:180px 1fr;gap:20px}nav{flex-direction:column;align-self:start}nav button{text-align:left}header{padding-left:max(20px,calc((100vw - 1200px)/2))}}
 
 :root{--brand:#286d59;--bird:#e2f2e9;--paint:#ffe1a1;--ink:#243f45;--surface:#fff;--cheek:#e5a59b}
@@ -290,7 +290,7 @@ function updateMainNavigation(){
 }
 function render(){if(!pwaEnsureDashboardView())return;document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
 function canCommunicate(p,wanted){return !!p&&!data.adminPreview&&role===wanted&&data.user.roles.includes(wanted)&&(wanted==='営業'?p.sales:p.cad)===data.user.alias}
-function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias)}
+function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias||canControlTeamQuote(p))}
 function canSales(p){return !data.adminPreview&&role==='営業'&&(!p||!p.archived)&&data.user.roles.includes('営業')&&(!p||p.sales===data.user.alias)}
 const PAST_ORDER_CUTOFF='2026-08-31';
 function pastOrder(p){return p.outcome==='受注'&&!!p.erection&&p.erection<=PAST_ORDER_CUTOFF&&!p.erectionPostponed&&!p.erectionPending;}
@@ -385,10 +385,10 @@ function quoteCadAssignmentHome(ps){
 }
 function quoteAssignmentPanel(p){
  const people=data.quoteAssignmentPeople,leader=role==='CAD'&&people?.canAssignCad;
- if((role!=='管理者'&&!leader)||data.adminPreview||p.source!=='見積'||p.outcome!=='見積'||p.linkedId||p.archived||p.sourceMissing||(leader&&((p.quoteVersion||1)!==1||!data.quoteCadAssignmentRequests?.some(x=>x.id===p.id))))return '';
+ if((role!=='管理者'&&!leader)||data.adminPreview||p.source!=='見積'||p.outcome!=='見積'||p.linkedId||p.archived||p.sourceMissing||(leader&&!canControlTeamQuote(p)&&((p.quoteVersion||1)!==1||!data.quoteCadAssignmentRequests?.some(x=>x.id===p.id))))return '';
  if(!people)return '';
  const options=(list,current,empty)=>'<option value="">'+empty+'</option>'+(!list.some(x=>x.alias===current)&&current?'<option value="'+escape(current)+'" selected disabled>現在：'+escape(current)+'（設定を確認）</option>':'')+list.map(x=>'<option value="'+escape(x.alias)+'" '+(x.alias===current?'selected':'')+'>'+escape(x.name)+'</option>').join('');
- return '<section class="panel quote-assignment"><h3>'+ (leader?'📐 CAD担当を決定':'👥 営業・CAD担当の設定／変更')+'</h3><p>現在：営業 '+escape(p.sales||'未設定')+' ／ CAD '+escape(p.cad||'未設定')+'</p><form data-quote-assignment="'+escape(p.id)+'" '+(leader?'data-quote-cad-assignment':'')+'><input type="hidden" name="expected" value="'+escape(JSON.stringify({sales:p.sales||'',cad:p.cad||'',version:p.quoteVersion||1}))+'">'+(leader?'':'<label>営業担当<select name="sales" required>'+options(people.sales,p.sales,'営業を選択してください')+'</select></label>')+'<label>CAD担当<select name="cad" '+(leader?'required':'')+'>'+options(leader?(people.cadForLeader||people.cad):people.cad,p.cad,leader?'担当CADを選択してください':'未割り当て')+'</select></label><p class="small">'+(leader?'CAD担当だけを保存し、選んだ担当者へ見積依頼を通知します。営業担当は変更しません。':'担当だけを管理台帳へ保存します。')+'見積の版・金額・完了状態・過去の実績は変わりません。</p><button class="primary">'+(leader?'CAD担当を決定して依頼する':'担当を保存する')+'</button></form></section>';
+ return '<section class="panel quote-assignment"><h3>'+ (leader?'📐 CAD担当を決定':'👥 営業・CAD担当の設定／変更')+'</h3><p>現在：営業 '+escape(p.sales||'未設定')+' ／ CAD '+escape(p.cad||'未設定')+'</p><form data-quote-assignment="'+escape(p.id)+'" '+(leader?'data-quote-cad-assignment':'')+'><input type="hidden" name="expected" value="'+escape(JSON.stringify({sales:p.sales||'',cad:p.cad||'',version:p.quoteVersion||1}))+'">'+(leader?'':'<label>営業担当<select name="sales" required>'+options(people.sales,p.sales,'営業を選択してください')+'</select></label>')+'<label>CAD担当<select name="cad" '+(leader?'required':'')+'>'+options(leader?(people.cadForLeader||people.cad):people.cad,p.cad,leader?'担当CADを選択してください':'未割り当て')+'</select></label><p class="small">'+(leader?(p.cad?'この見積のCAD担当を変更できます。':'選んだCAD担当に見積依頼を通知します。'):'担当だけを管理台帳へ保存します。')+'見積の版・金額・完了状態・過去の実績は変わりません。</p><button class="primary">'+(leader?(p.cad?'CAD担当を保存する':'CAD担当を決定して依頼する'):'担当を保存する')+'</button></form></section>';
 }
 function quoteRevisionBadge(p){
  if(p.source!=='見積')return '';
@@ -657,35 +657,44 @@ function quotePage(ps){
   return (typeof salesQuoteEntryPanel==='function'?salesQuoteEntryPanel():'')+(typeof quoteWorkspace==='undefined'?'<p>見積受付を読み込んでいます…</p>':quoteWorkspace.view());
 }
 function quotePropertyCards(quotes, calendar){
-  const appointments = new Map((calendar?.caseEntries || []).map(event => [event.projectId,event]));
+  const appointments = new Map();
+  for(const entry of calendar?.caseEntries || []){
+    if(!appointments.has(entry.projectId))appointments.set(entry.projectId,[]);
+    appointments.get(entry.projectId).push(entry);
+  }
   const dateTime = value => new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
   return quotes.map(p=>{
-    const shared=isKitagawaQuoteForLeader(p);
-    const event=appointments.get(p.id);
+    const shared=isTeamQuoteForLeader(p);
+    const teamControl=role==='CAD' && !!data.user.quoteTeamControl && !data.adminPreview;
+    const events=appointments.get(p.id)||[];
+    const event=events[0];
     const version=p.quoteVersion || p.quoteVersions?.at(-1)?.number || 1;
-    const editable=!shared && p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
+    const editable=(!shared || canControlTeamQuote(p)) && !data.adminPreview && p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
     const schedule=event ? dateTime(event.start)+' ～ '+dateTime(event.end) :
       calendar?.caseError || calendar?.error ? '取得できませんでした' : '未登録';
-    return '<article class="quote-property"><header><div class="small">'+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">北川さん担当・閲覧用</span>':'')+'</header>'+
+    return '<article class="quote-property"><header><div class="small">'+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl?'':'・閲覧用')+'</span>':'')+'</header>'+
       '<dl><div><dt>受付番号</dt><dd>'+escape(p.receiptNumber || '未登録')+'</dd></div><div><dt>プラン番号</dt><dd>'+escape(version)+'</dd></div>'+
       '<div><dt>営業 ／ CAD</dt><dd>'+escape(p.sales || '未設定')+' ／ '+escape(p.cad || '未割当')+'</dd></div>'+
       '<div><dt>進捗</dt><dd>'+(p.outcome==='受注'?'受注 ／ ':'')+escape(caseVisualState(p).title)+'</dd></div>'+
       '<div><dt>見積期限</dt><dd class="quote-due">'+escape(p.quoteDeadline || '未設定')+'</dd></div>'+
-      (!shared && calendar ? '<div><dt>自分の作業予定</dt><dd>'+escape(schedule)+'</dd></div>' : '')+'</dl>'+
-      (shared ? '<details><summary>受付・進捗の詳細</summary>'+receiptDate(p)+caseVisualProgress(p,true)+'</details>' :
-      '<div class="row">'+(editable?'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'">'+(event?'予定を変更':'予定を登録')+'</button>':'')+
+      ((!shared || teamControl) && calendar ? '<div><dt>'+(teamControl?'物件の作業予定':'自分の作業予定')+'</dt><dd>'+escape(events.length>1?events.length+'件':schedule)+'</dd></div>' : '')+'</dl>'+
+      (shared && !teamControl ? '<details><summary>受付・進捗の詳細</summary>'+receiptDate(p)+caseVisualProgress(p,true)+'</details>' :
+      '<div class="row">'+(editable?(events.length?events:[null]).map(e=>'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'"'+(e?' data-event-id="'+escape(e.id)+'"':'')+'>'+(e?'予定を変更'+(events.length>1?'（'+escape(dateTime(e.start))+'）':''):'予定を登録')+'</button>').join(''):'')+
       '<button type="button" data-case="'+escape(p.id)+'">案件・確認内容を開く</button></div>'+
       '<details><summary>受付・進捗の詳細</summary>'+receiptDate(p)+caseActivityHint(p)+customerMistakeHistory(p)+customerGuidanceHint(p)+caseDates(p)+quoteOrderDetectionPanel(p)+caseVisualProgress(p,true)+'</details>')+'</article>';
   }).join('');
 }
 let quoteListContext='', quoteListFilter={search:'',stage:'',orders:false}, quoteListCalendar=null;
-function isKitagawaQuoteForLeader(p){
-  return role==='CAD' && data.user.cadLeader && data.user.alias==='水' && p.source==='見積' && p.cad==='北川';
+function isTeamQuoteForLeader(p){
+  return role==='CAD' && data.user.cadLeader && data.user.alias==='水' && p.source==='見積' && p.cad && p.cad!==data.user.alias;
+}
+function canControlTeamQuote(p){
+  return role==='CAD' && data.user.quoteTeamControl && !data.adminPreview && p.source==='見積' && p.outcome==='見積' && p.cad && !p.archived && !p.cancelled && !p.linkedId && !p.sourceMissing;
 }
 function quoteBoardProjects(own){
   if(role!=='CAD' || !data.user.cadLeader || data.user.alias!=='水')return own;
   const ids=new Set(own.map(p=>p.id));
-  const shared=data.projects.filter(p=>isKitagawaQuoteForLeader(p) && !ids.has(p.id) && !p.cancelled && (showPast || !pastOrder(p)));
+  const shared=data.projects.filter(p=>isTeamQuoteForLeader(p) && !ids.has(p.id) && !p.cancelled && (showPast || !pastOrder(p)));
   return sortProjectsForDisplay(own.concat(shared));
 }
 function quoteListProjects(ps){
@@ -712,10 +721,10 @@ function legacyQuotePage(ps,calendar){
   const scope=JSON.stringify([token,role,previewSelection?.alias]);
   if(quoteListContext!==scope){quoteListContext=scope;quoteListFilter={search:'',stage:'',orders:false};}
   quoteListCalendar=calendar;
-  const quote=ps.find(p=>p.source==='見積' && p.id===selected);
+  const board=quoteBoardProjects(ps);
+  const quote=board.find(p=>p.source==='見積' && p.id===selected);
   if(quote)return detail(quote);
   selected='';
-  const board=quoteBoardProjects(ps);
   const rows=renderQuoteListRows(board,calendar);
   const stages=[...new Set(board.filter(p=>p.source==='見積').map(p=>caseVisualState(p).title))];
   return '<section id="quote-property-list"><h2>見積物件（<span id="quote-property-count">'+rows.count+'件</span>）</h2>'+
@@ -1567,7 +1576,7 @@ document.addEventListener('click', async e => {
           '<details><summary>この期間のほかの予定時間（' + calendar.busy.length + '件）</summary><ul>' +
           calendar.busy.map(e => '<li>' + esc(datetime(e.start).replace('T',' ')) + ' ～ ' +
           esc(datetime(e.end).replace('T',' ')) + '</li>').join('') + '</ul></details>' : '') +
-        '<h3>自分が登録した予定</h3>' +
+        '<h3>'+(calendar.teamControl?'変更できる予定':'自分が登録した予定')+'</h3>' +
         (calendar.pending ? (calendar.error ? '' : '<p role="status">作業予定を読み込んでいます…</p>') : calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
         entries.length ? '<ul>' + entries.map(event => '<li>' + esc(localDate(event.start)) +
           ' ' + esc(localTime(event.start)) + ' ～ ' + esc(datetime(event.end).replace('T',' ')) + '　' +
@@ -2059,9 +2068,12 @@ document.addEventListener('click', async e => {
         const action = b.dataset.q,
           q = row(b.dataset.qId);
         if (action === 'office-case') {
-          const project = visible().find(p => p.id === b.dataset.qId && p.outcome === '見積');
+          const project = quoteBoardProjects(visible()).find(p => p.id === b.dataset.qId && p.outcome === '見積');
           if (project && Array.isArray(model.tabCalendar?.caseEntries))
-            officeForm(model.tabCalendar.caseEntries.find(event => event.projectId === project.id),project);
+            {
+              const entry=model.tabCalendar.caseEntries.find(e => e.projectId===project.id && e.id===b.dataset.eventId);
+              if (!b.dataset.eventId || entry) officeForm(entry,project);
+            }
           return;
         }
         if (action === 'office-new' || action === 'office-edit') {
@@ -2682,7 +2694,7 @@ function pwaDisplayScope(displayRole=role){
 }
 function pwaTargetView(){
   if(window.aiboOperations.productionRead)return {name:'legacy',caseId:''};
-  if(selected&&(['home','overview','cases','questions','notifications','cad-team'].includes(tab)||tab==='quotes'&&role==='管理者'))
+  if(selected&&(['home','overview','cases','questions','notifications','cad-team'].includes(tab)||tab==='quotes'&&(role==='管理者'||role==='CAD'&&data?.user?.quoteTeamControl)))
     return {name:'detail',caseId:selected};
   if(tab==='overview'&&pwaOverviewSelection?.scope===pwaDisplayScope())
     return {name:pwaOverviewSelection.name,caseId:''};
