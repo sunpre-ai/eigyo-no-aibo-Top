@@ -134,3 +134,19 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
   vm.runInContext("quoteListFilter.sales='不在'",ctx);
   assert.equal(ordered('deadline'),'');
 });
+
+test('見積追加は水金の通常CAD画面で営業を選べ、他のCADには表示しない',()=>{
+  const env={role:'CAD',token:'確認用',data:{user:{name:'水金',alias:'水',quoteTeamControl:true},quoteEntrySalesPeople:[{name:'営業A',alias:'A'}],today:'2026-12-05'},
+    escape:String,document:{addEventListener(){}},quoteBoardProjects:()=>[],visible:()=>[]};
+  vm.createContext(env);
+  const start=html.indexOf('let salesQuoteDraft'),end=html.indexOf("document.addEventListener('click'",start);
+  vm.runInContext(html.slice(start,end),env);
+  assert.match(env.salesQuoteEntryPanel(),/＋ 案件を追加/);
+  vm.runInContext("salesQuoteEntryOpen=true;salesQuoteDraft={receivedDate:data.today}",env);
+  const form=env.salesQuoteEntryPanel();
+  assert.match(form,/name="salesAlias" required/);
+  assert.match(form,/見積専用スプレッドシート/);
+  assert.doesNotMatch(form,/name="(?:amount|cad)"/);
+  env.data.user.name='北川';assert.equal(env.salesQuoteEntryPanel(),'');
+  env.data.user.name='水金';env.data.adminPreview={};assert.equal(env.salesQuoteEntryPanel(),'');
+});
