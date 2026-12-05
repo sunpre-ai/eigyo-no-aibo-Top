@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-direct-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-speed-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{font-family:system-ui,sans-serif;color:#243f45;background:#f6f7ef;font-size:16px}*{box-sizing:border-box}body{margin:0}header{padding:20px;background:#e2f0e9}header h1{margin:0;font-size:24px}main{max-width:1200px;margin:auto;padding:16px}button,input,select,textarea{font:inherit;padding:12px;border:1px solid #b4c5bf;border-radius:12px;max-width:100%}input,select,textarea{width:100%;background:white;color:#243f45}label{display:block;margin:12px 0}button{background:#fff;color:#243f45;cursor:pointer;min-height:44px}button.primary{background:#277962;color:white}button.home{background:#ffcf84;color:#593413}button:disabled{opacity:.5;cursor:wait}nav,.row{display:flex;gap:10px;flex-wrap:wrap}nav{margin:16px 0}article,.panel{background:white;border:1px solid #d5e2dc;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}h2,h3{margin:0 0 12px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.grid article{margin:0}.pill{display:inline-block;padding:5px 10px;border-radius:10px;background:#eef4f0}.warn{background:#fff0d9;color:#834500}.late{background:#ffe5df;color:#9e2b21}p{margin:10px 0}.small{font-size:14px;color:#536868}.stats{display:flex;flex-wrap:wrap;gap:12px}.stats>div{flex:1;min-width:120px;padding:16px;background:#fff0d9;border-radius:16px}.stats strong{font-size:26px;display:block}#message{white-space:pre-wrap;padding:10px;color:#8b3829}#login{max-width:460px;margin:24px auto}textarea{min-height:100px}.daily-report-line{display:block;min-height:1.8em}.daily-report-detail{margin-left:2em}fieldset{border:0;padding:0;margin:0}a{color:#196a58}button:focus-visible,input:focus-visible{outline:3px solid #ffab47;outline-offset:2px}@media(min-width:850px){.layout{display:grid;grid-template-columns:180px 1fr;gap:20px}nav{flex-direction:column;align-self:start}nav button{text-align:left}header{padding-left:max(20px,calc((100vw - 1200px)/2))}}
 
 :root{--brand:#286d59;--bird:#e2f2e9;--paint:#ffe1a1;--ink:#243f45;--surface:#fff;--cheek:#e5a59b}
@@ -58,7 +58,7 @@
   <h2>ホーム</h2><p id="pwa-startup-status" role="status" aria-live="polite"></p>
   <div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>
   <button id="pwa-retry-dashboard" type="button" hidden>業務データを再取得</button>
-</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・見積予定のドラッグ保存</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><section id="content" tabindex="-1"></section></div><button type="button" id="floating-home" class="floating-home" data-tab="home" aria-label="ホームへ戻る">🏠 ホーム</button></section></main><script>
+</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・見積予定の保存を高速化</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><section id="content" tabindex="-1"></section></div><button type="button" id="floating-home" class="floating-home" data-tab="home" aria-label="ホームへ戻る">🏠 ホーム</button></section></main><script>
 function applyCadProgressResult(result,expectedToken){if(token!==expectedToken||data?.adminPreview||role!=='CAD'||!result?.saved||!result.project||result.project.id!==result.caseId||!data.projects.some(p=>p.id===result.caseId))return false;data.projects=data.projects.map(p=>p.id===result.caseId?{...p,...result.project}:p);if(result.today)data.today=result.today;if(result.cadWorkToday)data.cadWorkToday=result.cadWorkToday;if(result.cadMonthly)data.cadMonthly=result.cadMonthly;if(data.cadCalendar){data.cadCalendar.items.forEach(x=>{if(x.caseId===result.caseId){x.complete=!!result.project.complete;x.overdue=!x.complete&&!x.multiple&&!x.stale&&x.date<data.today;}});const current=data.projects.find(p=>p.id===result.caseId);if(current.cadCalendarPlan)current.cadCalendarPlan={...current.cadCalendarPlan,complete:!!result.project.complete};}render();return true;}
 function openCadWorkCase(id){const p=data?.projects.find(p=>p.id===id);if(role!=='CAD'||!p||p.cad!==data.user.alias&&!data.user.cadLeader)return;if(p.cad!==data.user.alias)tab='cad-team';selected=id;render();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cad-work-case]');if(b){e.stopImmediatePropagation();openCadWorkCase(b.dataset.cadWorkCase);}});
@@ -1498,20 +1498,20 @@ document.addEventListener('click', async e => {
     const calendarWindow = () =>
       calendarMode === 'month' ? [monthStart(range), monthStart(range, 1)] : [range, addDays(range, 7)];
     const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-    const localDate = (d) =>
-      new Intl.DateTimeFormat('sv-SE', {
+    const dateFormat = new Intl.DateTimeFormat('sv-SE', {
         timeZone: 'Asia/Tokyo',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-      }).format(new Date(d));
-    const localTime = (d) =>
-      new Intl.DateTimeFormat('ja-JP', {
+      });
+    const timeFormat = new Intl.DateTimeFormat('ja-JP', {
         timeZone: 'Asia/Tokyo',
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
-      }).format(new Date(d));
+      });
+    const localDate = d => dateFormat.format(new Date(d));
+    const localTime = d => timeFormat.format(new Date(d));
     const datetime = (d) => localDate(d) + 'T' + localTime(d);
     const key = () => token + '|' + role + '|' + (previewSelection?.alias || '');
     let paintedScope = '';
@@ -1680,7 +1680,7 @@ document.addEventListener('click', async e => {
             days.map((day, d) => cell(day + 'T' + time, '', blocked.has(d * 48 + i))).join('');
         }
       }
-      return (movingId ? '<p role="status">予定を保存中…</p>' : '') +
+      return '<p data-quote-move-status role="status"' + (movingId ? '' : ' hidden') + '>予定を保存中…</p>' +
         '<p>予定はドラッグで移動・保存、クリックで日時の編集・削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' +
         (occupied.length ? '<p class="small">灰色の枠には、ほかの予定が入っています。</p>' : '') +
         '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : 'is-week') + '">' + html + '</div></div>';
@@ -1784,7 +1784,7 @@ document.addEventListener('click', async e => {
       officeForm(event, null, times);
       dialog.querySelector('.quote-form-error').textContent = '別の予定と重なります。重ねて移動する場合は「重なりを確認して保存する」にチェックしてください。';
     }
-    async function moveEvent(entry, times) {
+    async function moveEvent(entry, times, cell, chip) {
       const calendar = model.tabCalendar;
       const owner = key();
       const original = { ...entry };
@@ -1796,13 +1796,26 @@ document.addEventListener('click', async e => {
       busy = true;
       movingId = entry.id;
       applyMove(calendar, { id: entry.id, start, end });
-      redraw();
+      // 保存の開始時は移動した予定だけを描画し、見積カードの作り直しを待たない。
+      if (cell && chip) {
+        chip.textContent = localTime(start) + ' ' + original.title;
+        chip.title = localTime(start) + ' ～ ' + localTime(end) + ' ' + original.title;
+        cell.append(chip);
+        const status = cell.closest('.quote-workspace')?.querySelector('[data-quote-move-status]');
+        if (status) status.hidden = false;
+      } else redraw();
+      let confirmed = false;
       try {
         const saved = await rpc('saveQuoteTabEvent', token, {
           id: original.id, etag: original.etag, title: original.title, projectId: original.projectId || '',
           start, end, allowOverlap: false,
         });
         applyMove(calendar, saved);
+        if (model?.tabCalendar === calendar) {
+          const item = model.events?.find(other => other.id === saved.id);
+          if (item) Object.assign(item, { start: saved.start, end: saved.end });
+        }
+        confirmed = true;
         if (key() === owner) message('予定を移動しました');
       } catch (err) {
         applyMove(calendar, original);
@@ -1815,19 +1828,23 @@ document.addEventListener('click', async e => {
         movingId = '';
         if (key() === owner) {
           redraw();
-          await refresh();
+          if (!confirmed || model?.tabCalendar !== calendar) await refresh();
         }
       }
     }
     document.addEventListener('drop', e => {
-      const slot = e.target.closest('[data-quote-slot]')?.dataset.quoteSlot;
+      const cell = e.target.closest('[data-quote-slot]');
+      const slot = cell?.dataset.quoteSlot;
       const entry = draggedEvent;
       draggedEvent = null;
       markDrop(null);
       if (!slot || !entry || !canDrag()) return;
       e.preventDefault();
       const times = timesAt(slot, entry);
-      if (times.start !== datetime(entry.start)) void moveEvent(entry, times);
+      if (times.start !== datetime(entry.start)) {
+        const chip = cell.closest('.quote-calendar-grid').querySelector('[data-q="office-edit"][data-q-id="' + CSS.escape(entry.id) + '"]');
+        void moveEvent(entry, times, cell, chip);
+      }
     });
     document.addEventListener('click', e => {
       const cell = e.target.closest('[data-quote-slot]');
@@ -2435,6 +2452,7 @@ document.addEventListener('click', async e => {
     );
     document.addEventListener('change', (e) => {
       if (e.target.id === 'office-calendar-day' && e.target.value) {
+        if (movingId) { e.target.value = range; return; }
         range = e.target.value;
         redraw();
         refresh();
