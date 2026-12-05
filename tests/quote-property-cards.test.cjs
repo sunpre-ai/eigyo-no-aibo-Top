@@ -103,3 +103,26 @@ test('予定取得の通信失敗でも取得済みの物件を残し、再取�
   await vm.runInContext('quoteWorkspace.refresh()',ctx);
   assert.match(view(),/fixture予定操作可/);
 });
+
+test('見積の担当2条件と検索を併用し、期限・優先度・受付日で並べ替える',()=>{
+  const base={source:'見積',outcome:'見積',customer:'対象',cad:'北',sales:'佐'};
+  const quote=(id,deadline,date,extra={})=>({...base,id,quoteDeadline:deadline,receivedDate:date,...extra});
+  const rows=[quote('a','2026-12-01','2026-12-03',{submitted:true}),
+    quote('b','2026-12-03','2026-12-01'),quote('c','',''),quote('d','2026-12-02','2026-12-02'),
+    quote('e','2026-12-04','2026-12-04',{outcome:'受注'}),quote('f','','',{cad:'水'}),quote('g','','',{sales:'三'})];
+  const ctx=vm.createContext({document:{addEventListener(){}},escape:String,rows,caseVisualState:p=>({key:p.submitted?'submitted':'drawing'})});
+  vm.runInContext(part,ctx);
+  vm.runInContext("Object.assign(quoteListFilter,{cad:'北',sales:'佐',orders:true,search:'対象'})",ctx);
+  function ordered(sort){
+    const ids=vm.runInContext("quoteListFilter.sort='"+sort+"';filteredQuoteCards(rows).map(p=>p.id)",ctx);
+    return Array.from(ids).join('');
+  }
+  assert.equal(ordered('deadline'),'adbec');
+  assert.equal(ordered('priority'),'dbcae');
+  assert.equal(ordered('newest'),'eadbc');
+  assert.equal(ordered('oldest'),'bdaec');
+  assert.deepEqual(rows.map(p=>p.id),['a','b','c','d','e','f','g']);
+  assert.match(ctx.quoteOwnerSelect(rows,'cad','CAD担当',[{alias:'北',name:'北浦'}]),/value="北" selected>北浦/);
+  vm.runInContext("quoteListFilter.sales='不在'",ctx);
+  assert.equal(ordered('deadline'),'');
+});
