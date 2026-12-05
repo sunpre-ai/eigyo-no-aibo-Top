@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-drag-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-direct-20261205"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{font-family:system-ui,sans-serif;color:#243f45;background:#f6f7ef;font-size:16px}*{box-sizing:border-box}body{margin:0}header{padding:20px;background:#e2f0e9}header h1{margin:0;font-size:24px}main{max-width:1200px;margin:auto;padding:16px}button,input,select,textarea{font:inherit;padding:12px;border:1px solid #b4c5bf;border-radius:12px;max-width:100%}input,select,textarea{width:100%;background:white;color:#243f45}label{display:block;margin:12px 0}button{background:#fff;color:#243f45;cursor:pointer;min-height:44px}button.primary{background:#277962;color:white}button.home{background:#ffcf84;color:#593413}button:disabled{opacity:.5;cursor:wait}nav,.row{display:flex;gap:10px;flex-wrap:wrap}nav{margin:16px 0}article,.panel{background:white;border:1px solid #d5e2dc;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}h2,h3{margin:0 0 12px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.grid article{margin:0}.pill{display:inline-block;padding:5px 10px;border-radius:10px;background:#eef4f0}.warn{background:#fff0d9;color:#834500}.late{background:#ffe5df;color:#9e2b21}p{margin:10px 0}.small{font-size:14px;color:#536868}.stats{display:flex;flex-wrap:wrap;gap:12px}.stats>div{flex:1;min-width:120px;padding:16px;background:#fff0d9;border-radius:16px}.stats strong{font-size:26px;display:block}#message{white-space:pre-wrap;padding:10px;color:#8b3829}#login{max-width:460px;margin:24px auto}textarea{min-height:100px}.daily-report-line{display:block;min-height:1.8em}.daily-report-detail{margin-left:2em}fieldset{border:0;padding:0;margin:0}a{color:#196a58}button:focus-visible,input:focus-visible{outline:3px solid #ffab47;outline-offset:2px}@media(min-width:850px){.layout{display:grid;grid-template-columns:180px 1fr;gap:20px}nav{flex-direction:column;align-self:start}nav button{text-align:left}header{padding-left:max(20px,calc((100vw - 1200px)/2))}}
 
 :root{--brand:#286d59;--bird:#e2f2e9;--paint:#ffe1a1;--ink:#243f45;--surface:#fff;--cheek:#e5a59b}
@@ -58,7 +58,7 @@
   <h2>ホーム</h2><p id="pwa-startup-status" role="status" aria-live="polite"></p>
   <div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>
   <button id="pwa-retry-dashboard" type="button" hidden>業務データを再取得</button>
-</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・見積予定の移動と削除</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><section id="content" tabindex="-1"></section></div><button type="button" id="floating-home" class="floating-home" data-tab="home" aria-label="ホームへ戻る">🏠 ホーム</button></section></main><script>
+</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・見積予定のドラッグ保存</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><section id="content" tabindex="-1"></section></div><button type="button" id="floating-home" class="floating-home" data-tab="home" aria-label="ホームへ戻る">🏠 ホーム</button></section></main><script>
 function applyCadProgressResult(result,expectedToken){if(token!==expectedToken||data?.adminPreview||role!=='CAD'||!result?.saved||!result.project||result.project.id!==result.caseId||!data.projects.some(p=>p.id===result.caseId))return false;data.projects=data.projects.map(p=>p.id===result.caseId?{...p,...result.project}:p);if(result.today)data.today=result.today;if(result.cadWorkToday)data.cadWorkToday=result.cadWorkToday;if(result.cadMonthly)data.cadMonthly=result.cadMonthly;if(data.cadCalendar){data.cadCalendar.items.forEach(x=>{if(x.caseId===result.caseId){x.complete=!!result.project.complete;x.overdue=!x.complete&&!x.multiple&&!x.stale&&x.date<data.today;}});const current=data.projects.find(p=>p.id===result.caseId);if(current.cadCalendarPlan)current.cadCalendarPlan={...current.cadCalendarPlan,complete:!!result.project.complete};}render();return true;}
 function openCadWorkCase(id){const p=data?.projects.find(p=>p.id===id);if(role!=='CAD'||!p||p.cad!==data.user.alias&&!data.user.cadLeader)return;if(p.cad!==data.user.alias)tab='cad-team';selected=id;render();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cad-work-case]');if(b){e.stopImmediatePropagation();openCadWorkCase(b.dataset.cadWorkCase);}});
@@ -1461,7 +1461,14 @@ document.addEventListener('click', async e => {
   .is-month .quote-calendar-cell{min-height:70px}
   .quote-calendar-cell small{display:block}
   .quote-calendar-chip{display:block;width:100%;min-height:24px;padding:3px 5px;text-align:left;overflow-wrap:anywhere;background:#ddf0e7;color:#153e30;cursor:grab}
-  .quote-calendar-cell:hover{background:#edf6f1}
+  .quote-calendar-cell{cursor:pointer}
+  .quote-calendar-cell:hover,.quote-calendar-cell.drag-target{background:#e3f2fd}
+  .quote-calendar-occupied{background:#e8ecf1}
+  .quote-calendar-occupied:hover{background:#d8e2ed}
+  .quote-calendar-cell.drag-target{outline:2px solid #246ca8;outline-offset:-2px}
+  .quote-calendar-chip{min-width:0;min-height:24px;line-height:1.3}
+  .is-week .quote-calendar-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quote-calendar-chip:active{cursor:grabbing}
 </style>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title"></dialog>
 <script>
@@ -1473,7 +1480,7 @@ document.addEventListener('click', async e => {
       busy = false,
       range = '',
       calendarMode = 'week',
-      calendarEditing = false,
+      calendarEditing = true,
       loadedWindow = '',
       search = '',
       status = '',
@@ -1512,11 +1519,13 @@ document.addEventListener('click', async e => {
       const content = $('content');
       const scroll = content.querySelector('.quote-calendar-scroll');
       const offset = scroll && scroll.dataset.period === calendarWindow().join() ? scroll.scrollTop : null;
+      const left = scroll?.scrollLeft || 0;
       const restoreGrid = () => {
         const next = content.querySelector('.quote-calendar-scroll');
         if (!next) return;
         next.dataset.period = calendarWindow().join();
         const morning = next.querySelector('[data-grid-hour="08:00"]');
+        if (offset !== null) next.scrollLeft = left;
         next.scrollTop = offset ?? (morning ? morning.offsetTop - 40 : 0);
       };
       const frame = content.querySelector('iframe[title="北川さんのGoogleカレンダー"]');
@@ -1626,37 +1635,54 @@ document.addEventListener('click', async e => {
         else queueMicrotask(refresh);
       }
     }
-    function officeGrid(entries, from, to) {
+    function officeGrid(entries, from, to, occupied) {
       const month = calendarMode === 'month';
       const items = new Map();
+      const blocked = new Set();
+      const occupiedDays = new Set();
+      const min = Date.parse(from + 'T00:00:00+09:00');
+      const max = Date.parse(to + 'T00:00:00+09:00');
+      for (const event of occupied) {
+        const halfHour = 1800000;
+        const first = Math.max(0, Math.floor((Date.parse(event.start) - min) / halfHour));
+        const last = Math.ceil((Math.min(Date.parse(event.end), max) - min) / halfHour);
+        for (let index = first; index < last; index++) {
+          blocked.add(index);
+          occupiedDays.add(Math.floor(index / 48));
+        }
+      }
       for (const entry of entries) {
         const date = localDate(entry.start);
         const time = localTime(entry.start);
         const slot = time.slice(0, 3) + (Number(time.slice(3)) < 30 ? '00' : '30');
         const cell = month ? date : date + 'T' + slot;
         const chip = button('office-edit', esc(time + ' ' + entry.title), entry.id,
-          'class="quote-calendar-chip" draggable="true"');
+          'class="quote-calendar-chip" draggable="true" title="' + esc(time + ' ～ ' + localTime(entry.end) + ' ' + entry.title) + '"');
         items.set(cell, (items.get(cell) || '') + chip);
       }
       const header = label => '<div class="quote-calendar-heading">' + esc(label) + '</div>';
-      const cell = (key, label) => '<div class="quote-calendar-cell" data-quote-slot="' + esc(key) + '">' +
-        label + (items.get(key) || '') + '</div>';
+      const cell = (key, label, taken) => '<div class="quote-calendar-cell' +
+        (taken ? ' quote-calendar-occupied' : '') + '" data-quote-slot="' + esc(key) + '"' +
+        (taken ? ' title="ほかの予定あり"' : '') + '>' + label +
+        (taken && month ? '<small>ほかの予定あり</small>' : '') + (items.get(key) || '') + '</div>';
       const days = [];
       for (let day = from; day < to; day = addDays(day, 1)) days.push(day);
       const dow = day => new Date(day + 'T00:00:00Z').getUTCDay();
       let html;
       if (month) {
         html = weekdays.map(header).join('') + '<div></div>'.repeat(dow(from)) +
-          days.map(day => cell(day, '<small>' + Number(day.slice(-2)) + '</small>')).join('');
+          days.map((day, d) => cell(day, '<small>' + Number(day.slice(-2)) + '</small>', occupiedDays.has(d))).join('');
       } else {
         html = header('時刻') + days.map(day => header(day.slice(5).replace('-', '/') + '（' + weekdays[dow(day)] + '）')).join('');
         for (let i = 0; i < 48; i++) {
           const time = String(Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? ':30' : ':00');
           html += '<div class="quote-calendar-hour" data-grid-hour="' + time + '">' + time + '</div>' +
-            days.map(day => cell(day + 'T' + time, '')).join('');
+            days.map((day, d) => cell(day + 'T' + time, '', blocked.has(d * 48 + i))).join('');
         }
       }
-      return '<p>予定を移したい枠にドラッグしてください。クリックすると日時の入力や削除もできます。</p>' +
+      return (movingId ? '<p role="status">予定を保存中…</p>' : '') +
+        '<p>予定はドラッグで移動・保存、クリックで日時の編集・削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' +
+        (occupied.length ? '<p class="small">灰色の枠には、ほかの予定が入っています。</p>' : '') +
         '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : 'is-week') + '">' + html + '</div></div>';
     }
     function officeCalendar(calendar = model?.tabCalendar) {
@@ -1672,13 +1698,13 @@ document.addEventListener('click', async e => {
       const entries = loadedWindow === [from, to].join() ? calendar.entries : [];
       return '<section class="quote-workspace" aria-label="北川さんのカレンダー"><h2>北川さんのカレンダー</h2>' +
         '<div class="quote-controls">' + (calendar.canEdit===true ? button('office-new', '＋ 予定を登録', '', calendar.pending ? 'disabled' : '') : '') +
-        (calendar.canEdit === true ? button('office-toggle', calendarEditing ? 'Googleカレンダー表示に戻る' : '予定をドラッグ・削除', '', 'aria-pressed="' + calendarEditing + '"') : '') +
+        (calendar.canEdit === true ? button('office-toggle', calendarEditing ? 'Googleの予定表を見る' : '操作できる予定表に戻る', '', 'aria-pressed="' + calendarEditing + '"') : '') +
         (!calendar.pending && !model?.enabled ? '<a href="#quote-property-list">見積物件を見る</a>' : '') +
-        '<a href="' + url + '" target="_blank" rel="noopener noreferrer">Googleカレンダーで開く</a></div>' +
+        '<a href="' + url + '" target="_blank" rel="noopener noreferrer">別タブで予定表を見る</a></div>' +
         '<div class="quote-controls">' + button('previous', '前へ') +
         '<label>表示日 <input type="date" id="office-calendar-day" value="' + esc(range) + '"></label>' +
         button('next', '次へ') + button('week', '週') + button('month', '月') + '</div>' +
-        (calendarEditing && calendar.canEdit === true ? officeGrid(entries, from, to) :
+        (calendarEditing && calendar.canEdit === true ? officeGrid(entries, from, to, loadedWindow === [from, to].join() ? calendar.busy || [] : []) :
         '<iframe title="北川さんのGoogleカレンダー" src="' + url +
         '" style="display:block;width:100%;height:clamp(480px,70vh,800px);border:0"></iframe>') +
         (calendar.busy?.length && loadedWindow === [from, to].join() ?
@@ -1710,8 +1736,8 @@ document.addEventListener('click', async e => {
       editor.dataset.etag = event?.etag || '';
       editor.dataset.requestId = crypto.randomUUID();
     }
-    let draggedEvent = null;
-    const canDrag = () => tab === 'quotes' && !busy && !loading && calendarEditing &&
+    let draggedEvent = null, movingId = '';
+    const canDrag = () => tab === 'quotes' && !busy && !loading && !error && !model?.tabCalendar?.error && calendarEditing &&
       model?.tabCalendar?.canEdit === true && loadedWindow === calendarWindow().join();
     document.addEventListener('dragstart', e => {
       draggedEvent = null;
@@ -1722,23 +1748,90 @@ document.addEventListener('click', async e => {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', draggedEvent.id);
     });
-    document.addEventListener('dragend', () => { draggedEvent = null; });
+    let targetCell = null;
+    function markDrop(cell) {
+      if (cell === targetCell) return;
+      targetCell?.classList.remove('drag-target');
+      cell?.classList.add('drag-target');
+      targetCell = cell;
+    }
+    document.addEventListener('dragend', () => { draggedEvent = null; markDrop(null); });
     document.addEventListener('dragover', e => {
-      if (draggedEvent && canDrag() && e.target.closest('[data-quote-slot]')) {
+      if (!draggedEvent || !canDrag()) return;
+      const cell = e.target.closest('[data-quote-slot]');
+      markDrop(cell);
+      if (cell) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
       }
     });
+    function timesAt(slot, event) {
+      const start = slot.includes('T') ? slot : slot + 'T' + (event ? localTime(event.start) : '09:00');
+      const duration = event ? Date.parse(event.end) - Date.parse(event.start) : 3600000;
+      return { start, end: datetime(Date.parse(start + ':00+09:00') + duration) };
+    }
+    function overlaps(calendar, id, start, end) {
+      return [...calendar.entries, ...(calendar.busy || [])].some(other =>
+        other.id !== id && Date.parse(other.start) < Date.parse(end) && Date.parse(other.end) > Date.parse(start));
+    }
+    function applyMove(calendar, saved) {
+      for (const entries of [calendar.entries, calendar.caseEntries]) {
+        const item = entries?.find(entry => entry.id === saved.id);
+        if (item) Object.assign(item, saved);
+      }
+    }
+    function confirmOverlap(event, times) {
+      officeForm(event, null, times);
+      dialog.querySelector('.quote-form-error').textContent = '別の予定と重なります。重ねて移動する場合は「重なりを確認して保存する」にチェックしてください。';
+    }
+    async function moveEvent(entry, times) {
+      const calendar = model.tabCalendar;
+      const owner = key();
+      const original = { ...entry };
+      const start = times.start + ':00+09:00', end = times.end + ':00+09:00';
+      if (overlaps(calendar, entry.id, start, end)) {
+        confirmOverlap(original, times);
+        return;
+      }
+      busy = true;
+      movingId = entry.id;
+      applyMove(calendar, { id: entry.id, start, end });
+      redraw();
+      try {
+        const saved = await rpc('saveQuoteTabEvent', token, {
+          id: original.id, etag: original.etag, title: original.title, projectId: original.projectId || '',
+          start, end, allowOverlap: false,
+        });
+        applyMove(calendar, saved);
+        if (key() === owner) message('予定を移動しました');
+      } catch (err) {
+        applyMove(calendar, original);
+        if (key() !== owner) return;
+        if (/別の予定と重な/.test(err.message) && tab === 'quotes') confirmOverlap(original, times);
+        else if (typeof showAppError === 'function') showAppError(err, '予定の移動');
+        else message(err.message);
+      } finally {
+        busy = false;
+        movingId = '';
+        if (key() === owner) {
+          redraw();
+          await refresh();
+        }
+      }
+    }
     document.addEventListener('drop', e => {
       const slot = e.target.closest('[data-quote-slot]')?.dataset.quoteSlot;
-      const event = draggedEvent;
+      const entry = draggedEvent;
       draggedEvent = null;
-      if (!slot || !event || !canDrag()) return;
+      markDrop(null);
+      if (!slot || !entry || !canDrag()) return;
       e.preventDefault();
-      const start = slot.includes('T') ? slot : slot + 'T' + localTime(event.start);
-      if (start === datetime(event.start)) return;
-      const end = new Date(+new Date(start + ':00+09:00') + (+new Date(event.end) - +new Date(event.start)));
-      officeForm(event, null, { start, end: datetime(end) });
+      const times = timesAt(slot, entry);
+      if (times.start !== datetime(entry.start)) void moveEvent(entry, times);
+    });
+    document.addEventListener('click', e => {
+      const cell = e.target.closest('[data-quote-slot]');
+      if (cell && !e.target.closest('button') && canDrag()) officeForm(null, null, timesAt(cell.dataset.quoteSlot));
     });
     function start() {
       if (context !== key()) {
@@ -1747,7 +1840,7 @@ document.addEventListener('click', async e => {
         error = '';
         range = data.today;
         calendarMode = 'week';
-        calendarEditing = false;
+        calendarEditing = true;
         loadedWindow = '';
         queueMicrotask(refresh);
       }
@@ -2491,6 +2584,7 @@ document.addEventListener('click', async e => {
         tab === 'quotes' &&
         !document.activeElement?.closest('form, iframe') &&
         !dialog.open &&
+        !draggedEvent &&
         !busy &&
         !loading &&
         document.visibilityState === 'visible'
