@@ -210,7 +210,7 @@
       const response = await fetch(config.endpoint, {
         method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify({ version: 3, ...body }), signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ version: 3, ...body }), signal: AbortSignal.timeout(body.action === 'rpc' && body.method === 'getQuoteWorkspace' ? 60000 : 30000),
       });
       if (!response.ok) throw Error();
       result = await response.json();
