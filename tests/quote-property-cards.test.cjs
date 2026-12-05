@@ -82,3 +82,24 @@ test('水金のCAD一覧に全CAD担当を併記し、検索・件数・操作�
     assert.deepEqual(ctx.quoteBoardProjects([own]),[own]);
   }
 });
+
+test('予定取得の通信失敗でも取得済みの物件を残し、再取得後に予定操作を有効にする',async()=>{
+  let getWorkspace;
+  const tasks=[];
+  const data={today:'2026-12-05',projects:[{id:'fixture'}]};
+  const ctx=vm.createContext({data,token:'fixture',role:'CAD',selected:'',tab:'quotes',previewSelection:null,
+    $:()=>({querySelector:()=>true}),document:{getElementById:()=>({}),addEventListener(){}},setInterval(){},
+    URLSearchParams,escape:String,queueMicrotask:f=>tasks.push(f),rpc:()=>getWorkspace(),
+    visible:()=>data.projects,legacyQuotePage:(ps,calendar)=>ps[0].id+(calendar?'予定操作可':'予定操作待ち')});
+  const start=html.indexOf('const quoteWorkspace =');
+  vm.runInContext(html.slice(start,html.indexOf('</script>',start)),ctx);
+  const view=()=>vm.runInContext('quoteWorkspace.view()',ctx);
+  assert.match(view(),/fixture予定操作待ち/);
+  getWorkspace=async()=>{throw Error('通信できませんでした。接続を確認してください。')};
+  await tasks.shift()();
+  assert.match(view(),/fixture予定操作待ち/);
+  assert.match(view(),/受付・予定を読み直す/);
+  getWorkspace=async()=>({enabled:false,tabCalendar:{calendarId:'fixture',caseEntries:[],entries:[],busy:[]}});
+  await vm.runInContext('quoteWorkspace.refresh()',ctx);
+  assert.match(view(),/fixture予定操作可/);
+});
