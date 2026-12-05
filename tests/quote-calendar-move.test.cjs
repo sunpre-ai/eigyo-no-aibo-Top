@@ -40,6 +40,32 @@ test('ドラッグで一覧と物件カードを即時更新し、元の予定ID
   assert.equal(f.reads.length, 0);
 });
 
+test('保存確定時は予定枠・予定一覧・物件の時刻だけを書き換える', () => {
+  const f = fixture(() => {});
+  const chip = {}, cell = { append(node) { node.parentElement = this; } };
+  const label = {}, range = {}, start = {}, status = { hidden: false };
+  const nodes = {
+    '.quote-calendar-chip[data-q-id="event"]':chip, '[data-quote-slot="slot"]':cell,
+    '[data-quote-event-label="event"]':label, '[data-quote-event-range="event"]':range,
+    '[data-quote-event-start="event"]':start, '[data-quote-move-status]':status,
+  };
+  Object.assign(f.context, {
+    selected:'', calendarEditing:true, loading:false, error:'', loadedWindow:'from,to',
+    calendarWindow:()=>['from','to'], officeSlot:()=> 'slot', CSS:{escape:String},
+    localTime:d=>d.slice(11,16), quoteCardDateTime:d=>d.slice(0,16),
+    officeEventLabel:e=>e.title, $:()=>({querySelector:selector=>nodes[selector]}),
+  });
+  assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
+  assert.equal(chip.parentElement,cell);
+  assert.equal(chip.textContent,'09:00 試験');
+  assert.equal(label.textContent,'試験');
+  assert.equal(range.textContent,'2026-12-05T09:00 ～ 2026-12-05T10:00');
+  assert.equal(start.textContent,'2026-12-05T09:00');
+  assert.equal(status.hidden,true);
+  f.context.model.enabled=true;
+  assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),false);
+});
+
 test('重複は移動前に確認し、失敗時は元の日時を表示する', async () => {
   const f = fixture(() => { throw Error('通信エラー'); });
   const original = f.entry.start;
