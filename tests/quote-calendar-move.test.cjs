@@ -56,3 +56,23 @@ test('重複は移動前に確認し、失敗時は元の日時を表示する',
   assert.equal(f.reads.length, 1);
   assert.equal(f.context.busy, false);
 });
+
+test('終了時刻は分単位で選択し、登録済みの予定名を保存前に編集できる', () => {
+  const start = html.indexOf('    function officeClockOptions(');
+  const editor = {dataset:{}};
+  let body = '';
+  const context = vm.createContext({ range:'2026-12-05', datetime:s=>s.slice(0,16), esc:String,
+    crypto:require('node:crypto'), button:()=>'', form:(title,fields)=>fields, open:fields=>{body=fields;},
+    dialog:{querySelector:()=>editor} });
+  vm.runInContext(html.slice(start, html.indexOf('    let draggedEvent',start)),context);
+  context.officeForm({id:'fixture',title:'既存予定',start:'2026-12-05T23:40',end:'2026-12-06T00:07',etag:'v1'});
+  assert.match(body, /name="title"[^>]*value="既存予定"/);
+  assert.doesNotMatch(body,/readonly/);
+  assert.match(body,/name="endDay" value="2026-12-06"/);
+  for (const [name,count,value] of [['endHour',24,'00'],['endMinute',60,'07']]) {
+    const options=body.split('name="'+name+'">')[1].split('</select>')[0];
+    assert.equal((options.match(/<option /g)||[]).length,count);
+    assert.match(options,new RegExp('value="'+value+'" selected'));
+  }
+  assert.equal(editor.dataset.originalTitle,'既存予定');
+});
