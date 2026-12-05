@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('app/index.html', 'utf8');
+const source = html.slice(html.indexOf('    function overlaps(calendar'), html.indexOf("    document.addEventListener('drop'", html.indexOf('    function overlaps(calendar')));
+const times = { start: '2026-12-09T10:00', end: '2026-12-09T11:00' };
+
+function fixture(rpc) {
+  const entry = { id: 'event', etag: 'v1', title: '試験', projectId: 'case',
+    start: '2026-12-05T09:00:00+09:00', end: '2026-12-05T10:00:00+09:00' };
+  const calendar = { entries: [entry], caseEntries: [{ ...entry }], busy: [] };
+  const calls = [], errors = [], opened = [];
+  const context = vm.createContext({ model: { tabCalendar: calendar }, key: () => 'editor',
+    tab: 'quotes', token: 'fixture', busy: false, movingId: '', redraw() {}, message() {},
+    refresh: async () => {}, showAppError: err => errors.push(err.message),
+    officeForm: (...args) => opened.push(args), dialog: { querySelector: () => ({}) },
+    rpc: async (method, token, input) => { calls.push({ method, input }); return rpc(input); } });
+  vm.runInContext(source, context);
+  return { entry, calendar, calls, errors, opened, context };
+}
+
+test('ドラッグで一覧と物件カードを即時更新し、元の予定ID・更新版で一度だけ保存する', async () => {
+  let finish;
+  const f = fixture(input => new Promise(resolve => { finish = () => resolve({ ...input, etag: 'v2' }); }));
+  const pending = f.context.moveEvent(f.entry, times);
+  assert.equal(f.entry.start, times.start + ':00+09:00');
+  assert.equal(f.calendar.caseEntries[0].start, f.entry.start);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].method, 'saveQuoteTabEvent');
+  assert.equal(f.calls[0].input.id, 'event');
+  assert.equal(f.calls[0].input.etag, 'v1');
+  assert.equal(f.calls[0].input.allowOverlap, false);
+  assert.equal(f.opened.length, 0);
+  finish();
+  await pending;
+  assert.equal(f.calendar.entries.length, 1);
+  assert.equal(f.entry.etag, 'v2');
+});
+
+test('重複は移動前に確認し、失敗時は元の日時を表示する', async () => {
+  const f = fixture(() => { throw Error('通信エラー'); });
+  const original = f.entry.start;
+  f.calendar.busy.push({ start: times.start + ':00+09:00', end: times.end + ':00+09:00' });
+  await f.context.moveEvent(f.entry, times);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.opened.length, 1);
+  assert.equal(f.entry.start, original);
+  f.calendar.busy = [];
+  await f.context.moveEvent(f.entry, times);
+  assert.equal(f.entry.start, original);
+  assert.equal(f.calendar.caseEntries[0].start, original);
+  assert.deepEqual(f.errors, ['通信エラー']);
+  assert.equal(f.context.busy, false);
+});
