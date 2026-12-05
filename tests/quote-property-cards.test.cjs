@@ -14,7 +14,7 @@ test('見積の取得を待つ間にカレンダーだけを表示し、予定�
   vm.runInContext(html.slice(start,html.indexOf('</script>',start)), context);
   const first = vm.runInContext('quoteWorkspace.view()',context);
   assert.match(first,/<iframe[^>]+calendar\.google\.com/);
-  assert.match(first,/data-q="office-new"[^>]+disabled/);
+  assert.doesNotMatch(first,/data-q="office-new"/);
   assert.doesNotMatch(first,/この期間に営業の相棒から登録した予定はありません/);
   assert.equal(jobs.length,1);
   delete data.quoteTabStart;
@@ -29,7 +29,7 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   const base={source:'見積',outcome:'見積',customer:'受注先',site:'同じ現場',cad:'A'};
   const cases=[{...base,id:'1',quoteVersion:2,receiptNumber:'0012'},
     {...base,id:'2',receiptNumber:'0013'},{...base,id:'3',outcome:'受注'}];
-  const cal={caseEntries:[{id:'event-a',projectId:'1',title:'確認',start:'2027-02-01T09:00:00+09:00',end:'2027-02-01T10:00:00+09:00'}]};
+  const cal={canEdit:true,caseEntries:[{id:'event-a',projectId:'1',title:'確認',start:'2027-02-01T09:00:00+09:00',end:'2027-02-01T10:00:00+09:00'}]};
   const view=sandbox.legacyQuotePage(cases,cal);
   assert.equal((view.match(/class="quote-property"/g)||[]).length,2);
   assert.match(view,/受付番号<\/dt><dd>0012/);
@@ -37,6 +37,14 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   assert.match(view,/プラン番号<\/dt><dd>1/);
   assert.match(view,/data-q-id="1"[^>]*>予定を変更/);
   assert.match(view,/data-q-id="2">予定を登録/);
+  sandbox.data.quoteBoard={canPrioritize:true,priorities:{'1':{level:'高',rev:2}},rows:[{...base,id:'peer',sharedSummary:true,cad:'別'}]};
+  sandbox.pastOrder=()=>false;sandbox.showPast=false;
+  const shared=sandbox.legacyQuotePage(cases,{...cal,canEdit:false});
+  assert.match(shared,/data-quote-priority="1" data-rev="2"/);
+  assert.match(shared,/value="高" selected/);
+  assert.match(shared,/data-quote-priority="peer"/);
+  assert.doesNotMatch(shared,/data-q="office-case"|data-case="peer"/);
+  delete sandbox.data.quoteBoard;
   assert.doesNotMatch(sandbox.legacyQuotePage(cases,null),/data-q="office-case"/);
   vm.runInContext("quoteListFilter.search='0013'",sandbox);
   assert.equal(sandbox.renderQuoteListRows(cases,cal).count,1);
@@ -61,7 +69,7 @@ test('水金のCAD一覧に全CAD担当を併記し、検索・件数・操作�
   for(const fn of ['caseActivityBadge','receiptDate','caseActivityHint','customerMistakeHistory','customerGuidanceHint','caseDates','quoteOrderDetectionPanel','caseVisualProgress'])
     ctx[fn]=()=>'';
   vm.createContext(ctx); vm.runInContext(part,ctx);
-  const page=ctx.legacyQuotePage([own],{caseEntries:[]});
+  const page=ctx.legacyQuotePage([own],{canEdit:true,caseEntries:[]});
   assert.equal((page.match(/class="quote-property"/g)||[]).length,3);
   assert.match(page,/北川さん担当/);
   assert.match(page,/別の担当/);
@@ -110,7 +118,7 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
   const rows=[quote('a','2026-12-01','2026-12-03',{submitted:true}),
     quote('b','2026-12-03','2026-12-01'),quote('c','',''),quote('d','2026-12-02','2026-12-02'),
     quote('e','2026-12-04','2026-12-04',{outcome:'受注'}),quote('f','','',{cad:'水'}),quote('g','','',{sales:'三'})];
-  const ctx=vm.createContext({document:{addEventListener(){}},escape:String,rows,caseVisualState:p=>({key:p.submitted?'submitted':'drawing'})});
+  const ctx=vm.createContext({data:{quoteBoard:{priorities:{a:{level:"高"},e:{level:"中"},d:{level:"高"},c:{level:"低"}}}},document:{addEventListener(){}},escape:String,rows,caseVisualState:p=>({key:p.submitted?'submitted':'drawing'})});
   vm.runInContext(part,ctx);
   vm.runInContext("Object.assign(quoteListFilter,{cad:'北',sales:'佐',orders:true,search:'対象'})",ctx);
   function ordered(sort){
@@ -118,7 +126,7 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
     return Array.from(ids).join('');
   }
   assert.equal(ordered('deadline'),'adbec');
-  assert.equal(ordered('priority'),'dbcae');
+  assert.equal(ordered('priority'),'adecb');
   assert.equal(ordered('newest'),'eadbc');
   assert.equal(ordered('oldest'),'bdaec');
   assert.deepEqual(rows.map(p=>p.id),['a','b','c','d','e','f','g']);
