@@ -3,7 +3,18 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/index.html','utf8');
-const part = html.slice(html.indexOf('function quotePropertyCards('),html.indexOf('function renderPage()'));
+const part = html.slice(html.indexOf('function quoteReceiptCadSettings('),html.indexOf('function renderPage()'));
+test('担当英字を持つCAD画面で63期・受付番号を固定し、英字と氏名で選べる',()=>{
+  const person={name:'架空担当',alias:'甲'}, codes=[{name:person.name,code:'Z'}];
+  const c=vm.createContext({role:'CAD',data:{quoteAssignmentPeople:{receiptCadCodes:codes,cadForLeader:[person]}},escape:String,document:{addEventListener(){}}});
+  vm.runInContext(part,c);
+  const p={id:'Q-test',outcome:'見積',receiptNumber:'0012',sales:'乙'};
+  assert.match(c.quoteReceiptCadPicker(p),/63－<select/);
+  assert.match(c.quoteReceiptCadPicker(p),/Z（架空担当）/);
+  assert.match(c.quoteReceiptCadPicker(p),/0012/);
+  c.role='営業';assert.equal(c.quoteReceiptCadPicker(p),'');assert.equal(c.quoteReceiptCadSettings(),'');
+  c.role='CAD';c.data.quoteAssignmentPeople={};assert.equal(c.quoteReceiptCadPicker(p),'');
+});
 test('見積の取得を待つ間にカレンダーだけを表示し、予定登録は待つ', () => {
   const jobs = [];
   const data = {today:'2026-12-05', quoteTabStart:{calendarId:'office@example.test'}};
