@@ -86,6 +86,13 @@
       serverPreparedAt = Number(status.preparedAt) || 0;
     }
 
+    function supports(kind) {
+      const context = sync();
+      if (!context) return false;
+      return loaded ? accepting && kinds.includes(kind) :
+        context.capability?.accepting === true && context.capability.kinds?.includes(kind) === true;
+    }
+
     function changeReceipt(operation, patch, expected) {
       const changed = receiptUpdates.then(async () => {
         if (sync()?.scope !== expected) return;
@@ -192,7 +199,9 @@
         useCapability(context.capability);
       }
       if (!context || !loaded || !accepting || !kinds.includes(kind)) return false;
+      const previousId = kind === 'caseProgress' ? pending(caseId, kind, args[0])?.id : undefined;
       const operation = { id: crypto.randomUUID(), owner, caseId, kind, args, before, state: '未送信', createdAt: now() };
+      if (previousId) operation.previousId = previousId;
       await persisted.put(operation);
       if (sync()?.scope === context.scope) {
         for (const old of operations.filter(item => item.caseId === caseId && item.kind === kind &&
@@ -225,7 +234,7 @@
       sync();
       preparedAt = Math.max(preparedAt, Number(at) || 0);
     }
-    return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, usePrepared, sync,
+    return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, supports, usePrepared, sync,
       availableSnapshot: () => accepting ? serverPreparedAt : 0 });
   }
 

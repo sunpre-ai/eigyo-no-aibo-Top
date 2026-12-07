@@ -1,5 +1,5 @@
 const prefix = 'aibo-pwa-workflow:' + new URL(self.registration.scope).pathname + ':';
-const screenVersion = "schedule-review-20261208";
+const screenVersion = "progress-work-notebook-20261208";
 const cacheName = prefix + screenVersion;
 const assets = ["./index.html","./operations.js","./workspace.css","./workspace.js","./sales-workflow.js","./sales-month.js","./workspace-bird.png","./remembered-device.js","./configuration.js","./manifest.json","./icon-192.png","./icon-512.png","./personal-updates.js","./work-notebook.js","./personal-updates.css"];
 const shell = new Set(assets.map(file => new URL(file, self.registration.scope).href));

@@ -69,6 +69,50 @@ test('サーバー応答を待つ前に端末へ保存し、古い控えが残�
   assert.equal(f.rows.size, 0);
 });
 
+test('営業・CADの保存は個別に端末へ記録し、同じ役割の前の入力だけを差し替え元にする', async () => {
+  const f = fixture();
+  await f.notebook.poll(true);
+  assert.equal(f.notebook.supports('caseProgress'), true);
+  const sales = { ...queued, args: ['営業', '承認待ち'] };
+  await f.notebook.enqueue(sales);
+  const first = f.notebook.pending(sales.caseId, 'caseProgress', '営業');
+  await f.notebook.enqueue(queued);
+  assert.equal(f.notebook.pending(queued.caseId, 'caseProgress', 'CAD').previousId, undefined);
+  await f.notebook.enqueue({ ...sales, args: ['営業', '承認取得済み'] });
+  const latest = f.notebook.pending(sales.caseId, 'caseProgress', '営業');
+  assert.equal(latest.id === first.id, false);
+  assert.equal(latest.previousId, first.id);
+  assert.equal(latest.state, '未送信');
+  f.deliver();
+  await finishAsync();
+});
+
+test('手元に保存するとボタンが短く動き、動きを減らす設定では表示だけを変える', () => {
+  const html = readFileSync('app/index.html', 'utf8');
+  const start = html.indexOf('const pwaProgressFeedbackTimers=');
+  const end = html.indexOf('\nasync function pwaSubmitCaseProgress(', start);
+  for (const reducedMotion of [false, true]) {
+    let duration;
+    let restore;
+    const stage = { textContent: '' };
+    const button = {
+      dataset: {}, textContent: '進捗を保存',
+      hasAttribute: () => false,
+      animate: (_keyframes, options) => { duration = options.duration; },
+    };
+    const show = vm.runInNewContext(html.slice(start, end) + '\npwaProgressSaveFeedback;', {
+      window: { matchMedia: () => ({ matches: reducedMotion }) },
+      setTimeout: callback => { restore = callback; }, clearTimeout() {},
+    });
+    show({ closest: () => ({ querySelector: () => stage }) }, button, '承認待ち');
+    assert.equal(stage.textContent, '承認待ち');
+    assert.equal(button.textContent, '✓ 保存しました');
+    assert.equal(duration, reducedMotion ? undefined : 240);
+    restore();
+    assert.equal(button.textContent, '進捗を保存');
+  }
+});
+
 test('別の利用者へ切り替えると、端末にある前の利用者の保存内容を見せない', async () => {
   const f = fixture();
   await f.notebook.poll(true);
