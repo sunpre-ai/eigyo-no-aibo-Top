@@ -17,6 +17,7 @@
   const receiptPrefix = 'aibo-pwa-operations:request:';
   const messages = {
     CONNECTION: '通信できませんでした。接続を確認してください。',
+    CALENDAR_TIMEOUT: '予定の読み込みに時間がかかっています。「読み直す」で再取得してください。',
     SESSION_EXPIRED: 'ログインの有効期限が切れました。もう一度ログインしてください。',
     FORBIDDEN: '利用者設定に登録されているGoogleアカウントを確認してください。',
     UNAVAILABLE: 'PWAの接続を利用できません。',
@@ -214,7 +215,10 @@
       });
       if (!response.ok) throw Error();
       result = await response.json();
-    } catch (_) { throw errorFor('CONNECTION'); }
+    } catch (error) {
+      if (body.method === 'getQuoteWorkspace' && error.name === 'TimeoutError') throw errorFor('CALENDAR_TIMEOUT');
+      throw errorFor('CONNECTION');
+    }
     if (result?.version !== 3) throw errorFor('VERSION');
     if (!result.ok) throw errorFor(result.code, result.message);
     return result;
