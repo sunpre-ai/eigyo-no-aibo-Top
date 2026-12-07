@@ -208,13 +208,13 @@
     if (productionRead) throw errorFor('READ_ONLY');
     let result;
     try {
-      if (clock) { clock.fetchStart = performance.now(); clock.attempts++; }
+      if (clock) { clock.fetchStart = performance.now(); clock.sentAt = Date.now(); clock.attempts++; }
       const response = await fetch(config.endpoint, {
         method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ version: 3, ...body }), signal: AbortSignal.timeout(body.action === 'rpc' && body.method === 'getQuoteWorkspace' ? 60000 : 30000),
       });
-      if (clock) clock.headers = performance.now();
+      if (clock) { clock.headers = performance.now(); clock.headersAt = Date.now(); }
       if (!response.ok) throw Error();
       result = await response.json();
       if (clock) clock.decoded = performance.now();
@@ -365,6 +365,7 @@
       if (clock && response.value?.moveTiming) Object.assign(response.value.moveTiming, {
         attempts: clock.attempts, clientBeforeMs: clock.fetchStart - clock.start,
         fetchMs: clock.headers - clock.fetchStart, bodyMs: clock.decoded - clock.headers,
+        sentAt: clock.sentAt, headersAt: clock.headersAt,
       });
       return response.value;
     } catch (error) {
