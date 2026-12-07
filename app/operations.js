@@ -204,17 +204,20 @@
     });
   }
 
-  async function call(body) {
+  async function call(body, clock) {
     if (productionRead) throw errorFor('READ_ONLY');
     let result;
     try {
+      if (clock) { clock.fetchStart = performance.now(); clock.attempts++; }
       const response = await fetch(config.endpoint, {
         method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ version: 3, ...body }), signal: AbortSignal.timeout(body.action === 'rpc' && body.method === 'getQuoteWorkspace' ? 60000 : 30000),
       });
+      if (clock) clock.headers = performance.now();
       if (!response.ok) throw Error();
       result = await response.json();
+      if (clock) clock.decoded = performance.now();
     } catch (error) {
       if (body.method === 'getQuoteWorkspace' && error.name === 'TimeoutError') throw errorFor('CALENDAR_TIMEOUT');
       throw errorFor('CONNECTION');
@@ -331,6 +334,7 @@
       remember(null);
       return true;
     }
+    const clock = method === 'saveQuoteTabEvent' && parameters[0]?.measureMove === true ? { start: performance.now(), attempts: 0 } : null;
     const payload = { action: 'rpc', token: supplied, method, args: parameters };
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
@@ -345,12 +349,12 @@
     }
     try {
       let response;
-      try { response = await call(payload); }
+      try { response = await call(payload, clock); }
       catch (error) {
         if (!write || !['CONNECTION', 'RESULT_PENDING', 'BUSY'].includes(error.code)) throw error;
         if (showWriteStatus) status('保存結果を確認中…');
         await new Promise(resolve => setTimeout(resolve, 400));
-        response = await call(payload);
+        response = await call(payload, clock);
       }
       if (write) {
         clearRequest(key);
@@ -358,6 +362,10 @@
         if (showWriteStatus) status(response.value?.saved === true ? '保存しました。' : '処理結果を確認しました。');
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }
+      if (clock && response.value?.moveTiming) Object.assign(response.value.moveTiming, {
+        attempts: clock.attempts, clientBeforeMs: clock.fetchStart - clock.start,
+        fetchMs: clock.headers - clock.fetchStart, bodyMs: clock.decoded - clock.headers,
+      });
       return response.value;
     } catch (error) {
       if (error.code === 'SESSION_EXPIRED') {
