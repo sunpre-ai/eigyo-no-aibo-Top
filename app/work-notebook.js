@@ -124,7 +124,8 @@
             const receipt = await options.accept(context, operation);
             if (receipt?.id !== operation.id || !receipt.state)
               throw Error('作業ノートの受付結果を確認できませんでした');
-            await changeReceipt(operation, { state: receipt.state, reason: receipt.reason }, expected);
+            await changeReceipt(operation, receipt.state === '確認済' ? null :
+              { state: receipt.state, reason: receipt.reason }, expected);
           } catch (error) {
             // 通信が切れた場合はIDが同じまま再送する。入力の検証エラーは本人に返す。
             if (['BUSINESS_ERROR', 'INVALID', 'READ_ONLY', 'FORBIDDEN', 'CONFLICT'].includes(error.code)) {
@@ -146,7 +147,10 @@
       lastCheck = now();
       const expected = scope;
       try {
-        const ids = operations.filter(operation => operation.state !== '要確認').map(operation => operation.id);
+        if (!loaded && context.capability?.owner) await useOwner(context.capability, expected);
+        if (sync()?.scope !== expected) return;
+        const ids = operations.filter(operation => operation.state !== '要確認' ||
+          operation.reason === 'scheduleConflict').map(operation => operation.id);
         const batches = [];
         for (let index = 0; index < ids.length; index += 50) batches.push(ids.slice(index, index + 50));
         if (!batches.length) batches.push([]);
@@ -160,7 +164,8 @@
           for (const receipt of status.operations || []) {
             const operation = operations.find(item => item.id === receipt.id);
             if (!operation) continue;
-            if (receipt.state === '差し替え済' || receipt.state === '反映済' && receipt.finishedAt <= preparedAt) {
+            if (receipt.state === '差し替え済' || receipt.state === '確認済' ||
+                receipt.state === '反映済' && receipt.finishedAt <= preparedAt) {
               await changeReceipt(operation, null, expected);
             } else if (receipt.state !== operation.state || receipt.finishedAt !== operation.finishedAt ||
                 receipt.reason !== operation.reason) {
@@ -210,12 +215,122 @@
         !['要確認', '差し替え済'].includes(item.state) && (kind !== 'caseProgress' || item.args[0] === role));
     }
 
+    function scheduleConflict(caseId) {
+      sync();
+      return operations.find(item => item.reason === 'scheduleConflict' &&
+        item.state === '要確認' && (!caseId || item.caseId === caseId));
+    }
+
     function usePrepared(at) {
       sync();
       preparedAt = Math.max(preparedAt, Number(at) || 0);
     }
-    return Object.freeze({ poll, send, enqueue, pending, usePrepared, sync,
+    return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, usePrepared, sync,
       availableSnapshot: () => accepting ? serverPreparedAt : 0 });
   }
-  window.aiboWorkNotebook = Object.freeze({ create });
+
+  function scheduleReview(dialog, options) {
+    const form = dialog.querySelector('form');
+    const title = dialog.querySelector('[data-review-case]');
+    const status = dialog.querySelector('[data-review-status]');
+    const choices = dialog.querySelector('[data-review-choices]');
+    const loadButton = dialog.querySelector('[data-review-load]');
+    const confirm = form.querySelector('button[type=submit]');
+    const { erection, shipping, confirmClear, note } = form.elements;
+    let operationId;
+    let review;
+    let attempt = 0;
+    let saving = false;
+
+    dialog.querySelector('[data-review-close]').onclick = () => dialog.close();
+    loadButton.onclick = () => { void open(operationId); };
+
+    async function open(id) {
+      if (!id || saving) return;
+      operationId = id;
+      const reading = ++attempt;
+      review = undefined;
+      form.hidden = true;
+      loadButton.hidden = true;
+      title.textContent = '';
+      status.textContent = '台帳の日程と入力された候補を確認しています…';
+      if (!dialog.open) dialog.showModal();
+      try {
+        const result = await options.load(id);
+        if (reading !== attempt || !dialog.open) return;
+        if (result.state === '確認済') {
+          dialog.close();
+          await options.onResolved();
+          return;
+        }
+        title.textContent = result.title;
+        if (result.waiting) {
+          status.textContent = '別の日程変更を処理中です。処理が終わってから候補を読み直してください。';
+          loadButton.hidden = false;
+          return;
+        }
+        review = result;
+        choices.replaceChildren();
+        form.reset();
+        erection.value = result.current.erection;
+        shipping.value = result.current.shipping;
+        result.choices.forEach((choice, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = (index === 0 ? '台帳の日程' : '入力された候補 ' + index) +
+            ' ｜ 上棟日 ' + (choice.erection || '未定') + ' ／ 初回出荷日 ' + (choice.shipping || '未定');
+          button.onclick = () => {
+            erection.value = choice.erection;
+            shipping.value = choice.shipping;
+            confirmClear.checked = false;
+            note.value = choice.note || '';
+          };
+          choices.append(button);
+        });
+        status.textContent = '候補を選ぶか、正しい日付を入力して確定してください。';
+        form.hidden = false;
+      } catch (error) {
+        if (reading !== attempt || !dialog.open) return;
+        status.textContent = error.message || '日程の候補を読み込めませんでした。';
+        loadButton.hidden = false;
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!review || saving) return;
+      saving = confirm.disabled = true;
+      status.textContent = '日程を確定しています…';
+      try {
+        const result = await options.resolve(operationId, review.version, {
+          erection: erection.value,
+          shipping: shipping.value,
+          confirmClear: confirmClear.checked,
+          note: note.value,
+        });
+        if (result.state === '読み直し') {
+          status.textContent = '台帳の日程か候補が変わりました。候補を読み直してください。';
+          review = undefined;
+          form.hidden = true;
+          loadButton.hidden = false;
+          return;
+        }
+        if (result.state !== '確認済') throw Error('日程の確定結果を確認できませんでした。');
+        dialog.close();
+        await options.onResolved(true);
+      } catch (error) {
+        status.textContent = error.message || '日程を確定できませんでした。';
+      } finally {
+        saving = confirm.disabled = false;
+      }
+    });
+    return Object.freeze({
+      open,
+      sync(operations) {
+        if (dialog.open && !saving && !operations.some(item => item.id === operationId)) dialog.close();
+      },
+    });
+  }
+  window.aiboWorkNotebook = Object.freeze({ create, scheduleReview });
 })();

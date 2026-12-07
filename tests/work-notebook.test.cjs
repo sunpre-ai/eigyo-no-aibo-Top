@@ -83,11 +83,15 @@ test('別の利用者へ切り替えると、端末にある前の利用者の�
 });
 
 test('日程競合を画面に出し、後着の受付応答や再保存で警告を消さない', async () => {
-  const alert = { textContent: '', hidden: true };
+  const alert = { hidden: true }, line = { textContent: '' }, button = { hidden: true };
   const html = readFileSync('app/index.html', 'utf8');
   const start = html.indexOf('function pwaShowWorkNotebookAlert(');
-  const end = html.indexOf('\nwindow.aiboNotebook=', start);
-  const showAlert = vm.runInNewContext(html.slice(start, end) + '\npwaShowWorkNotebookAlert;', { $: () => alert });
+  const end = html.indexOf('\nconst pwaWorkNotebookScheduleReview=', start);
+  const nodes = { 'pwa-work-notebook-alert': alert, 'pwa-work-notebook-message': line,
+    'pwa-work-notebook-review-open': button };
+  const showAlert = vm.runInNewContext(html.slice(start, end) + '\npwaShowWorkNotebookAlert;', {
+    $: id => nodes[id], pwaWorkNotebookScheduleReview: { sync() {} },
+  });
   const f = fixture(showAlert);
   const schedule = { caseId: 'fixture', kind: 'caseSchedule', args: [{ shipping: '2026-12-11' }] };
   await f.notebook.poll(true);
@@ -96,7 +100,8 @@ test('日程競合を画面に出し、後着の受付応答や再保存で警�
   const [row] = f.rows.values();
   f.receipts.set(row.id, { id: row.id, state: '要確認', reason: 'scheduleConflict', finishedAt: 200 });
   await f.notebook.poll(true);
-  assert.match(alert.textContent, /要確認.*日程の変更が競合.*自動反映を止めました/);
+  assert.match(line.textContent, /要確認.*日程の変更が競合.*自動反映を止めました/);
+  assert.equal(button.hidden, false);
   assert.equal(alert.hidden, false);
   f.deliver();
   await finishAsync();
@@ -105,6 +110,11 @@ test('日程競合を画面に出し、後着の受付応答や再保存で警�
   assert.equal(await f.notebook.enqueue(schedule), true);
   assert.equal(f.rows.has(row.id), true);
   assert.equal(alert.hidden, false);
+  f.receipts.set(row.id, { id: row.id, state: '確認済', finishedAt: 300 });
+  await f.notebook.poll(true);
+  assert.equal(f.rows.has(row.id), false);
+  assert.equal(alert.hidden, true);
+  assert.equal(button.hidden, true);
 });
 
 test('受付応答で日程競合が分かった端末にもその場で知らせる', async () => {
