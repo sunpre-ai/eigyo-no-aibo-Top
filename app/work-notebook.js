@@ -38,6 +38,7 @@
     let scope = null;
     let owner = '';
     let accepting = false;
+    let kinds = [];
     let loaded = false;
     let operations = [];
     let checking = false;
@@ -56,6 +57,7 @@
         scope = next;
         owner = '';
         accepting = loaded = false;
+        kinds = [];
         operations = [];
         lastCheck = preparedAt = serverPreparedAt = 0;
         options.onChange?.([]);
@@ -76,6 +78,12 @@
       owner = status.owner;
       operations = records.sort((a, b) => a.createdAt - b.createdAt);
       loaded = true;
+    }
+
+    function useCapability(status) {
+      accepting = status.accepting === true;
+      kinds = Array.isArray(status.kinds) ? status.kinds : [];
+      serverPreparedAt = Number(status.preparedAt) || 0;
     }
 
     function changeReceipt(operation, patch, expected) {
@@ -111,7 +119,7 @@
       try {
         for (const operation of operations) {
           if (sync()?.scope !== expected || !accepting) break;
-          if (operation.state !== '未送信') continue;
+          if (operation.state !== '未送信' || !kinds.includes(operation.kind)) continue;
           try {
             const receipt = await options.accept(context, operation);
             if (receipt?.id !== operation.id || !receipt.state)
@@ -148,8 +156,7 @@
           if (!status?.owner) return;
           await useOwner(status, expected);
           if (sync()?.scope !== expected) return;
-          accepting = status.accepting === true;
-          serverPreparedAt = Number(status.preparedAt) || 0;
+          useCapability(status);
           for (const receipt of status.operations || []) {
             const operation = operations.find(item => item.id === receipt.id);
             if (!operation) continue;
@@ -174,13 +181,12 @@
 
     async function enqueue({ caseId, kind, args, before }) {
       const context = sync();
-      if (!loaded && context?.capability?.accepting) {
+      if (!loaded && context?.capability?.accepting && context.capability.kinds?.includes(kind)) {
         await useOwner(context.capability, context.scope);
         if (sync()?.scope !== context.scope) return false;
-        accepting = true;
-        serverPreparedAt = Number(context.capability.preparedAt) || 0;
+        useCapability(context.capability);
       }
-      if (!context || !loaded || !accepting) return false;
+      if (!context || !loaded || !accepting || !kinds.includes(kind)) return false;
       const operation = { id: crypto.randomUUID(), owner, caseId, kind, args, before, state: '未送信', createdAt: now() };
       await persisted.put(operation);
       if (sync()?.scope === context.scope) {

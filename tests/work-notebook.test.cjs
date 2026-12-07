@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const window = {};
 vm.runInNewContext(readFileSync('app/work-notebook.js', 'utf8'), { window, crypto: { randomUUID } });
 
-function fixture(onChange) {
+function fixture(onChange, kinds = ['caseProgress', 'caseSchedule']) {
   let context = { scope: 'first' };
   const rows = new Map(), receipts = new Map(), sent = [];
   let deliver;
@@ -22,6 +22,7 @@ function fixture(onChange) {
     check: async (actor, ids) => ({
       owner: actor.scope,
       accepting: true,
+      kinds,
       operations: ids.map(id => receipts.get(id)).filter(Boolean),
     }),
     accept: async (_actor, operation) => {
@@ -36,6 +37,19 @@ function fixture(onChange) {
 
 const queued = { caseId: 'fictional-case', kind: 'caseProgress', args: ['CAD', '図面作成中'], before: {} };
 const finishAsync = () => new Promise(resolve => setImmediate(resolve));
+
+test('日程変更だけが有効な本番では、他の保存を従来の保存処理へ返す', async () => {
+  const f = fixture(undefined, ['caseSchedule']);
+  await f.notebook.poll(true);
+  assert.equal(await f.notebook.enqueue(queued), false);
+  assert.equal(f.rows.size, 0);
+  assert.equal(f.sent.length, 0);
+  assert.equal(await f.notebook.enqueue({ ...queued, kind: 'caseSchedule' }), true);
+  assert.equal(f.rows.size, 1);
+  assert.equal(f.sent.length, 1);
+  f.deliver();
+  await finishAsync();
+});
 
 test('サーバー応答を待つ前に端末へ保存し、古い控えが残る間も自分の入力を表示できる', async () => {
   const f = fixture();
@@ -82,7 +96,7 @@ test('日程競合を画面に出し、後着の受付応答や再保存で警�
   const [row] = f.rows.values();
   f.receipts.set(row.id, { id: row.id, state: '要確認', reason: 'scheduleConflict', finishedAt: 200 });
   await f.notebook.poll(true);
-  assert.match(alert.textContent, /日程の変更が競合.*自動反映を止めました/);
+  assert.match(alert.textContent, /要確認.*日程の変更が競合.*自動反映を止めました/);
   assert.equal(alert.hidden, false);
   f.deliver();
   await finishAsync();
