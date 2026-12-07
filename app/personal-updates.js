@@ -80,12 +80,25 @@
       } catch (_) { error = '反映できませんでした。表示中の情報を残しています。'; return false; }
       finally { if (ticket === generation) { applying = false; changed(); } }
     }
+    function applyOnNavigation() {
+      const context = sync();
+      if (!pending?.snapshot || applying || context.busy || context.hasEdits || !options.prepareNavigation?.(pending))
+        return false;
+      baseline = { revision: pending.revision, items: pending.items };
+      pending = null;
+      primed = true;
+      error = '';
+      options.badge?.(false);
+      options.closeNotice?.();
+      changed();
+      return true;
+    }
     function invalidate() {
       generation++; inFlight = false; primed = true; lastAttempt = 0;
       // 自分の保存や最新読取より古い候補を、後から画面へ戻さない。
       if (pending) pending = { ...pending, snapshot: undefined, detailReady: false, canPrime: false };
     }
-    return Object.freeze({ poll, apply, adopt, sync, state, invalidate });
+    return Object.freeze({ poll, apply, applyOnNavigation, adopt, sync, state, invalidate });
   }
 
   function mount(adapter) {
@@ -181,7 +194,7 @@
     window.addEventListener('aibo-business-saved', () => controller.invalidate());
     window.addEventListener('aibo-session-expired', () => { controller.sync(); });
     update(controller.state());
-    return Object.freeze({ ...controller, hasEdits, active: () => !!controller.state().active,
+    return Object.freeze({ ...controller, hasEdits, savedForm: form => dirty.delete(form), active: () => !!controller.state().active,
       sync: () => { controller.sync(); update(controller.state()); } });
   }
   window.aiboPersonalUpdates = Object.freeze({ createController, mount });

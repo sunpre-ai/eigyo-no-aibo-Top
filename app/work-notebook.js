@@ -1,0 +1,221 @@
+// 作業ノートには、再送に必要な本人の入力だけを保存する。
+(() => {
+  function database() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('aibo-work-notebook', 1);
+      request.onupgradeneeded = () => request.result
+        .createObjectStore('operations', { keyPath: 'id' }).createIndex('owner', 'owner');
+      request.onsuccess = () => {
+        request.result.onversionchange = () => request.result.close();
+        resolve(request.result);
+      };
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(Error('作業ノートを開けませんでした'));
+    });
+  }
+
+  function store() {
+    let opened;
+    const db = () => opened || (opened = database().catch(error => { opened = null; throw error; }));
+    async function transaction(mode, action) {
+      const connection = await db();
+      return new Promise((resolve, reject) => {
+        const tx = connection.transaction('operations', mode);
+        const request = action(tx.objectStore('operations'));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+    return {
+      list: owner => transaction('readonly', records => records.index('owner').getAll(owner)),
+      put: operation => transaction('readwrite', records => records.put(operation)),
+      remove: id => transaction('readwrite', records => records.delete(id)),
+    };
+  }
+
+  function create(options) {
+    const persisted = options.store || store();
+    let scope = null;
+    let owner = '';
+    let accepting = false;
+    let kinds = [];
+    let loaded = false;
+    let operations = [];
+    let checking = false;
+    let lastCheck = 0;
+    let lastSend = 0;
+    let sending = false;
+    let receiptUpdates = Promise.resolve();
+    let preparedAt = 0;
+    let serverPreparedAt = 0;
+    const now = options.now || Date.now;
+
+    function sync() {
+      const context = options.context();
+      const next = context?.scope || null;
+      if (next !== scope) {
+        scope = next;
+        owner = '';
+        accepting = loaded = false;
+        kinds = [];
+        operations = [];
+        lastCheck = preparedAt = serverPreparedAt = 0;
+        options.onChange?.([]);
+      }
+      return context;
+    }
+
+    function report() {
+      const review = operations.filter(operation => operation.state === '要確認');
+      const delayed = operations.some(operation => operation.state === '未送信' && now() - operation.createdAt > 600000);
+      options.onChange?.(review, delayed);
+    }
+
+    async function useOwner(status, expected) {
+      if (loaded && owner === status.owner) return;
+      const records = await persisted.list(status.owner);
+      if (sync()?.scope !== expected) return;
+      owner = status.owner;
+      operations = records.sort((a, b) => a.createdAt - b.createdAt);
+      loaded = true;
+    }
+
+    function useCapability(status) {
+      accepting = status.accepting === true;
+      kinds = Array.isArray(status.kinds) ? status.kinds : [];
+      serverPreparedAt = Number(status.preparedAt) || 0;
+    }
+
+    function changeReceipt(operation, patch, expected) {
+      const changed = receiptUpdates.then(async () => {
+        if (sync()?.scope !== expected) return;
+        const current = operations.find(item => item.id === operation.id);
+        if (!current) return;
+        if (patch) {
+          // 遅れて届いた受付応答で確定済みの要確認や結果を上書きしない。
+          if (['要確認', '反映済', '差し替え済'].includes(current.state) &&
+              ['未送信', '受付済', '処理中'].includes(patch.state)) return;
+          const next = { ...current, ...patch };
+          await persisted.put(next);
+          if (sync()?.scope !== expected) return;
+          operations = operations.map(item => item.id === operation.id ? next : item);
+        } else {
+          await persisted.remove(operation.id);
+          if (sync()?.scope !== expected) return;
+          operations = operations.filter(item => item.id !== operation.id);
+        }
+        report();
+      });
+      receiptUpdates = changed.catch(() => {});
+      return changed;
+    }
+
+    async function send(force = false) {
+      const context = sync();
+      if (!context || !owner || sending || !accepting || (!force && now() - lastSend < 8000)) return;
+      const expected = scope;
+      sending = true;
+      lastSend = now();
+      try {
+        for (const operation of operations) {
+          if (sync()?.scope !== expected || !accepting) break;
+          if (operation.state !== '未送信' || !kinds.includes(operation.kind)) continue;
+          try {
+            const receipt = await options.accept(context, operation);
+            if (receipt?.id !== operation.id || !receipt.state)
+              throw Error('作業ノートの受付結果を確認できませんでした');
+            await changeReceipt(operation, { state: receipt.state, reason: receipt.reason }, expected);
+          } catch (error) {
+            // 通信が切れた場合はIDが同じまま再送する。入力の検証エラーは本人に返す。
+            if (['BUSINESS_ERROR', 'INVALID', 'READ_ONLY', 'FORBIDDEN', 'CONFLICT'].includes(error.code)) {
+              await changeReceipt(operation, { state: '要確認' }, expected);
+              continue;
+            }
+            break;
+          }
+        }
+      } finally {
+        sending = false;
+      }
+    }
+
+    async function poll(force = false) {
+      const context = sync();
+      if (!context || checking || (!force && now() - lastCheck < 60000)) return;
+      checking = true;
+      lastCheck = now();
+      const expected = scope;
+      try {
+        const ids = operations.filter(operation => operation.state !== '要確認').map(operation => operation.id);
+        const batches = [];
+        for (let index = 0; index < ids.length; index += 50) batches.push(ids.slice(index, index + 50));
+        if (!batches.length) batches.push([]);
+        for (const batch of batches) {
+          const status = await options.check(context, batch);
+          if (sync()?.scope !== expected) return;
+          if (!status?.owner) return;
+          await useOwner(status, expected);
+          if (sync()?.scope !== expected) return;
+          useCapability(status);
+          for (const receipt of status.operations || []) {
+            const operation = operations.find(item => item.id === receipt.id);
+            if (!operation) continue;
+            if (receipt.state === '差し替え済' || receipt.state === '反映済' && receipt.finishedAt <= preparedAt) {
+              await changeReceipt(operation, null, expected);
+            } else if (receipt.state !== operation.state || receipt.finishedAt !== operation.finishedAt ||
+                receipt.reason !== operation.reason) {
+              await changeReceipt(operation, {
+                state: receipt.state, finishedAt: receipt.finishedAt, reason: receipt.reason,
+              }, expected);
+            }
+          }
+        }
+        report();
+      } catch (_) {
+        // 一時的な接続エラーでも、保存済みの操作は端末に残す。
+      } finally {
+        checking = false;
+      }
+      void send(force);
+    }
+
+    async function enqueue({ caseId, kind, args, before }) {
+      const context = sync();
+      if (!loaded && context?.capability?.accepting && context.capability.kinds?.includes(kind)) {
+        await useOwner(context.capability, context.scope);
+        if (sync()?.scope !== context.scope) return false;
+        useCapability(context.capability);
+      }
+      if (!context || !loaded || !accepting || !kinds.includes(kind)) return false;
+      const operation = { id: crypto.randomUUID(), owner, caseId, kind, args, before, state: '未送信', createdAt: now() };
+      await persisted.put(operation);
+      if (sync()?.scope === context.scope) {
+        for (const old of operations.filter(item => item.caseId === caseId && item.kind === kind &&
+            (kind !== 'caseProgress' || item.args[0] === args[0]) &&
+            item.state === '要確認' && item.reason !== 'scheduleConflict')) {
+          await persisted.remove(old.id);
+          if (sync()?.scope !== context.scope) return true;
+          operations = operations.filter(item => item.id !== old.id);
+        }
+        operations.push(operation);
+        report();
+        void send(true);
+      }
+      return true;
+    }
+
+    function pending(caseId, kind, role) {
+      sync();
+      return operations.findLast(item => item.caseId === caseId && item.kind === kind &&
+        !['要確認', '差し替え済'].includes(item.state) && (kind !== 'caseProgress' || item.args[0] === role));
+    }
+
+    function usePrepared(at) {
+      sync();
+      preparedAt = Math.max(preparedAt, Number(at) || 0);
+    }
+    return Object.freeze({ poll, send, enqueue, pending, usePrepared, sync,
+      availableSnapshot: () => accepting ? serverPreparedAt : 0 });
+  }
+  window.aiboWorkNotebook = Object.freeze({ create });
+})();

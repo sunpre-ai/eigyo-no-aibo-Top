@@ -45,6 +45,22 @@ test('入力・保存中の反映を止め、入力内容を残したまま更�
   assert.equal(f.effects.apply.length, 0); assert.equal(f.controller.state().pending, 1);
 });
 
+test('受信済みの控えは入力中に差し替えず、次の画面で通信を待たずに使う', async () => {
+  const applied = [];
+  const f = fixture({ prepareNavigation: value => (applied.push(value), true) });
+  f.controller.adopt({ revision: 'v1', items: { a: 'old' } }, 100);
+  f.replies.push(f.result('v2', { a: 'new' }, 200));
+  await f.controller.poll(true);
+  f.context.hasEdits = true;
+  assert.equal(f.controller.applyOnNavigation(), false);
+  assert.equal(applied.length, 0);
+  f.context.hasEdits = false;
+  assert.equal(f.controller.applyOnNavigation(), true);
+  assert.equal(applied[0].revision, 'v2');
+  assert.equal(f.effects.apply.length, 0);
+  assert.equal(f.controller.state().pending, 0);
+});
+
 test('別ユーザー・役割への切替後に届いた応答を捨て、候補とバッジを消す', async () => {
   const f = fixture(); let finish;
   f.replies.push(new Promise(resolve => { finish = resolve; }));
