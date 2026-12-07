@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('app/index.html','utf8'),stage='訂正（変更）図面作成中';
 function context(){
- const c=vm.createContext({role:'営業',data:{user:{alias:'甲'}},canSales:()=>true,canCAD:()=>false,escape:v=>String(v??''),progressText:v=>String(v??'')});
- for(const name of ['progressChoices','sheetChoice','sheetProgressFields','selectedProgressStage','sharedProgressPanel']){
+ const c=vm.createContext({window:{},role:'営業',data:{user:{alias:'甲'}},canSales:()=>true,canCAD:()=>false,escape:v=>String(v??''),progressText:v=>String(v??'')});
+ for(const name of ['progressChoices','sheetChoice','sheetProgressFields','selectedProgressStage','pwaNotebookProgressState','sharedProgressPanel']){
   const a=html.indexOf('function '+name+'('),b=html.indexOf('\nfunction ',a+1);vm.runInContext(html.slice(a,b),c);
  }
  return c;

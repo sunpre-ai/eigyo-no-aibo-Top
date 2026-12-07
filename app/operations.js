@@ -339,7 +339,7 @@
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
-    const showWriteStatus = !['markSchedulePriorityRead', 'markNotificationRead', 'acknowledgeReport', 'markCaseActivityRead'].includes(method);
+    const showWriteStatus = !['markSchedulePriorityRead', 'markNotificationRead', 'acknowledgeReport', 'markCaseActivityRead', 'acceptPwaWorkNotebook'].includes(method);
     const key = write ? await requestKey(method, parameters) : null;
     if (write) {
       payload.requestId = requestId(key);
@@ -358,7 +358,7 @@
       }
       if (write) {
         clearRequest(key);
-        window.dispatchEvent(new Event('aibo-business-saved'));
+        if (method !== 'acceptPwaWorkNotebook') window.dispatchEvent(new Event('aibo-business-saved'));
         if (showWriteStatus) status(response.value?.saved === true ? '保存しました。' : '処理結果を確認しました。');
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }

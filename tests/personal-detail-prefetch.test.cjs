@@ -19,7 +19,7 @@ function fixture() {
     pwaApplyConfirmedReports() {}, mergeSchedulePrioritySnapshot: value => value, nextSchedulePriorityRead: () => 1,
     window: { addEventListener: (name, fn) => events.set(name, fn), aiboOperations: { productionRead: false } },
     $: id => { if (!nodes.has(id)) nodes.set(id, { dataset: {}, removeAttribute() {} }); return nodes.get(id); },
-    pwaSyncNotifications() {}, pwaViewStatus() {},
+    pwaSyncNotifications() {}, pwaViewStatus() {}, pwaApplySharedNotebook() {},
     render: () => effects.renders++, load: () => { effects.loads++; return Promise.resolve(); },
   });
   for (const [start, end] of [
