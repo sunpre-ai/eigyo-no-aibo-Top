@@ -1873,6 +1873,16 @@ document.addEventListener('click', async e => {
             ['送信前（再試行待ちを含む）', timing.clientBeforeMs],
             ['通信・GAS起動・応答転送の合計（推定）', Math.max(0, timing.fetchMs - timing.gatewayMs)],
             ['応答本文の読込', timing.bodyMs]);
+          const entry = timing.gatewayEntryAt, exit = timing.gatewayExitAt;
+          const first = timing.firstSettingsAt ?? entry;
+          const before = first - timing.sentAt, after = timing.headersAt - exit;
+          const stableClock = Math.abs(timing.headersAt - timing.sentAt - timing.fetchMs) < 50;
+          if (timing.attempts === 1 && stableClock && before >= 0 && after >= 0 && exit >= entry && entry >= first) {
+            phases.push(['送信からGASの最初の計測点まで（端末時計基準・概算）', before]);
+            if (Number.isFinite(timing.firstSettingsAt)) phases.push(
+              ['設定の初読込から受付まで', entry - first], ['うち設定の初読込', timing.firstSettingsMs]);
+            phases.push(['GAS処理終了から応答到着まで（端末時計基準・概算）', after]);
+          }
           for (const [label, value] of phases) if (Number.isFinite(value)) parts.push(label + ' ' + ms(value));
         }
         if (timing?.attempts > 1 || timing?.replayed) parts.push('再送を含む保存');
