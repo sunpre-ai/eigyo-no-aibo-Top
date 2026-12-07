@@ -3615,11 +3615,12 @@ async function pwaReadSharedNotebook(){
     revision<=Math.min(pwaLists?.home?.at||0,pwaLists?.cases?.at||0))return;
   const scope=pwaDisplayScope();
   if(pwaSharedNotebookCheck?.scope===scope&&pwaSharedNotebookCheck?.revision===revision)return;
-  const request={scope,revision};
+  const request={scope,revision,role};
   pwaSharedNotebookCheck=request;
   try{
-    const snapshot=await rpc('getPwaPreparedLists',token,'','','','startup');
-    if(pwaSharedNotebookCheck!==request||pwaDisplayScope()!==scope||!snapshot?.home||!snapshot?.cases)return;
+    const snapshot=await rpc('getPwaPreparedLists',token,'','',request.role,'startup');
+    if(pwaSharedNotebookCheck!==request||pwaDisplayScope()!==scope||snapshot?.role!==request.role||
+      snapshot.home?.activeRole!==request.role||snapshot.cases?.activeRole!==request.role)return;
     if(snapshot.syncedAt>Math.min(pwaLists?.home?.at||0,pwaLists?.cases?.at||0))
       pwaSharedNotebook={scope,snapshot};
   }catch(_){
@@ -3731,12 +3732,15 @@ window.aiboNotebook=window.aiboWorkNotebook.create({
   check:(context,ids)=>rpc('getPwaWorkNotebook',context.token,ids),
   accept:(context,operation)=>rpc('acceptPwaWorkNotebook',context.token,operation.id,operation.caseId,
     operation.kind,{args:operation.args,before:operation.before}),
-  onChange(operations){
+  onChange(operations,delayed){
     const alert=$('pwa-work-notebook-alert');
-    alert.hidden=!operations.length;
-    alert.textContent=operations.length?'作業ノートの入力に要確認があります。案件を開き、最新の状況を確認してから保存し直してください。':'';
+    alert.hidden=!operations.length&&!delayed;
+    const text=operations.length?'作業ノートの入力に要確認があります。案件を開き、最新の状況を確認してから保存し直してください。':
+      delayed?'作業ノートの一部をまだ送信できていません。接続が戻ると再送します。':'';
+    if(alert.textContent!==text)alert.textContent=text;
   },
 });
+window.addEventListener('online',()=>window.aiboNotebook.poll(true));
 window.aiboSalesWorkflow.mount({context:()=>({token,role,data,busy}),invoke:rpc,refresh:load,task});
 window.aiboSalesMonth.mount({context:()=>({token,role,data,busy}),invoke:rpc,refresh:load,task});
 if(token)openPwaDashboard();else showPwaLogin();

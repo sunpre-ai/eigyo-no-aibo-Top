@@ -63,7 +63,9 @@
     }
 
     function report() {
-      options.onChange?.(operations.filter(operation => operation.state === '要確認'));
+      const review = operations.filter(operation => operation.state === '要確認');
+      const delayed = operations.some(operation => operation.state === '未送信' && now() - operation.createdAt > 600000);
+      options.onChange?.(review, delayed);
     }
 
     async function useOwner(status, expected) {
@@ -101,7 +103,7 @@
             await replace(operation, { state: receipt.state }, expected);
           } catch (error) {
             // 通信が切れた場合はIDが同じまま再送する。入力の検証エラーは本人に返す。
-            if (error.code === 'BUSINESS_ERROR') {
+            if (['BUSINESS_ERROR', 'INVALID', 'READ_ONLY', 'FORBIDDEN', 'CONFLICT'].includes(error.code)) {
               await replace(operation, { state: '要確認' }, expected);
               continue;
             }
