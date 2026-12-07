@@ -3723,6 +3723,17 @@ window.aiboPersonalCompanion=window.aiboPersonalUpdates.mount({
     return true;
   },
 });
+function pwaShowWorkNotebookAlert(operations,delayed){
+  const alert=$('pwa-work-notebook-alert'),messages=[];
+  if(operations.some(item=>item.reason==='scheduleConflict'))
+    messages.push('日程の変更が競合したため、台帳への自動反映を止めました。各端末で入力した日程を確認してください。');
+  if(operations.some(item=>item.reason!=='scheduleConflict'))
+    messages.push('作業ノートの入力に要確認があります。案件を開き、最新の状況を確認してから保存し直してください。');
+  if(delayed)messages.push('作業ノートの一部をまだ送信できていません。接続が戻ると再送します。');
+  const text=messages.join(' ');
+  alert.hidden=!text;
+  if(alert.textContent!==text)alert.textContent=text;
+}
 window.aiboNotebook=window.aiboWorkNotebook.create({
   context:()=>{
     if(!token||!data||previewSelection||data.adminPreview||data.readOnlyReview||
@@ -3732,13 +3743,7 @@ window.aiboNotebook=window.aiboWorkNotebook.create({
   check:(context,ids)=>rpc('getPwaWorkNotebook',context.token,ids),
   accept:(context,operation)=>rpc('acceptPwaWorkNotebook',context.token,operation.id,operation.caseId,
     operation.kind,{args:operation.args,before:operation.before}),
-  onChange(operations,delayed){
-    const alert=$('pwa-work-notebook-alert');
-    alert.hidden=!operations.length&&!delayed;
-    const text=operations.length?'作業ノートの入力に要確認があります。案件を開き、最新の状況を確認してから保存し直してください。':
-      delayed?'作業ノートの一部をまだ送信できていません。接続が戻ると再送します。':'';
-    if(alert.textContent!==text)alert.textContent=text;
-  },
+  onChange:pwaShowWorkNotebookAlert,
 });
 window.addEventListener('online',()=>window.aiboNotebook.poll(true));
 window.aiboSalesWorkflow.mount({context:()=>({token,role,data,busy}),invoke:rpc,refresh:load,task});

@@ -44,6 +44,7 @@
     let lastCheck = 0;
     let lastSend = 0;
     let sending = false;
+    let receiptUpdates = Promise.resolve();
     let preparedAt = 0;
     let serverPreparedAt = 0;
     const now = options.now || Date.now;
@@ -77,13 +78,28 @@
       loaded = true;
     }
 
-    async function replace(operation, patch, expected) {
-      const next = { ...operation, ...patch };
-      await persisted.put(next);
-      if (sync()?.scope !== expected) return;
-      const index = operations.findIndex(existing => existing.id === operation.id);
-      if (index >= 0) operations[index] = next;
-      report();
+    function changeReceipt(operation, patch, expected) {
+      const changed = receiptUpdates.then(async () => {
+        if (sync()?.scope !== expected) return;
+        const current = operations.find(item => item.id === operation.id);
+        if (!current) return;
+        if (patch) {
+          // 遅れて届いた受付応答で確定済みの要確認や結果を上書きしない。
+          if (['要確認', '反映済', '差し替え済'].includes(current.state) &&
+              ['未送信', '受付済', '処理中'].includes(patch.state)) return;
+          const next = { ...current, ...patch };
+          await persisted.put(next);
+          if (sync()?.scope !== expected) return;
+          operations = operations.map(item => item.id === operation.id ? next : item);
+        } else {
+          await persisted.remove(operation.id);
+          if (sync()?.scope !== expected) return;
+          operations = operations.filter(item => item.id !== operation.id);
+        }
+        report();
+      });
+      receiptUpdates = changed.catch(() => {});
+      return changed;
     }
 
     async function send(force = false) {
@@ -100,11 +116,11 @@
             const receipt = await options.accept(context, operation);
             if (receipt?.id !== operation.id || !receipt.state)
               throw Error('作業ノートの受付結果を確認できませんでした');
-            await replace(operation, { state: receipt.state }, expected);
+            await changeReceipt(operation, { state: receipt.state, reason: receipt.reason }, expected);
           } catch (error) {
             // 通信が切れた場合はIDが同じまま再送する。入力の検証エラーは本人に返す。
             if (['BUSINESS_ERROR', 'INVALID', 'READ_ONLY', 'FORBIDDEN', 'CONFLICT'].includes(error.code)) {
-              await replace(operation, { state: '要確認' }, expected);
+              await changeReceipt(operation, { state: '要確認' }, expected);
               continue;
             }
             break;
@@ -138,11 +154,12 @@
             const operation = operations.find(item => item.id === receipt.id);
             if (!operation) continue;
             if (receipt.state === '差し替え済' || receipt.state === '反映済' && receipt.finishedAt <= preparedAt) {
-              await persisted.remove(operation.id);
-              if (sync()?.scope !== expected) return;
-              operations = operations.filter(item => item.id !== operation.id);
-            } else if (receipt.state !== operation.state || receipt.finishedAt !== operation.finishedAt) {
-              await replace(operation, { state: receipt.state, finishedAt: receipt.finishedAt }, expected);
+              await changeReceipt(operation, null, expected);
+            } else if (receipt.state !== operation.state || receipt.finishedAt !== operation.finishedAt ||
+                receipt.reason !== operation.reason) {
+              await changeReceipt(operation, {
+                state: receipt.state, finishedAt: receipt.finishedAt, reason: receipt.reason,
+              }, expected);
             }
           }
         }
@@ -168,7 +185,8 @@
       await persisted.put(operation);
       if (sync()?.scope === context.scope) {
         for (const old of operations.filter(item => item.caseId === caseId && item.kind === kind &&
-            (kind !== 'caseProgress' || item.args[0] === args[0]) && item.state === '要確認')) {
+            (kind !== 'caseProgress' || item.args[0] === args[0]) &&
+            item.state === '要確認' && item.reason !== 'scheduleConflict')) {
           await persisted.remove(old.id);
           if (sync()?.scope !== context.scope) return true;
           operations = operations.filter(item => item.id !== old.id);

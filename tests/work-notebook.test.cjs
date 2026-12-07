@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const window = {};
 vm.runInNewContext(readFileSync('app/work-notebook.js', 'utf8'), { window, crypto: { randomUUID } });
 
-function fixture() {
+function fixture(onChange) {
   let context = { scope: 'first' };
   const rows = new Map(), receipts = new Map(), sent = [];
   let deliver;
@@ -26,9 +26,10 @@ function fixture() {
     }),
     accept: async (_actor, operation) => {
       sent.push(operation.id);
-      await accepted;
-      return { id: operation.id, state: '受付済' };
+      const response = await accepted;
+      return { id: operation.id, state: '受付済', ...response };
     },
+    onChange,
   });
   return { notebook, rows, receipts, sent, deliver, switchUser: next => { context = { scope: next }; } };
 }
@@ -65,4 +66,40 @@ test('別の利用者へ切り替えると、端末にある前の利用者の�
   await f.notebook.poll(true);
   assert.equal(f.rows.size, 1);
   assert.equal(f.notebook.pending(queued.caseId, 'caseProgress', 'CAD'), undefined);
+});
+
+test('日程競合を画面に出し、後着の受付応答や再保存で警告を消さない', async () => {
+  const alert = { textContent: '', hidden: true };
+  const html = readFileSync('app/index.html', 'utf8');
+  const start = html.indexOf('function pwaShowWorkNotebookAlert(');
+  const end = html.indexOf('\nwindow.aiboNotebook=', start);
+  const showAlert = vm.runInNewContext(html.slice(start, end) + '\npwaShowWorkNotebookAlert;', { $: () => alert });
+  const f = fixture(showAlert);
+  const schedule = { caseId: 'fixture', kind: 'caseSchedule', args: [{ shipping: '2026-12-11' }] };
+  await f.notebook.poll(true);
+  assert.equal(await f.notebook.enqueue(schedule), true);
+  assert.equal(alert.hidden, true);
+  const [row] = f.rows.values();
+  f.receipts.set(row.id, { id: row.id, state: '要確認', reason: 'scheduleConflict', finishedAt: 200 });
+  await f.notebook.poll(true);
+  assert.match(alert.textContent, /日程の変更が競合.*自動反映を止めました/);
+  assert.equal(alert.hidden, false);
+  f.deliver();
+  await finishAsync();
+  assert.equal(f.rows.get(row.id).reason, 'scheduleConflict');
+  assert.equal(f.rows.get(row.id).state, '要確認');
+  assert.equal(await f.notebook.enqueue(schedule), true);
+  assert.equal(f.rows.has(row.id), true);
+  assert.equal(alert.hidden, false);
+});
+
+test('受付応答で日程競合が分かった端末にもその場で知らせる', async () => {
+  let visible;
+  const f = fixture(review => { visible = review; });
+  await f.notebook.poll(true);
+  await f.notebook.enqueue({ caseId: 'fixture', kind: 'caseSchedule', args: [{ shipping: '2026-12-10' }] });
+  f.deliver({ state: '要確認', reason: 'scheduleConflict' });
+  await finishAsync();
+  assert.equal(visible[0].reason, 'scheduleConflict');
+  assert.equal(visible[0].args[0].shipping, '2026-12-10');
 });
