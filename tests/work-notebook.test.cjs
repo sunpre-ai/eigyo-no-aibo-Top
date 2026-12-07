@@ -94,7 +94,6 @@ test('手元に保存するとボタンが短く動き、動きを減らす設�
   for (const reducedMotion of [false, true]) {
     let duration;
     let restore;
-    const stage = { textContent: '' };
     const button = {
       dataset: {}, textContent: '進捗を保存',
       hasAttribute: () => false,
@@ -104,8 +103,7 @@ test('手元に保存するとボタンが短く動き、動きを減らす設�
       window: { matchMedia: () => ({ matches: reducedMotion }) },
       setTimeout: callback => { restore = callback; }, clearTimeout() {},
     });
-    show({ closest: () => ({ querySelector: () => stage }) }, button, '承認待ち');
-    assert.equal(stage.textContent, '承認待ち');
+    show(button);
     assert.equal(button.textContent, '✓ 保存しました');
     assert.equal(duration, reducedMotion ? undefined : 240);
     restore();
