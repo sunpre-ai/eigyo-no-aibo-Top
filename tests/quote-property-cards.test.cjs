@@ -207,6 +207,16 @@ test('営業の画面確認は担当別に受付を試せて、通常の登録�
   assert.doesNotMatch(env.salesQuoteEntryPanel(),/前の入力|data-entry-preview|type="submit" disabled/);
 });
 
+test('営業は既存タグで絞り込み、編集モードを引き継いでも付け替え操作を表示しない',()=>{
+  const board={canPrioritize:true,canTag:false,tags:{}};
+  const ctx=vm.createContext({role:'営業',data:{quoteBoard:board},escape:String,document:{addEventListener(){}}});
+  vm.runInContext(part,ctx);
+  vm.runInContext("quoteTagMode='apply'",ctx);
+  assert.match(ctx.quoteTagBar(),/data-quote-filter-tag="積算待ち"/);
+  assert.doesNotMatch(ctx.quoteTagBar(),/タグを付ける|data-quote-brush|data-quote-custom-add/);
+  board.canTag=true;assert.equal(ctx.quoteCanTag(),false);
+  ctx.role='CAD';assert.equal(ctx.quoteCanTag(),true);
+});
 test('進捗・任意タグは物件IDに結び付き、同時にCAD・営業で絞れる',()=>{
   const ctx=vm.createContext({document:{addEventListener(){}},escape:String,
     data:{today:'2026-12-08',user:{},quoteBoard:{tags:{a:{stage:'積算待ち',labels:['図面待ち'],rev:1}}}}});

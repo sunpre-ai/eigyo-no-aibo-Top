@@ -1,0 +1,15 @@
+{
+  "id": "top/sales-tag-filter-20261208",
+  "date": "2026-12-08",
+  "title": "営業の見積タグを絞り込み専用にしました",
+  "changes": [
+    "営業の見積一覧では、付いているタグを選んで物件を絞り込めます。タグの追加・付け替えボタンを外しました。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}
