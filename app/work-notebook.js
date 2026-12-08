@@ -88,7 +88,8 @@
 
     function operationKinds(status) {
       const choices = Array.isArray(status?.kinds) ? status.kinds : [];
-      return status?.progressAvailable === true ? [...choices, 'caseProgress'] : choices;
+      const additional = Array.isArray(status?.additionalKinds) ? status.additionalKinds : [];
+      return [...choices, ...additional, ...(status?.progressAvailable === true ? ['caseProgress'] : [])];
     }
 
     function supports(kind) {

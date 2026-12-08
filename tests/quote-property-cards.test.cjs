@@ -108,7 +108,7 @@ test('予定取得の通信失敗でも取得済みの物件を残し、再取�
   const data={today:'2026-12-05',projects:[{id:'fixture'}]};
   const ctx=vm.createContext({data,token:'fixture',role:'CAD',selected:'',tab:'quotes',previewSelection:null,
     $:()=>({querySelector:()=>true}),document:{getElementById:()=>({}),addEventListener(){}},setInterval(){},
-    URLSearchParams,escape:String,queueMicrotask:f=>tasks.push(f),rpc:()=>getWorkspace(),
+    URLSearchParams,escape:String,queueMicrotask:f=>tasks.push(f),rpc:()=>getWorkspace(),pwaNotebookRead:()=>getWorkspace(),
     visible:()=>data.projects,legacyQuotePage:(ps,calendar)=>ps[0].id+(calendar?'予定操作可':'予定操作待ち')});
   const start=html.indexOf('const quoteWorkspace =');
   vm.runInContext(html.slice(start,html.indexOf('</script>',start)),ctx);
