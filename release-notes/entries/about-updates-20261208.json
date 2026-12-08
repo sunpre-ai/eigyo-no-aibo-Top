@@ -1,0 +1,29 @@
+{
+  "id": "top/about-updates-20261208",
+  "date": "2026-12-08",
+  "title": "更新情報タブを追加しました",
+  "changes": [
+    "営業の相棒の改善点や、使い方の変更を「更新情報」で確認できるようになりました。",
+    "新しい機能や不具合の修正について、仕事で何が変わるのかを短くお知らせします。"
+  ],
+  "action": "メニューの「更新情報」を開いてください。スマートフォンでは「ほかの画面を開く」から選べます。",
+  "requires": [],
+  "files": [
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/workflows/preview-check.yml",
+    "AGENTS.md",
+    "app/configuration.js",
+    "app/index.html",
+    "app/release-notes.css",
+    "app/release-notes.js",
+    "app/service-worker.js",
+    "app/update.html",
+    "docs/共同編集.md",
+    "docs/更新情報の運用.md",
+    "docs/運用ルール(AI用).md",
+    "release-notes/config.json",
+    "scripts/check.mjs",
+    "scripts/release-notes.mjs",
+    "tests/release-notes.test.cjs"
+  ]
+}
