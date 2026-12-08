@@ -199,6 +199,7 @@
   function restrictEditing() {
     if (!productionRead && !session?.readOnlyReview) return;
     document.querySelectorAll('#content form').forEach(form => {
+      if (form.matches('#sales-quote-entry-form[data-entry-preview]')) return;
       if (form.matches(readFilter + ', #daily-date-form, #cad-month-form, #sales-month-form')) return;
       form.querySelectorAll('button, input, select, textarea').forEach(control => { control.disabled = true; });
     });
