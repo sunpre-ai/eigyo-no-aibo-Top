@@ -162,6 +162,29 @@ test('見積追加は水金の通常CAD画面で営業を選べ、他のCADに�
   env.data.user.name='水金';env.data.adminPreview={};assert.equal(env.salesQuoteEntryPanel(),'');
 });
 
+test('営業の画面確認は担当別に受付を試せて、通常の登録と下書きが混ざらない',()=>{
+  const handlers={};
+  const env=vm.createContext({role:'営業',token:'test',crypto:require('node:crypto'),escape:String,
+    canSales:()=>true,quoteDraftTagPicker:()=>'',document:{addEventListener(k,fn){handlers[k]=fn;}},
+    data:{user:{alias:'営',name:'架空営業'},today:'2026-12-08'}});
+  const start=html.indexOf('let salesQuoteDraft'),end=html.indexOf('</script>',start);
+  vm.runInContext(html.slice(start,end),env);
+  for(const name of ['担当甲','担当乙','担当丙']){
+    env.data.adminPreview={role:'営業',name,alias:name};
+    const form=env.salesQuoteEntryPanel();
+    assert.ok(form.includes('担当営業：<strong>'+name));
+    assert.match(form,/data-entry-preview/);
+    assert.match(form,/type="submit" disabled/);
+    assert.doesNotMatch(form,/前の入力/);
+    vm.runInContext("salesQuoteDraft.site='前の入力'",env);
+    handlers.submit({target:{id:'sales-quote-entry-form',hasAttribute:()=>true},preventDefault(){},stopImmediatePropagation(){}});
+    assert.equal(env.canCreateQuoteEntry(),false);
+  }
+  delete env.data.adminPreview;
+  assert.equal(env.canCreateQuoteEntry(),true);
+  assert.doesNotMatch(env.salesQuoteEntryPanel(),/前の入力|data-entry-preview|type="submit" disabled/);
+});
+
 test('進捗・任意タグは物件IDに結び付き、同時にCAD・営業で絞れる',()=>{
   const ctx=vm.createContext({document:{addEventListener(){}},escape:String,
     data:{today:'2026-12-08',user:{},quoteBoard:{tags:{a:{stage:'積算待ち',labels:['図面待ち'],rev:1}}}}});
