@@ -4,6 +4,16 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/index.html','utf8');
 const part = html.slice(html.indexOf('function quoteReceiptCadSettings('),html.indexOf('function renderPage()'));
+test('担当者の画面確認ではカレンダーを移動でき、予定の変更操作は通さない',()=>{
+  const source=html.slice(html.indexOf('function quotePreviewNavigation('));
+  const context=vm.createContext({});
+  vm.runInContext(source.slice(0,source.indexOf('document.addEventListener')),context);
+  const button=q=>({dataset:{q},closest:s=>s==='#quote-office-calendar',hasAttribute:()=>false});
+  for(const action of ['day','week','month','previous','next','refresh'])
+    assert.equal(context.quotePreviewNavigation(button(action)),true);
+  for(const action of ['office-new','office-edit','office-delete','apply'])
+    assert.equal(context.quotePreviewNavigation(button(action)),false);
+});
 test('担当英字を持つCAD画面で63期・受付番号を固定し、英字と氏名で選べる',()=>{
   const person={name:'架空担当',alias:'甲'}, codes=[{name:person.name,code:'Z'}];
   const c=vm.createContext({role:'CAD',data:{quoteAssignmentPeople:{receiptCadCodes:codes,cadForLeader:[person]}},escape:String,document:{addEventListener(){}}});

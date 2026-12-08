@@ -1,0 +1,15 @@
+{
+  "id": "top/quote-role-view-20261209",
+  "date": "2026-12-09",
+  "title": "担当者の見積画面を選んで確認できます",
+  "changes": [
+    "担当者に切り替えると、その社員の見積一覧と北川さんの予定表を確認できます。営業の優先度も保存せずに選べます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}
