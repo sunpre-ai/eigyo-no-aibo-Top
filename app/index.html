@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="local-first-work-notebook-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="local-first-work-notebook-20261208-r2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -3455,7 +3455,7 @@ async function pwaRefreshCurrentList(){
 function pwaReadPreparedQuietly(){
   window.aiboPersonalCompanion?.poll();
   window.aiboNotebook?.poll();
-  if(!document.hidden&&!busy)void window.aiboViewNotebookState?.sync();
+  if(!document.hidden)void window.aiboViewNotebookState?.sync();
   void pwaReadSharedNotebook();
 }
 function pwaClearPreparedLists(){
@@ -4127,6 +4127,22 @@ window.aiboViewNotebookState=window.aiboViewNotebook.create({
   context:pwaViewNotebookContext,
   views:pwaViewNotebookNames,
   fetch:(current,wanted)=>window.aiboOperations.invoke('getPwaNotebookViews',[current.session,current.role,wanted]),
+  status:(state,details)=>{
+    const app=$('app'),line=$('pwa-list-sync-time');
+    app.dataset.workNotebookRead=state;
+    app.dataset.workNotebookDetails=details?'ready':'pending';
+    if(!line)return;
+    let progress=$('pwa-notebook-read-status');
+    if(!progress){
+      progress=document.createElement('small');
+      progress.id='pwa-notebook-read-status';
+      progress.setAttribute('role','status');
+      line.after(progress);
+    }
+    progress.textContent=!details&&['authorizing','details','views'].includes(state)?'作業ノートを準備中':
+      !details&&!['inactive','unavailable'].includes(state)?'次の同期で作業ノートの準備を再試行します':'';
+    progress.hidden=!progress.textContent;
+  },
   prefetch:current=>{pwaRestoreFormDrafts();void pwaPrepareNotebookLookups(current);},
   permissionsChanged:()=>{
     pwaLists=null;

@@ -58,7 +58,7 @@ test('ログイン後の同期だけで、まだ開いていない画面を一�
   await f.book.sync();
   assert.equal(f.book.record('dashboard:prevention').value.name, 'prevention');
   assert.equal(f.book.record('dashboard:details').value.name, 'details');
-  assert.deepEqual(f.calls.map(views => [...views]), [[], ['details', 'cases', 'daily', 'prevention'], ['troubles']]);
+  assert.deepEqual(f.calls.map(views => [...views]), [[], ['details'], ['cases', 'daily', 'prevention', 'troubles']]);
   await f.book.sync(true);
   assert.equal(f.calls.length, 4);
 });
