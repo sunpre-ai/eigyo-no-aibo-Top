@@ -82,8 +82,20 @@
 
     function useCapability(status) {
       accepting = status.accepting === true;
-      kinds = Array.isArray(status.kinds) ? status.kinds : [];
+      kinds = operationKinds(status);
       serverPreparedAt = Number(status.preparedAt) || 0;
+    }
+
+    function operationKinds(status) {
+      const choices = Array.isArray(status?.kinds) ? status.kinds : [];
+      return status?.progressAvailable === true ? [...choices, 'caseProgress'] : choices;
+    }
+
+    function supports(kind) {
+      const context = sync();
+      if (!context) return false;
+      return loaded ? accepting && kinds.includes(kind) :
+        context.capability?.accepting === true && operationKinds(context.capability).includes(kind);
     }
 
     function changeReceipt(operation, patch, expected) {
@@ -184,15 +196,18 @@
       void send(force);
     }
 
-    async function enqueue({ caseId, kind, args, before }) {
+    async function enqueue({ caseId, kind, args, before, caseLabel }) {
       const context = sync();
-      if (!loaded && context?.capability?.accepting && context.capability.kinds?.includes(kind)) {
+      if (!loaded && context?.capability?.accepting && operationKinds(context.capability).includes(kind)) {
         await useOwner(context.capability, context.scope);
         if (sync()?.scope !== context.scope) return false;
         useCapability(context.capability);
       }
       if (!context || !loaded || !accepting || !kinds.includes(kind)) return false;
+      const previousId = kind === 'caseProgress' ? pending(caseId, kind, args[0])?.id : undefined;
       const operation = { id: crypto.randomUUID(), owner, caseId, kind, args, before, state: '未送信', createdAt: now() };
+      if (previousId) operation.previousId = previousId;
+      if (kind === 'caseProgress' && caseLabel) operation.caseLabel = caseLabel;
       await persisted.put(operation);
       if (sync()?.scope === context.scope) {
         for (const old of operations.filter(item => item.caseId === caseId && item.kind === kind &&
@@ -225,7 +240,7 @@
       sync();
       preparedAt = Math.max(preparedAt, Number(at) || 0);
     }
-    return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, usePrepared, sync,
+    return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, supports, usePrepared, sync,
       availableSnapshot: () => accepting ? serverPreparedAt : 0 });
   }
 
