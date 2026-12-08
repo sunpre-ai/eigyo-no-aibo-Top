@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="local-first-work-notebook-20261208-r2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="schedule-notice-read-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -933,6 +933,11 @@ async function confirmSchedulePriority(button){
   state.confirmed.add(key);cue.saved();
   if(state.snapshot){const items=state.snapshot.items.filter(x=>x.caseId+'|'+x.fingerprint!==key);state.snapshot={...state.snapshot,items,count:items.length};}
   if(data&&!data.adminPreview){const items=(data.schedulePriority?.items||[]).filter(x=>x.caseId+'|'+x.fingerprint!==key);data.schedulePriority={...data.schedulePriority,items,count:items.length};}
+  if(result.notificationId){
+   // 日程と一緒に保存された既読だけを適用し、遅れて届いた未読一覧にも引き継ぐ。
+   notificationReadState().confirmed.set(result.notificationId,{readAt:result.notificationReadAt||''});
+   if(data&&!data.adminPreview&&!previewSelection){data.notifications=mergeNotificationSnapshot(data.notifications);refreshNotificationPanel();}
+  }
  }catch(e){cue.failed();if(token===state.token)state.errors.set(key,'確認を保存できませんでした。'+(e.message||String(e)));}
  finally{state.pending.delete(key);if(token===state.token&&!data?.adminPreview)refreshSchedulePriority();}
 }

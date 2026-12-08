@@ -121,6 +121,35 @@ test('確認済みの通知は古い未読一覧で再表示せず、新しい�
   assert.equal(incoming.items[0].unread, true);
 });
 
+test('日程確認の応答で一致した通知だけを既読にし、古い同期結果で元に戻さない', async () => {
+  const f = notificationFixture(), c = f.context;
+  const changed = { ...f.snapshot.items[0], id: 'different-change' };
+  c.data.notifications = { unread: 2, items: [...f.snapshot.items, changed] };
+  c.data.schedulePriority = { items: [{ caseId: 'case-a', fingerprint: 'change-a' }], count: 1 };
+  let rendered = 0;
+  Object.assign(c, {
+    busy: false,
+    schedulePriorityState: () => ({
+      token: 'session-a', pending: new Set(), errors: new Map(), confirmed: new Set(),
+    }),
+    pwaConfirmationFeedback: () => ({ saved() {}, failed() { assert.fail('日程確認が失敗しました'); } }),
+    pwaQueueConfirmation: work => work(),
+    refreshSchedulePriority() {},
+    refreshNotificationPanel() { rendered++; },
+    rpc: async () => ({ saved: true, caseId: 'case-a', fingerprint: 'change-a',
+      notificationId: 'notice-a', notificationReadAt: '2026-12-03 08:00:00' }),
+  });
+  const start = html.indexOf('async function confirmSchedulePriority(');
+  const end = html.indexOf('\ndocument.addEventListener(', start);
+  vm.runInContext(html.slice(start, end), c);
+  await c.confirmSchedulePriority({ dataset: { schedulePriorityRead: 'case-a', fingerprint: 'change-a' } });
+  assert.equal(c.data.schedulePriority.count, 0);
+  assert.equal(c.data.notifications.unread, 1);
+  assert.equal(c.data.notifications.items.find(item => item.id === changed.id).unread, true);
+  assert.equal(c.pwaVisibleNotifications(f.snapshot).unread, 0);
+  assert.equal(rendered, 1);
+});
+
 test('相棒の更新反映と先読みの再表示でも確認済みの通知を未読に戻さない', async () => {
   const f = notificationFixture(); f.confirm();
   const snapshot = { ...f.context.data, notifications: f.snapshot };
