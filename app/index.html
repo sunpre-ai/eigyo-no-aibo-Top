@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-reader-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sales-tag-filter-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -709,7 +709,7 @@ const emptyQuoteTags = () => ({stage:'',labels:[],rev:0});
 let quoteBrush = '', quoteTagMode = 'filter', quoteTagUndo = null, quoteNewLabel = '';
 const quoteTagsSaving = new Set();
 function quoteCanTag(){
-  return !!data.quoteBoard?.canPrioritize && !!data.quoteBoard.tags && !data.adminPreview && !data.readOnlyReview;
+  return !!data.quoteBoard?.canTag && role !== '営業' && !!data.quoteBoard.tags && !data.adminPreview && !data.readOnlyReview;
 }
 function quoteTagNames(){
   const labels = Object.values(data.quoteBoard?.tags || {}).flatMap(t=>t.labels);

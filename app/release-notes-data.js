@@ -48,6 +48,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": [
         "gas/quote-tags-20261208"
       ]
+    },
+    {
+      "id": "top/sales-tag-filter-20261208",
+      "date": "2026-12-08",
+      "title": "営業の見積タグを絞り込み専用にしました",
+      "changes": [
+        "営業の見積一覧では、付いているタグを選んで物件を絞り込めます。タグの追加・付け替えボタンを外しました。"
+      ],
+      "action": "",
+      "requires": []
     }
   ]
 };
