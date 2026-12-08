@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const window = {};
 vm.runInNewContext(readFileSync('app/work-notebook.js', 'utf8'), { window, crypto: { randomUUID } });
 
-function fixture(onChange, kinds = ['caseProgress', 'caseSchedule']) {
+function fixture(onChange, kinds = ['caseProgress', 'caseSchedule'], progressAvailable) {
   let context = { scope: 'first' };
   const rows = new Map(), receipts = new Map(), sent = [];
   let deliver;
@@ -23,6 +23,7 @@ function fixture(onChange, kinds = ['caseProgress', 'caseSchedule']) {
       owner: actor.scope,
       accepting: true,
       kinds,
+      progressAvailable,
       operations: ids.map(id => receipts.get(id)).filter(Boolean),
     }),
     accept: async (_actor, operation) => {
@@ -38,7 +39,7 @@ function fixture(onChange, kinds = ['caseProgress', 'caseSchedule']) {
 const queued = { caseId: 'fictional-case', kind: 'caseProgress', args: ['CAD', '図面作成中'], before: {} };
 const finishAsync = () => new Promise(resolve => setImmediate(resolve));
 
-test('日程変更だけが有効な本番では、他の保存を従来の保存処理へ返す', async () => {
+test('日程変更だけが有効な接続先では、他の保存を従来の保存処理へ返す', async () => {
   const f = fixture(undefined, ['caseSchedule']);
   await f.notebook.poll(true);
   assert.equal(await f.notebook.enqueue(queued), false);
@@ -47,6 +48,16 @@ test('日程変更だけが有効な本番では、他の保存を従来の保�
   assert.equal(await f.notebook.enqueue({ ...queued, kind: 'caseSchedule' }), true);
   assert.equal(f.rows.size, 1);
   assert.equal(f.sent.length, 1);
+  f.deliver();
+  await finishAsync();
+});
+
+test('進捗の受付が有効な接続先では、旧画面向けの種類一覧に進捗がなくても保存できる', async () => {
+  const f = fixture(undefined, ['caseSchedule'], true);
+  await f.notebook.poll(true);
+  assert.equal(f.notebook.supports('caseProgress'), true);
+  assert.equal(await f.notebook.enqueue({ ...queued, caseLabel: '架空案件' }), true);
+  assert.equal(f.notebook.pending(queued.caseId, 'caseProgress', 'CAD').caseLabel, '架空案件');
   f.deliver();
   await finishAsync();
 });
@@ -132,7 +143,7 @@ test('日程競合を画面に出し、後着の受付応答や再保存で警�
   const nodes = { 'pwa-work-notebook-alert': alert, 'pwa-work-notebook-message': line,
     'pwa-work-notebook-review-open': button };
   const showAlert = vm.runInNewContext(html.slice(start, end) + '\npwaShowWorkNotebookAlert;', {
-    $: id => nodes[id], pwaWorkNotebookScheduleReview: { sync() {} },
+    $: id => nodes[id], pwaWorkNotebookScheduleReview: { sync() {} }, pwaShowNotebookProgressLinks: () => false,
   });
   const f = fixture(showAlert);
   const schedule = { caseId: 'fixture', kind: 'caseSchedule', args: [{ shipping: '2026-12-11' }] };
@@ -168,4 +179,26 @@ test('受付応答で日程競合が分かった端末にもその場で知ら�
   await finishAsync();
   assert.equal(visible[0].reason, 'scheduleConflict');
   assert.equal(visible[0].args[0].shipping, '2026-12-10');
+});
+
+test('要確認の進捗は案件と役割ごとにまとめ、本人が使える役割だけに開くボタンを出す', () => {
+  const html = readFileSync('app/index.html', 'utf8');
+  const start = html.indexOf('function pwaShowNotebookProgressLinks(');
+  const end = html.indexOf('\nfunction pwaShowWorkNotebookAlert(', start);
+  let opened;
+  const links = { dataset: {}, replaceChildren(...nodes) { this.nodes = nodes; } };
+  const render = vm.runInNewContext(html.slice(start, end) + '\npwaShowNotebookProgressLinks;', {
+    $: () => links,
+    data: { user: { roles: ['営業', 'CAD'] }, projects: [{ id: 'a', site: '架空の営業案件' }] },
+    document: { createElement: () => ({}) },
+    pwaOpenNotebookProgress: item => { opened = item; },
+  });
+  const sales = { kind: 'caseProgress', caseId: 'a', args: ['営業'] };
+  const cad = { kind: 'caseProgress', caseId: 'b', args: ['CAD'], caseLabel: '架空のCAD案件' };
+  assert.equal(render([sales, { ...sales }, cad, { ...cad, args: ['管理者'] }, { ...sales, kind: 'caseSchedule' }]), true);
+  assert.deepEqual(links.nodes.map(button => button.textContent), ['架空の営業案件・営業の進捗を開く', '架空のCAD案件・CADの進捗を開く']);
+  links.nodes[1].onclick();
+  assert.equal(opened, cad);
+  assert.equal(render([]), false);
+  assert.equal(links.hidden, true);
 });

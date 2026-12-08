@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="progress-work-notebook-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="progress-review-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 [data-case-progress] button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -62,7 +62,7 @@
   <h2>ホーム</h2><p id="pwa-startup-status" role="status" aria-live="polite"></p>
   <div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>
   <button id="pwa-retry-dashboard" type="button" hidden>業務データを再取得</button>
-</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・受付からの予定登録</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><div id="pwa-work-notebook-alert" class="panel warn" hidden><p id="pwa-work-notebook-message" role="alert"></p><button id="pwa-work-notebook-review-open" type="button" hidden>日程の候補を確認</button></div>
+</section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.05・受付からの予定登録</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button></nav><div id="pwa-work-notebook-alert" class="panel warn" hidden><p id="pwa-work-notebook-message" role="alert"></p><button id="pwa-work-notebook-review-open" type="button" hidden>日程の候補を確認</button><div id="pwa-work-notebook-progress-links" class="row" hidden></div></div>
 <dialog id="pwa-work-notebook-review" aria-labelledby="pwa-work-notebook-review-title">
   <h2 id="pwa-work-notebook-review-title">日程の要確認</h2>
   <p data-review-case></p><p data-review-status role="status"></p>
@@ -375,7 +375,7 @@ function sheetChoice(name,label,values,value){return '<label>'+label+'<select na
 function sheetProgressFields(p,who){if(p.source!=='データ')return '';let spec;if(who==='営業'&&p.spec!=='済')spec=sheetChoice('spec','仕様書：営業が作成開始（L列）',['','ー','作成中'],p.spec);else if(who==='CAD'&&['作成中','済'].includes(p.spec))spec=sheetChoice('spec','仕様書：CADが完成（L列）',['作成中','済'],p.spec);else spec='<p>仕様書：'+escape(p.spec||'営業の作成開始待ち')+'</p><input type="hidden" name="spec" value="'+escape(p.spec||'')+'">';if(who==='営業')return spec+sheetChoice('approval','承認：営業が確認（N列）',['','打','待','承'],p.approval||'');return spec+sheetChoice('initial','初期入力（P列）',['','見積有','待','済'],p.initial||'')+sheetChoice('structural','構造材（Q列）',['','ー','作成中','完'],p.structural||'')+sheetChoice('secondary','羽柄・合板（R列）',['','ー','作成中','完'],p.secondary||'')+[['complete','加工データ全て完成（S列）'],['materialInstruction','準備材指示済（T列）'],['hardwareOrdered','金物発注済（U列）']].map(([key,label])=>'<label><input style="width:auto" type="checkbox" name="'+key+'" '+(p[key]?'checked':'')+'> '+label+'</label>').join('');}
 function selectedProgressStage(p,who,state){if(who!=='CAD'||p.source!=='データ')return state?.stage||'';if(p.complete&&(!state||state.stage==='データ作成中'))return '加工データ全て完成';if(!p.complete&&state?.stage==='加工データ全て完成')return 'データ作成中';return state?.stage||'';}
 function pwaProgressSummary(p,who,state){return '<p><strong>'+progressText(state?.stage||'作業状況未登録')+'</strong></p>'+(p.source==='データ'?who==='営業'?'<p>仕様書：'+progressText(p.spec||'未入力')+'<br>承認：'+escape({'':'未入力',打:'打合せ中',待:'承認待ち',承:'承認取得済み'}[p.approval]||p.approval)+'</p>':'<p>仕様書：'+progressText(p.spec||'未入力')+'<br>初期入力：'+progressText(p.initial||'未入力')+'<br>構造材：'+progressText(p.structural||'未入力')+' / 羽柄合板：'+progressText(p.secondary||'未入力')+'<br>加工データ全て完成：'+progressText(p.complete?'済':'未完了')+'<br>準備材指示：'+progressText(p.materialInstruction?'指示済':'未確認')+'<br>金物発注：'+progressText(p.hardwareOrdered?'発注済':'未確認')+'</p>':'')+'<p>次の対応：'+escape(state?.nextAction||'未登録')+'<br>期限：'+escape(state?.due||'未登録')+'</p><p class="small">'+(state?'更新：'+escape(state.by)+' / '+escape(state.at):'担当者が進捗を選んで登録します。')+'</p>';}
-function sharedProgressPanel(project){return '<section class="overview-section"><h2>🤝 営業・CADの共有進捗</h2><div class="team-grid">'+['営業','CAD'].map(who=>{const p=pwaNotebookProgressProject(project,who),state=pwaNotebookProgressState(project,who),editable=who===role&&(who==='営業'?canSales(p):canCAD(p))&&p.outcome!=='失注'&&!(who==='営業'&&p.salesRecorded),choices=progressChoices(p.source,who);return '<article><h3>'+who+'の作業状況</h3><div data-notebook-progress-summary>'+pwaProgressSummary(p,who,state)+'</div>'+(editable?'<form data-case-progress="'+escape(p.id)+'" data-progress-role="'+who+'">'+(p.source==='データ'?'<input type="hidden" name="sheetState" value="'+escape(JSON.stringify(who==='営業'?{spec:project.spec,approval:project.approval}:{spec:project.spec,initial:project.initial,structural:project.structural,secondary:project.secondary,complete:project.complete,materialInstruction:project.materialInstruction,hardwareOrdered:project.hardwareOrdered}))+'">':'')+'<label>現在の進捗<select name="stage" required><option value="">選択してください</option>'+choices.map(s=>'<option '+(who==='営業'&&['完了','対応完了'].includes(s)&&!p.salesRecorded?'disabled ':'')+(selectedProgressStage(p,who,state)===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+sheetProgressFields(p,who)+'<label>次の対応・共有メモ（任意'+(who==='CAD'?'・作業記録にも反映':'')+'）<textarea name="nextAction" maxlength="300">'+escape(state?.nextAction||'')+'</textarea></label><label>対応期限（任意）<input type="date" name="due" value="'+escape(state?.due||'')+'"></label><button type="submit" class="primary">進捗を保存</button></form>':'')+'</article>'}).join('')+'</div><p class="small">営業の「完了」は売上確定と連動します。「上棟済・売上確認」で売上済・売上日・金額を登録すると自動で完了になります。営業は仕様書の開始・承認、CADは仕様書の完成・初期入力・データ・準備材指示・金物発注を更新します。最終明細書の状態と現場の配送条件はアプリの記録として保存します。シートを直接変更した場合も進捗表示へ反映します。相手は「案件データを更新」で確認できます。</p></section>'}
+function sharedProgressPanel(project){return '<section class="overview-section"><h2>🤝 営業・CADの共有進捗</h2><div class="team-grid">'+['営業','CAD'].map(who=>{const p=pwaNotebookProgressProject(project,who),state=pwaNotebookProgressState(project,who),editable=who===role&&(who==='営業'?canSales(p):canCAD(p))&&p.outcome!=='失注'&&!(who==='営業'&&p.salesRecorded),choices=progressChoices(p.source,who);return '<article><h3>'+who+'の作業状況</h3><div data-notebook-progress-summary>'+pwaProgressSummary(p,who,state)+'</div>'+(editable?'<form data-case-progress="'+escape(p.id)+'" data-progress-role="'+who+'">'+(p.source==='データ'?'<input type="hidden" name="sheetState" value="'+escape(JSON.stringify(who==='営業'?{spec:project.spec,approval:project.approval}:{spec:project.spec,initial:project.initial,structural:project.structural,secondary:project.secondary,complete:project.complete,materialInstruction:project.materialInstruction,hardwareOrdered:project.hardwareOrdered}))+'">':'')+'<label>現在の進捗<select name="stage" required><option value="">選択してください</option>'+choices.map(s=>'<option '+(who==='営業'&&['完了','対応完了'].includes(s)&&!p.salesRecorded?'disabled ':'')+(selectedProgressStage(p,who,state)===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+sheetProgressFields(p,who)+'<label>次の対応・共有メモ（任意'+(who==='CAD'?'・作業記録にも反映':'')+'）<textarea name="nextAction" maxlength="300">'+escape(state?.nextAction||'')+'</textarea></label><label>対応期限（任意）<input type="date" name="due" value="'+escape(state?.due||'')+'"></label><button type="submit" class="primary"'+(p.source==='データ'&&p.outcome==='受注'&&window.aiboNotebook?.supports?.('caseProgress')?' title="手元に保存し、台帳へは定期的に反映します"':'')+'>進捗を保存</button></form>':'')+'</article>'}).join('')+'</div><p class="small">営業の「完了」は売上確定と連動します。「上棟済・売上確認」で売上済・売上日・金額を登録すると自動で完了になります。営業は仕様書の開始・承認、CADは仕様書の完成・初期入力・データ・準備材指示・金物発注を更新します。最終明細書の状態と現場の配送条件はアプリの記録として保存します。シートを直接変更した場合も進捗表示へ反映します。相手は「案件データを更新」で確認できます。</p></section>'}
 
 function quoteLossPanel(p){
  if(p.source!=='見積')return '';
@@ -3776,7 +3776,8 @@ async function pwaSubmitCaseProgress(form,submitter){
 async function pwaQueueCaseProgress(form,p,argumentsForSave){
   const value=p[form.dataset.progressRole==='営業'?'salesProgress':'cadProgress'];
   const before={stage:value?.stage||'',nextAction:value?.nextAction||'',due:value?.due||'',at:value?.at||''};
-  return pwaQueueNotebookForm(form,{caseId:p.id,kind:'caseProgress',args:argumentsForSave.slice(2),before});
+  return pwaQueueNotebookForm(form,{caseId:p.id,kind:'caseProgress',args:argumentsForSave.slice(2),
+    before,caseLabel:p.site||p.customer||''});
 }
 async function pwaQueueSpecialMaterials(form,p){
   const value=p.specialMaterials;
@@ -3856,6 +3857,56 @@ window.aiboPersonalCompanion=window.aiboPersonalUpdates.mount({
     return true;
   },
 });
+async function pwaOpenNotebookProgress(item){
+  const who=item.args[0];
+  if(busy||!token||previewSelection||data?.adminPreview||data?.readOnlyReview||
+    !data?.user?.roles.includes(who))return;
+  if(window.aiboPersonalCompanion?.hasEdits()){
+    message('入力中の内容を保存するか、入力画面を閉じてから移動してください。');
+    return;
+  }
+  role=who;
+  tab='cases';
+  filter='受注';
+  selected=item.caseId;
+  const view=pwaViewKey();
+  await task(async()=>{
+    // 古い控えでは再保存の判定に使う台帳の値を更新できないため、案件の詳細を取得する。
+    await load();
+    if(pwaViewKey()!==view)return;
+    const form=[...$('content').querySelectorAll('form[data-case-progress]')]
+      .find(node=>node.dataset.caseProgress===item.caseId&&node.dataset.progressRole===who);
+    if(!form){
+      message('この案件の進捗は現在編集できません。担当や案件の状況を確認してください。');
+      return;
+    }
+    revealDetailTarget(form).scrollIntoView({block:'start'});
+    form.elements.stage.focus({preventScroll:true});
+  },'案件の最新情報を確認しています');
+}
+function pwaShowNotebookProgressLinks(operations){
+  const links=$('pwa-work-notebook-progress-links'),cases=new Map();
+  for(const item of operations){
+    const who=item.args?.[0];
+    if(item.kind!=='caseProgress'||!item.caseId||!['営業','CAD'].includes(who)||
+      !data?.user?.roles.includes(who))continue;
+    const key=JSON.stringify([who,item.caseId]);
+    const project=data.projects?.find(p=>p.id===item.caseId);
+    cases.set(key,{item,title:project?.site||project?.customer||item.caseLabel||''});
+  }
+  links.hidden=!cases.size;
+  const key=JSON.stringify([...cases.entries()].map(([id,{title}])=>[id,title]));
+  if(links.dataset.cases===key)return Boolean(cases.size);
+  links.dataset.cases=key;
+  links.replaceChildren(...[...cases.values()].map(({item,title})=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=(title?title+'・':'')+item.args[0]+'の進捗を開く';
+    button.onclick=()=>void pwaOpenNotebookProgress(item);
+    return button;
+  }));
+  return Boolean(cases.size);
+}
 function pwaShowWorkNotebookAlert(operations,delayed){
   const alert=$('pwa-work-notebook-alert'),line=$('pwa-work-notebook-message'),messages=[];
   const schedule=operations.filter(item=>item.reason==='scheduleConflict');
@@ -3865,7 +3916,9 @@ function pwaShowWorkNotebookAlert(operations,delayed){
   pwaWorkNotebookScheduleReview.sync(schedule);
   if(schedule.length)
     messages.push('【要確認】日程の変更が競合したため、台帳への自動反映を止めました。候補を確認して、正しい日程を確定してください。');
-  if(operations.some(item=>item.reason!=='scheduleConflict'))
+  const progress=pwaShowNotebookProgressLinks(operations);
+  if(progress)messages.push('【要確認】進捗を反映できませんでした。該当案件を開き、最新の状況を確認してください。');
+  if(operations.some(item=>item.reason!=='scheduleConflict'&&(item.kind!=='caseProgress'||!progress)))
     messages.push('作業ノートの入力に要確認があります。案件を開き、最新の状況を確認してから保存し直してください。');
   if(delayed)messages.push('作業ノートの一部をまだ送信できていません。接続が戻ると再送します。');
   const text=messages.join(' ');
