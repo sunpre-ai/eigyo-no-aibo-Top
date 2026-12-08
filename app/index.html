@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sales-tag-filter-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="office-calendar-all-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1800,7 +1800,7 @@ document.addEventListener('click', async e => {
     function officeEventLabel(event) {
       return datetime(event.start).replace('T',' ') + ' ～ ' + datetime(event.end).replace('T',' ') + '　' + event.title;
     }
-    function officeGrid(entries, from, to, occupied, editable = true, deadlines = []) {
+    function officeGrid(entries, from, to, occupied, editable = true, deadlines = [], sharedEvents = []) {
       const month = calendarMode === 'month';
       const items = new Map();
       const blocked = new Set();
@@ -1834,6 +1834,21 @@ document.addEventListener('click', async e => {
       for (let day = from; day < to; day = addDays(day, 1)) days.push(day);
       const dow = day => new Date(day + 'T00:00:00Z').getUTCDay();
       const due = new Map();
+      for (const event of sharedEvents) {
+        const start = Date.parse(event.start), end = Date.parse(event.end);
+        if (!(start < end && start < max && end > min)) continue;
+        const lastDay = localDate(Math.min(end, max) - 1);
+        for (let day = localDate(Math.max(start, min)); day <= lastDay; day = addDays(day, 1)) {
+          const begins = day === localDate(start);
+          const time = begins ? localTime(start) : '00:00';
+          const target = event.allDay ? due : items;
+          const slot = event.allDay || month ? day : begins ? officeSlot(start) : day + 'T00:00';
+          const label = (event.allDay ? '' : time + ' ') + event.title;
+          const chip = '<span data-quote-readonly-event class="' + (event.allDay ? 'quote-calendar-deadline' : 'quote-calendar-chip') +
+            '" title="' + esc(officeEventLabel(event)) + '">' + esc(label) + '</span>';
+          target.set(slot, (target.get(slot) || '') + chip);
+        }
+      }
       for (const deadline of deadlines) {
         due.set(deadline.day, (due.get(deadline.day) || '') + '<small class="quote-calendar-deadline">提出期限：' + esc(deadline.site) + '</small>');
       }
@@ -1843,7 +1858,7 @@ document.addEventListener('click', async e => {
           days.map((day, d) => cell(day, '<small>' + Number(day.slice(-2)) + '</small>' + (due.get(day) || ''), occupiedDays.has(d))).join('');
       } else {
         html = header('時刻') + days.map(day => header(day.slice(5).replace('-', '/') + '（' + weekdays[dow(day)] + '）')).join('');
-        if (due.size) html += header('提出期限') + days.map(day => '<div class="quote-calendar-cell">' + (due.get(day) || '') + '</div>').join('');
+        if (due.size) html += header('終日') + days.map(day => '<div class="quote-calendar-cell">' + (due.get(day) || '') + '</div>').join('');
         for (let i = 0; i < 48; i++) {
           const time = String(Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? ':30' : ':00');
           html += '<div class="quote-calendar-hour" data-grid-hour="' + time + '">' + time + '</div>' +
@@ -1853,7 +1868,7 @@ document.addEventListener('click', async e => {
       const instructions = editable ? '<details data-quote-move-timing' + (lastMoveTiming ? '' : ' hidden') + '><summary>直前の移動の保存時間</summary><p>' +
         esc(lastMoveTiming) + '</p></details>' + '<p data-quote-move-status role="status"' + (movingId ? '' : ' hidden') + '>予定を保存中…</p>' +
         '<p>予定はドラッグで移動・保存、クリックで予定名・日時の編集や削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' :
-        '<p class="small">閲覧用の予定表です。見積作業と提出期限を表示します。</p>';
+        '<p class="small">閲覧用の予定表です。</p>';
       return instructions +
         (occupied.length ? '<p class="small">灰色の枠には予定が入っています。</p>' : '') +
         '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : calendarMode==='day'?'is-day':'is-week') + '">' + html + '</div></div>';
@@ -1861,6 +1876,7 @@ document.addEventListener('click', async e => {
     function officeReaderGrid(calendar, from, to) {
       if (calendar.error || error) return '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す');
       if (loadedWindow !== [from,to].join()) return '<p role="status">予定を読み込んでいます…</p>';
+      if (Array.isArray(calendar.sharedEvents)) return officeGrid([], from, to, calendar.busy || [], false, [], calendar.sharedEvents);
       const projects = new Map([...(data.quoteBoard?.rows || []), ...(data.projects || [])].map(p => [p.id,p]));
       const entries = [...(calendar.entries || [])];
       const ownIds = new Set(entries.map(e => e.id));
@@ -1910,7 +1926,8 @@ document.addEventListener('click', async e => {
         button('next', '次へ') + ['day','week','month'].map((v,i)=>button(v,['日','週','月'][i],'','aria-pressed="'+(v===calendarMode)+'"')).join('') + '</div>' +
         intakePlanNotice(calendar.intakePlan) +
         (calendar.pending ? '<p role="status">' + (calendar.error ? esc(calendar.error) : '予定を追加・移動するための情報を読み込んでいます…') + '</p>' : '') +
-        (calendarEditing && calendar.canEdit === true ? officeGrid(entries, from, to, loadedWindow === [from, to].join() ? calendar.busy || [] : []) :
+        (calendarEditing && calendar.canEdit === true ? officeGrid(entries, from, to, loadedWindow === [from, to].join() ? calendar.busy || [] : [],
+          true, [], loadedWindow === [from, to].join() ? calendar.sharedEvents || [] : []) :
         calendar.canEdit === false ? officeReaderGrid(calendar, from, to) : calendar.pending && role === '営業' ? '' :
         '<iframe title="北川さんのGoogleカレンダー" src="' + url +
         '" style="display:block;width:100%;height:clamp(480px,70vh,800px);border:0"></iframe>') +
@@ -2137,7 +2154,7 @@ document.addEventListener('click', async e => {
     });
     document.addEventListener('click', e => {
       const cell = e.target.closest('[data-quote-slot]');
-      if (cell && !e.target.closest('button') && canDrag()) officeForm(null, null, timesAt(cell.dataset.quoteSlot));
+      if (cell && !e.target.closest('button,[data-quote-readonly-event]') && canDrag()) officeForm(null, null, timesAt(cell.dataset.quoteSlot));
     });
     function start() {
       if (context !== key()) {

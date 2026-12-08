@@ -14,6 +14,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/office-calendar-all-20261209",
+      "date": "2026-12-09",
+      "title": "北川さんのカレンダーを社内全員で閲覧できます",
+      "changes": [
+        "見積用の日・週・月の予定表で、担当外の物件を含め、予定名・日時・提出期限を確認できます。予定を登録・変更できるのは水金さんと北川さんです。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-calendar-reader-20261208",
       "date": "2026-12-08",
       "title": "見積用で営業担当もカレンダーを確認できます",
