@@ -147,12 +147,12 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
 });
 
 test('見積追加は水金の通常CAD画面で営業を選べ、他のCADには表示しない',()=>{
-  const env={role:'CAD',token:'確認用',data:{user:{name:'水金',alias:'水',quoteTeamControl:true},quoteEntrySalesPeople:[{name:'営業A',alias:'A'}],today:'2026-12-05'},
+  const env={crypto:require('node:crypto'),quoteDraftTagPicker:()=>'',role:'CAD',token:'確認用',data:{user:{name:'水金',alias:'水',quoteTeamControl:true},quoteEntrySalesPeople:[{name:'営業A',alias:'A'}],today:'2026-12-05'},
     escape:String,document:{addEventListener(){}},quoteBoardProjects:()=>[],visible:()=>[]};
   vm.createContext(env);
   const start=html.indexOf('let salesQuoteDraft'),end=html.indexOf("document.addEventListener('click'",start);
   vm.runInContext(html.slice(start,end),env);
-  assert.match(env.salesQuoteEntryPanel(),/＋ 案件を追加/);
+  assert.match(env.salesQuoteEntryPanel(),/備考（任意）<textarea name="note"/);
   vm.runInContext("salesQuoteEntryOpen=true;salesQuoteDraft={receivedDate:data.today}",env);
   const form=env.salesQuoteEntryPanel();
   assert.match(form,/name="salesAlias" required/);
@@ -160,4 +160,17 @@ test('見積追加は水金の通常CAD画面で営業を選べ、他のCADに�
   assert.doesNotMatch(form,/name="(?:amount|cad)"/);
   env.data.user.name='北川';assert.equal(env.salesQuoteEntryPanel(),'');
   env.data.user.name='水金';env.data.adminPreview={};assert.equal(env.salesQuoteEntryPanel(),'');
+});
+
+test('進捗・任意タグは物件IDに結び付き、同時にCAD・営業で絞れる',()=>{
+  const ctx=vm.createContext({document:{addEventListener(){}},escape:String,
+    data:{today:'2026-12-08',user:{},quoteBoard:{tags:{a:{stage:'積算待ち',labels:['図面待ち'],rev:1}}}}});
+  vm.runInContext(part,ctx);
+  const a={id:'a',source:'見積',outcome:'見積',site:'同じ現場',sales:'営',quoteDeadline:'2026-12-10',quoteVersion:2};
+  const b={...a,id:'b',cad:'別',submitted:true};
+  assert.deepEqual(Array.from(ctx.quoteCardTags(a)),['積算待ち','図面待ち','CAD未定','再見積','期限間近']);
+  vm.runInContext("quoteListFilter.tag='図面待ち';quoteListFilter.sales='営'",ctx);
+  assert.deepEqual(Array.from(ctx.filteredQuoteCards([a,b]),v=>v.id),['a']);
+  vm.runInContext("quoteListFilter.tag='見積もり完了'",ctx);
+  assert.deepEqual(Array.from(ctx.filteredQuoteCards([a,b]),v=>v.id),['b']);
 });

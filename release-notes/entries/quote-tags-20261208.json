@@ -1,0 +1,21 @@
+{
+  "id": "top/quote-tags-20261208",
+  "date": "2026-12-08",
+  "title": "見積用に受付票とタグを追加しました",
+  "changes": [
+    "受付票に備考を入力できます。物件一覧ではタグを使って積算待ちや完了した見積を探せます。",
+    "「タグを付ける」でタグを選び、物件を続けて押すと登録できます。",
+    "カレンダーは日・週・月で表示を切り替えられます。"
+  ],
+  "requires": [
+    "gas/quote-tags-20261208"
+  ],
+  "files": [
+    "app/index.html",
+    "app/workspace.css",
+    "app/quote-joinery.png",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}
