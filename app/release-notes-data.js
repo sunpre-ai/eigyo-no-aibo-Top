@@ -35,6 +35,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-role-view-20261209",
+      "date": "2026-12-09",
+      "title": "担当者の見積画面を選んで確認できます",
+      "changes": [
+        "担当者に切り替えると、その社員の見積一覧と北川さんの予定表を確認できます。営業の優先度も保存せずに選べます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-sales-preview-20261208",
       "date": "2026-12-08",
       "title": "営業の画面確認で見積の新規受付を試せます",
