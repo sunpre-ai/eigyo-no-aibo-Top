@@ -31,6 +31,27 @@ test('見積の取得を待つ間にカレンダーだけを表示し、予定�
   delete data.quoteTabStart;
   assert.doesNotMatch(vm.runInContext('quoteWorkspace.view()',context),/<iframe/);
 });
+test('営業の予定表は共有された見積だけを表示し、日・週・月とも編集ボタンを作らない',()=>{
+  const start=html.indexOf('const quoteWorkspace =');
+  const source=html.slice(start,html.indexOf('function officeClockOptions',start));
+  const ctx=vm.createContext({role:'営業',data:{today:'2026-12-08',projects:[{id:'visible',site:'閲覧できる現場'}]},
+    document:{getElementById(){},addEventListener(){}},escape:String,URLSearchParams});
+  vm.runInContext(source+`return (mode,calendar)=>{
+    calendarMode=mode;range=data.today;loadedWindow=calendarWindow().join();return officeCalendar(calendar);
+  };})();`,ctx);
+  const calendar={calendarId:'office@example.test',canEdit:false,entries:[],
+    caseEntries:['visible','hidden'].map(projectId=>({projectId,start:'2026-12-08T09:00:00+09:00',end:'2026-12-08T12:00:00+09:00',title:'非表示の件名'})),
+    intakePlan:{started:true,deadlines:[{id:'visible',day:'2026-12-08'}]},busy:[{start:'2026-12-08T14:00:00+09:00',end:'2026-12-08T15:00:00+09:00'}]};
+  ctx.calendar=calendar;
+  for (const mode of ['day','week','month']){
+    ctx.mode=mode;
+    const view=vm.runInContext('quoteWorkspace(mode,calendar)',ctx);
+    assert.match(view,/09:00 閲覧できる現場/);
+    assert.match(view,/提出期限：閲覧できる現場/);
+    assert.match(view,/quote-calendar-occupied/);
+    assert.doesNotMatch(view,/<iframe|非表示の件名|data-quote-slot|draggable="true"|data-q="office-(?:edit|new)"/);
+  }
+});
 test('同じ現場名でも案件IDで自分の予定を表示し、版、受付番号、役割に応じた操作を保つ',()=>{
   const sandbox = {document:{addEventListener(){}},escape:s=>String(s).replaceAll('<','&lt;'),
     data:{user:{alias:'A'}},role:'CAD',token:'試験',previewSelection:null,selected:'',caseVisualState:()=>({title:'作図中'})};
@@ -147,7 +168,7 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
 });
 
 test('見積追加は水金の通常CAD画面で営業を選べ、他のCADには表示しない',()=>{
-  const env={crypto:require('node:crypto'),quoteDraftTagPicker:()=>'',role:'CAD',token:'確認用',data:{user:{name:'水金',alias:'水',quoteTeamControl:true},quoteEntrySalesPeople:[{name:'営業A',alias:'A'}],today:'2026-12-05'},
+  const env={crypto:require('node:crypto'),role:'CAD',token:'確認用',data:{user:{name:'水金',alias:'水',quoteTeamControl:true},quoteEntrySalesPeople:[{name:'営業A',alias:'A'}],today:'2026-12-05'},
     escape:String,document:{addEventListener(){}},quoteBoardProjects:()=>[],visible:()=>[]};
   vm.createContext(env);
   const start=html.indexOf('let salesQuoteDraft'),end=html.indexOf("document.addEventListener('click'",start);
@@ -165,7 +186,7 @@ test('見積追加は水金の通常CAD画面で営業を選べ、他のCADに�
 test('営業の画面確認は担当別に受付を試せて、通常の登録と下書きが混ざらない',()=>{
   const handlers={};
   const env=vm.createContext({role:'営業',token:'test',crypto:require('node:crypto'),escape:String,
-    canSales:()=>true,quoteDraftTagPicker:()=>'',document:{addEventListener(k,fn){handlers[k]=fn;}},
+    canSales:()=>true,document:{addEventListener(k,fn){handlers[k]=fn;}},
     data:{user:{alias:'営',name:'架空営業'},today:'2026-12-08'}});
   const start=html.indexOf('let salesQuoteDraft'),end=html.indexOf('</script>',start);
   vm.runInContext(html.slice(start,end),env);
@@ -182,6 +203,7 @@ test('営業の画面確認は担当別に受付を試せて、通常の登録�
   }
   delete env.data.adminPreview;
   assert.equal(env.canCreateQuoteEntry(),true);
+  assert.doesNotMatch(env.salesQuoteEntryPanel(),/受付時のタグ|data-quote-draft-tag/);
   assert.doesNotMatch(env.salesQuoteEntryPanel(),/前の入力|data-entry-preview|type="submit" disabled/);
 });
 
