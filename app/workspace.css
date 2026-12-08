@@ -245,3 +245,33 @@
 .sales-month-fields input[type=checkbox]{width:auto;min-width:22px;min-height:22px;vertical-align:middle}
 [data-month-result]:empty{display:none}
 @media(max-width:700px){.sales-month-common,.sales-month-fields{grid-template-columns:1fr}}
+
+/* 見積受付票と物件札。木口の年輪と仕口を、見出しの端にだけ使う。 */
+#content:has(> .sales-quote-entry){display:grid;grid-template-columns:minmax(235px,330px) minmax(0,1fr);align-items:start;gap:16px}
+#content:has(> .sales-quote-entry)>*{grid-column:2;min-width:0}
+#content:has(> .sales-quote-entry)>.sales-quote-entry{grid-column:1;grid-row:1 / span 8;background:#fffaf1;border:1px solid #ccb38c;overflow:hidden}
+.sales-quote-entry .grid{display:grid;grid-template-columns:minmax(0,1fr)}
+.sales-quote-entry .quote-reception-heading{padding:14px 18px;color:#fff;background-color:#225646;background-image:repeating-radial-gradient(ellipse at 110% 110%,transparent 0 10px,#f3d29a47 11px 12px,transparent 13px 21px);border-radius:6px}
+.sales-quote-entry textarea{width:100%;box-sizing:border-box}
+#quote-property-list>.quote-top{border-bottom:3px solid #aa8052}
+.quote-tag-bar{padding:12px;background:#faf6eb;border:1px solid #d8c5a6;border-radius:10px;margin:12px 0}
+.quote-tag-modes,.quote-tag-picks,.quote-card-labels,.quote-intake-tags,.quote-custom-tag{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.quote-tag-modes{margin-bottom:8px}.quote-tag-bar button,.quote-intake-tags button{min-height:34px}
+.quote-tag-bar [aria-pressed=true],.quote-intake-tags [aria-pressed=true]{background:#245943;color:white;border-color:#245943}
+.quote-custom-tag{margin-top:8px}.quote-intake-tags{border:1px solid #c6b292;margin:12px 0;border-radius:8px}
+.quote-property{position:relative;border-inline-start:5px solid #507b91}
+.quote-property[data-stage="積算待ち"]{border-inline-start-color:#a56d30}.quote-property[data-stage="見積もり完了"]{border-inline-start-color:#527653}
+.quote-property>header{background:#f0f5f3}.quote-property[data-stage="積算待ち"]>header{background:#f9efdc}
+.quote-card-labels{margin:6px 0}.quote-card-labels span{background:#ecf1e9;border:1px solid #c6d6c7;border-radius:14px;padding:2px 10px;font-size:.85rem}
+.quote-card-remark{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff8e9;padding:8px}
+.quote-property .quote-tag-target{position:absolute;inset:0;width:100%;height:100%;border:2px dashed #90672f;border-radius:inherit;background:transparent;cursor:pointer;text-align:right;display:flex;align-items:flex-start;justify-content:flex-end;padding:8px;color:#385543}
+.quote-property .quote-tag-target:focus-visible,.quote-property .quote-tag-target:hover{background:#e2bc671c;outline:3px solid #90672f}
+.quote-calendar-grid.is-day{grid-template-columns:64px minmax(0,1fr);min-width:0}.quote-calendar.day{grid-template-columns:1fr}
+@media(max-width:1100px){#content:has(> .sales-quote-entry){display:block}.sales-quote-entry .entry-main{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}}
+
+.quote-board-heading{display:flex;align-items:center;justify-content:space-between;background:#254d40;color:white;border-radius:12px;padding:12px 20px}
+.quote-board-heading h2{margin:0;color:white}.quote-board-heading a{color:#f8e9cb}
+.quote-board-heading img{width:min(35%,175px);height:auto}
+#content:has(> .sales-quote-entry)>.quote-board-heading{grid-column:1/-1;grid-row:1}
+#content:has(> .quote-board-heading)>.sales-quote-entry{grid-row:2/span 8}
+#quote-property-results{max-height:72vh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable}
