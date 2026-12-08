@@ -27,6 +27,7 @@ function node(args, input) {
 }
 try {
   for (const file of ['AGENTS.md', 'README.md', 'docs/共同編集.md', 'docs/運用ルール(AI用).md', '.github/PULL_REQUEST_TEMPLATE.md', '.github/workflows/preview-check.yml']) required(file);
+  node(['scripts/release-notes.mjs', 'check']);
   const files = walk(root);
   for (const file of files.filter(name => /\.(?:js|mjs|cjs)$/.test(name))) node(['--check', file]);
   for (const file of files.filter(name => name.endsWith('.html'))) {
