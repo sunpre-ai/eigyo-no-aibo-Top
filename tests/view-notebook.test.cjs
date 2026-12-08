@@ -11,6 +11,7 @@ function fixture() {
   let captured;
   let active = { scope: 'one-CAD', session: 'current-login', role: 'CAD' };
   let permission = 'permission-first';
+  let invalid = '';
   let changed = 0;
   let now = 1;
   const store = {
@@ -32,6 +33,8 @@ function fixture() {
     async fetch(actor, wanted) {
       calls.push(wanted);
       if (captured) await captured.promise;
+      if (invalid==='offline') throw Error('通信不可');
+      if (invalid==='partial' && !wanted.length) return { role: actor.role, available: true, permissions: permission };
       return { role: actor.role, available: true, permissions: permission, revision: 'revision-' + permission,
         syncedAt: now, today: '2026-12-08',
         views: Object.fromEntries(wanted.map(name => [name, { today: '2026-12-08', name }])) };
@@ -43,6 +46,8 @@ function fixture() {
   return {
     book, rows, calls, changed: () => changed,
     switchUser: scope => { active = { ...active, scope, session: 'next-login' }; },
+    switchRole: scope => { active = { ...active, scope, role: scope.endsWith('CAD') ? 'CAD' : '営業' }; },
+    setInvalid: value => { invalid = value; },
     setPermission: next => { permission = next; now += 60_000; },
     delay() {
       let resume;
@@ -81,6 +86,79 @@ test('以前の控えは権限照合前に出さず、権限が変わったら�
   assert.equal(f.book.record('obsolete-lookup'), null);
 });
 
+const caseDraft = 'draft:' + JSON.stringify(['cases', 'A', '', ['stockConfirmation', 'A']]);
+
+test('別案件の担当変更で表示控えを更新しても、入力中の案件の下書きを消さない', async () => {
+  const f = fixture();
+  await f.book.sync();
+  f.book.remember(caseDraft, { text: '架空の下書き' }, 20, f.book.authorized());
+  const oldPermission=f.book.authorized();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(f.rows.get('one-CAD').has(caseDraft));
+  f.setPermission('other-case-assigned');
+  await f.book.sync(true);
+  assert.equal(f.book.record(caseDraft), null);
+  assert.ok(f.rows.get('one-CAD').has(caseDraft), '下書きは編集資格の照合まで保持する');
+  assert.equal(f.book.recoverDraft(caseDraft,oldPermission,()=>true),null,'前の照合結果では復元できない');
+  const current=f.book.authorized();
+  assert.equal(f.book.recoverDraft(caseDraft,current,()=>false),null,'入力欄の版が一致しない場合は復元しない');
+  assert.equal(f.book.recoverDraft(caseDraft,current,()=>true).text,'架空の下書き');
+});
+
+test('権限がなくなった案件の下書きを消し、別案件の下書きだけ保留する', async () => {
+  const f=fixture(),other='draft:' + JSON.stringify(['cases','B','','']);
+  await f.book.sync();
+  for(const key of [caseDraft,other])f.book.remember(key,{text:'架空'},20,f.book.authorized());
+  f.setPermission('revoked-A');
+  await f.book.sync(true);
+  f.book.discardCaseDrafts('A',f.book.authorized());
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.book.hasHeldCaseDraft('A'),false);
+  assert.equal(f.book.hasHeldCaseDraft('B'),true);
+  assert.equal(f.rows.get('one-CAD').has(caseDraft),false);
+  assert.equal(f.rows.get('one-CAD').has(other),true);
+});
+
+test('通信失敗と不完全な権限応答は下書きを保留し、以前の照合も失効させる', async () => {
+  for(const failure of ['offline','partial']){
+    const f=fixture();
+    await f.book.sync();
+    const old=f.book.authorized();
+    f.book.remember(caseDraft,{text:'架空'},20,old);
+    f.setInvalid(failure);
+    await f.book.sync(true);
+    assert.equal(f.book.draftAuthorized(old),false);
+    assert.equal(f.book.record(caseDraft),null);
+    assert.equal(f.book.recoverDraft(caseDraft,f.book.authorized(),()=>true),null);
+    assert.equal(f.book.hasHeldCaseDraft('A'),true);
+    f.setInvalid('');
+    await f.book.sync(true);
+    assert.equal(f.book.recoverDraft(caseDraft,old,()=>true),null);
+    assert.equal(f.book.recoverDraft(caseDraft,f.book.authorized(),()=>true).text,'架空');
+  }
+});
+
+test('同一セッションの役割往復やログアウト後は、遅い照合結果を使えない', async () => {
+  const f=fixture();
+  await f.book.sync();
+  const old=f.book.authorized();
+  f.book.remember(caseDraft,{text:'架空'},20,old);
+  const resume=f.delay();
+  const pending=f.book.sync(true);
+  f.switchRole('one-営業');
+  assert.equal(f.book.record(caseDraft),null);
+  f.switchRole('one-CAD');
+  resume();
+  await pending;
+  await f.book.sync(true);
+  assert.equal(f.book.record(caseDraft),null);
+  assert.equal(f.book.recoverDraft(caseDraft,old,()=>true),null);
+  assert.equal(f.book.hasHeldCaseDraft('A'),true);
+  await f.book.forget();
+  assert.equal(f.rows.has('one-CAD'),false);
+  assert.equal(f.book.hasHeldCaseDraft('A'),false);
+});
+
 test('アカウント切替後に届いた同期を破棄し、ログアウトでは使用した控えを消す', async () => {
   const f = fixture();
   const resume = f.delay();
@@ -109,4 +187,53 @@ test('保存後に遅れて届いた読み取りで、最新情報や下書き�
   assert.equal(f.book.record('draft:form').value.name, '入力中');
   f.book.remember('lookup:report', { name: '保存後' }, 31, f.book.authorized());
   assert.equal(f.book.record('lookup:report').value.name, '保存後');
+});
+
+test('案件の入力欄は本人の完全な編集画面の照合後だけ復元し、権限不明なら提出を止める', async () => {
+  const f=fixture();
+  await f.book.sync();
+  const field={name:'note',tagName:'TEXTAREA',type:'textarea',value:'',matches:()=>false};
+  const version={name:'version',tagName:'INPUT',type:'hidden',value:'original'};
+  const submit={type:'submit',matches:()=>false};
+  const form={id:'',dataset:{stockConfirmation:'A'},elements:[field,version,submit],
+    hasAttribute:()=>false,closest:()=>true,matches:()=>false};
+  const root={querySelectorAll:()=>[form]};
+  let shown='';
+  const c=vm.createContext({
+    window:{aiboViewNotebookState:f.book},tab:'cases',selected:'A',previewSelection:null,
+    pwaLoadedView:null,pwaViewKey:()=>'detail:A',$:()=>root,message:value=>{shown=value;},
+  });
+  const html=readFileSync('app/index.html','utf8');
+  vm.runInContext(html.slice(html.indexOf('const pwaRestoredDraftForms='),
+    html.indexOf('function pwaDraftRecheckNotice(')),c);
+  field.value='架空入力';
+  c.pwaRememberFormDraft(form);
+  f.setPermission('other-case-change');
+  await f.book.sync(true);
+  field.value='';
+  // 別画面を経由して同じ案件へ戻ったときの新しいフォーム。
+  const newField={...field},newForm={...form,elements:[newField,version,submit]};
+  root.querySelectorAll=()=>[newForm];
+  const view={name:'detail',caseId:'A'}, current=f.book.authorized();
+  const snapshot={user:{alias:'担当A',roles:['CAD']},activeRole:'CAD',projectRowsUnavailable:false,
+    projects:[{ id:'A',source:'データ',outcome:'受注',sales:'別担当',cad:'担当A' }],
+    questions:[],reports:[],customerMistakeHistory:[],siteVisits:[]};
+  assert.equal(c.pwaCaseDraftProof({...snapshot,projects:undefined},view,current),null);
+  assert.equal(c.pwaCaseDraftProof({...snapshot,siteVisits:undefined},view,current),null);
+  assert.equal(c.pwaCaseDraftProof({...snapshot,projects:[]},view,current).denied,true);
+  assert.equal(c.pwaCaseDraftProof({...snapshot,projects:[{...snapshot.projects[0],cad:'異動先'}]},view,current).denied,true);
+  const submitted={target:newForm,blocked:false,preventDefault(){this.blocked=true;},stopImmediatePropagation(){}};
+  c.pwaRestoreFormDrafts();
+  c.pwaDraftSubmitGuard(submitted);
+  assert.equal(newField.value,'');
+  assert.equal(submitted.blocked,true);
+  assert.match(shown,/編集権限/);
+  c.pwaLoadedView={key:'detail:A',draftProof:c.pwaCaseDraftProof(snapshot,view,current)};
+  c.pwaRestoreFormDrafts();
+  assert.equal(newField.value,'架空入力');
+  f.setInvalid('offline');
+  await f.book.sync(true);
+  c.pwaHideRestoredDrafts();
+  assert.equal(newField.value,'');
+  assert.equal(c.pwaCaseDraftProof(snapshot,view,current),null);
 });
