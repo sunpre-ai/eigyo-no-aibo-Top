@@ -1,0 +1,17 @@
+{
+  "id": "top/quote-calendar-reader-20261208",
+  "date": "2026-12-08",
+  "title": "見積用で営業担当もカレンダーを確認できます",
+  "changes": [
+    "営業の相棒にログインすると、Googleカレンダーの個別共有がなくても、閲覧できる見積の作業枠・提出期限と、その他の予定の時間帯を日・週・月で確認できます。",
+    "新規受付からタグ欄を外しました。タグは受付後に見積物件の一覧で付けられます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/workspace.css",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}

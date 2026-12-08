@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-sales-preview-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-reader-20261208"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -788,20 +788,6 @@ document.addEventListener('click',e=>{
     quoteBrush=name;quoteNewLabel=name;
   }else return;
   quoteTagRefresh();
-});
-function quoteDraftTagPicker(d){
-  if(!quoteCanTag() && !isSalesQuoteEntryPreview())return '';
-  const value=d.boardTags || emptyQuoteTags();
-  return '<fieldset class="quote-intake-tags"><legend>受付時のタグ（任意）</legend>'+quoteTagNames().map(t=>
-    quoteTagButton('data-quote-draft-tag',t,t,value.stage===t || value.labels.includes(t))).join('')+'</fieldset>';
-}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-quote-draft-tag]');
-  if(!b || !salesQuoteDraft || (!quoteCanTag() && !isSalesQuoteEntryPreview()))return;
-  const value=salesQuoteDraft.boardTags ||= emptyQuoteTags(), t=b.dataset.quoteDraftTag;
-  if(quoteStages.includes(t))value.stage=value.stage===t?'':t;
-  else value.labels=value.labels.includes(t)?value.labels.filter(x=>x!==t):[...value.labels,t];
-  b.closest('fieldset').outerHTML=quoteDraftTagPicker(salesQuoteDraft);
 });
 function quotePropertyCards(quotes, calendar){
   const appointments = new Map();
@@ -1619,14 +1605,16 @@ document.addEventListener('click', async e => {
   .is-month .quote-calendar-cell{min-height:70px}
   .quote-calendar-cell small{display:block}
   .quote-calendar-chip{display:block;width:100%;min-height:24px;padding:3px 5px;text-align:left;overflow-wrap:anywhere;background:#ddf0e7;color:#153e30;cursor:grab}
-  .quote-calendar-cell{cursor:pointer}
-  .quote-calendar-cell:hover,.quote-calendar-cell.drag-target{background:#e3f2fd}
+  .quote-calendar-cell[data-quote-slot]{cursor:pointer}
+  .quote-calendar-cell[data-quote-slot]:hover,.quote-calendar-cell.drag-target{background:#e3f2fd}
   .quote-calendar-occupied{background:#e8ecf1}
   .quote-calendar-occupied:hover{background:#d8e2ed}
   .quote-calendar-cell.drag-target{outline:2px solid #246ca8;outline-offset:-2px}
   .quote-calendar-chip{min-width:0;min-height:24px;line-height:1.3}
   .is-week .quote-calendar-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .quote-calendar-chip:active{cursor:grabbing}
+  span.quote-calendar-chip{cursor:default}
+  .quote-calendar-deadline{color:#80440e}
+  button.quote-calendar-chip:active{cursor:grabbing}
 </style>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title"></dialog>
 <script>
@@ -1812,7 +1800,7 @@ document.addEventListener('click', async e => {
     function officeEventLabel(event) {
       return datetime(event.start).replace('T',' ') + ' ～ ' + datetime(event.end).replace('T',' ') + '　' + event.title;
     }
-    function officeGrid(entries, from, to, occupied) {
+    function officeGrid(entries, from, to, occupied, editable = true, deadlines = []) {
       const month = calendarMode === 'month';
       const items = new Map();
       const blocked = new Set();
@@ -1831,35 +1819,60 @@ document.addEventListener('click', async e => {
       for (const entry of entries) {
         const time = localTime(entry.start);
         const cell = officeSlot(entry.start);
-        const chip = button('office-edit', esc(time + ' ' + entry.title), entry.id,
-          'class="quote-calendar-chip" draggable="true" title="' + esc(time + ' ～ ' + localTime(entry.end) + ' ' + entry.title) + '"');
+        const label = esc(time + ' ' + entry.title);
+        const attrs = 'class="quote-calendar-chip" title="' + esc(time + ' ～ ' + localTime(entry.end) + ' ' + entry.title) + '"';
+        const chip = editable ? button('office-edit', label, entry.id, attrs + ' draggable="true"') : '<span ' + attrs + '>' + label + '</span>';
         items.set(cell, (items.get(cell) || '') + chip);
       }
       const header = label => '<div class="quote-calendar-heading">' + esc(label) + '</div>';
+      const occupiedLabel = editable ? 'ほかの予定あり' : '予定あり';
       const cell = (key, label, taken) => '<div class="quote-calendar-cell' +
-        (taken ? ' quote-calendar-occupied' : '') + '" data-quote-slot="' + esc(key) + '"' +
-        (taken ? ' title="ほかの予定あり"' : '') + '>' + label +
-        (taken && month ? '<small>ほかの予定あり</small>' : '') + (items.get(key) || '') + '</div>';
+        (taken ? ' quote-calendar-occupied' : '') + '"' + (editable ? ' data-quote-slot="' + esc(key) + '"' : '') +
+        (taken ? ' title="' + occupiedLabel + '"' : '') + '>' + label +
+        (taken && month && !items.has(key) ? '<small>' + occupiedLabel + '</small>' : '') + (items.get(key) || '') + '</div>';
       const days = [];
       for (let day = from; day < to; day = addDays(day, 1)) days.push(day);
       const dow = day => new Date(day + 'T00:00:00Z').getUTCDay();
+      const due = new Map();
+      for (const deadline of deadlines) {
+        due.set(deadline.day, (due.get(deadline.day) || '') + '<small class="quote-calendar-deadline">提出期限：' + esc(deadline.site) + '</small>');
+      }
       let html;
       if (month) {
         html = weekdays.map(header).join('') + '<div></div>'.repeat(dow(from)) +
-          days.map((day, d) => cell(day, '<small>' + Number(day.slice(-2)) + '</small>', occupiedDays.has(d))).join('');
+          days.map((day, d) => cell(day, '<small>' + Number(day.slice(-2)) + '</small>' + (due.get(day) || ''), occupiedDays.has(d))).join('');
       } else {
         html = header('時刻') + days.map(day => header(day.slice(5).replace('-', '/') + '（' + weekdays[dow(day)] + '）')).join('');
+        if (due.size) html += header('提出期限') + days.map(day => '<div class="quote-calendar-cell">' + (due.get(day) || '') + '</div>').join('');
         for (let i = 0; i < 48; i++) {
           const time = String(Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? ':30' : ':00');
           html += '<div class="quote-calendar-hour" data-grid-hour="' + time + '">' + time + '</div>' +
             days.map((day, d) => cell(day + 'T' + time, '', blocked.has(d * 48 + i))).join('');
         }
       }
-      return '<details data-quote-move-timing' + (lastMoveTiming ? '' : ' hidden') + '><summary>直前の移動の保存時間</summary><p>' +
+      const instructions = editable ? '<details data-quote-move-timing' + (lastMoveTiming ? '' : ' hidden') + '><summary>直前の移動の保存時間</summary><p>' +
         esc(lastMoveTiming) + '</p></details>' + '<p data-quote-move-status role="status"' + (movingId ? '' : ' hidden') + '>予定を保存中…</p>' +
-        '<p>予定はドラッグで移動・保存、クリックで予定名・日時の編集や削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' +
-        (occupied.length ? '<p class="small">灰色の枠には、ほかの予定が入っています。</p>' : '') +
+        '<p>予定はドラッグで移動・保存、クリックで予定名・日時の編集や削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' :
+        '<p class="small">閲覧用の予定表です。見積作業と提出期限を表示します。</p>';
+      return instructions +
+        (occupied.length ? '<p class="small">灰色の枠には予定が入っています。</p>' : '') +
         '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : calendarMode==='day'?'is-day':'is-week') + '">' + html + '</div></div>';
+    }
+    function officeReaderGrid(calendar, from, to) {
+      if (calendar.error || error) return '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す');
+      if (loadedWindow !== [from,to].join()) return '<p role="status">予定を読み込んでいます…</p>';
+      const projects = new Map([...(data.quoteBoard?.rows || []), ...(data.projects || [])].map(p => [p.id,p]));
+      const entries = [...(calendar.entries || [])];
+      const ownIds = new Set(entries.map(e => e.id));
+      for (const event of calendar.caseEntries || []) {
+        const project = projects.get(event.projectId);
+        if (!project || ownIds.has(event.id) || localDate(event.start) < from || localDate(event.start) >= to) continue;
+        entries.push({...event, title:project.site || '見積作業'});
+      }
+      const deadlines = (calendar.intakePlan?.deadlines || []).filter(d => projects.has(d.id) && d.day >= from && d.day < to)
+        .map(d => ({day:d.day,site:projects.get(d.id).site || '見積'}));
+      return (calendar.caseError ? '<p role="alert">物件の作業予定を取得できませんでした。</p>' + button('refresh','読み直す') : '') +
+        officeGrid(entries, from, to, calendar.busy || [], false, deadlines);
     }
     function intakePlanNotice(plan) {
       if (!plan) return '';
@@ -1898,18 +1911,19 @@ document.addEventListener('click', async e => {
         intakePlanNotice(calendar.intakePlan) +
         (calendar.pending ? '<p role="status">' + (calendar.error ? esc(calendar.error) : '予定を追加・移動するための情報を読み込んでいます…') + '</p>' : '') +
         (calendarEditing && calendar.canEdit === true ? officeGrid(entries, from, to, loadedWindow === [from, to].join() ? calendar.busy || [] : []) :
+        calendar.canEdit === false ? officeReaderGrid(calendar, from, to) : calendar.pending && role === '営業' ? '' :
         '<iframe title="北川さんのGoogleカレンダー" src="' + url +
         '" style="display:block;width:100%;height:clamp(480px,70vh,800px);border:0"></iframe>') +
         (calendar.busy?.length && loadedWindow === [from, to].join() ?
           '<details><summary>この期間のほかの予定時間（' + calendar.busy.length + '件）</summary><ul>' +
           calendar.busy.map(e => '<li>' + esc(datetime(e.start).replace('T',' ')) + ' ～ ' +
           esc(datetime(e.end).replace('T',' ')) + '</li>').join('') + '</ul></details>' : '') +
-        '<h3>'+(calendar.teamControl?'変更できる予定':'自分が登録した予定')+'</h3>' +
+        (calendar.canEdit === false ? '' : '<h3>'+(calendar.teamControl?'変更できる予定':'自分が登録した予定')+'</h3>' +
         (calendar.pending ? (calendar.error ? '' : '<p role="status">作業予定を読み込んでいます…</p>') : calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
         entries.length ? '<ul>' + entries.map(event => '<li><span data-quote-event-label="' + esc(event.id) + '">' +
           esc(officeEventLabel(event)) + '</span> ' + (calendar.canEdit===true ? button('office-edit','予定を編集',event.id) : '') +
           (event.projectId && visible().some(p=>p.id===event.projectId) ? ' <button data-case="'+esc(event.projectId)+'">案件詳細</button>' : '') + '</li>').join('') + '</ul>' :
-        '<p>この期間に営業の相棒から登録した予定はありません。</p>') + '</section>';
+        '<p>この期間に営業の相棒から登録した予定はありません。</p>')) + '</section>';
     }
     function officeClockOptions(count, selected) {
       return Array.from({length: count}, (_, i) => {
@@ -2997,7 +3011,7 @@ function salesQuoteEntryPanel() {
     '<div>' + input('deadline', '見積期限（必須）', 'date', 'required min="'+escape(d.receivedDate)+'"') + '<div class="deadline-shortcuts" aria-label="本日からの見積期限の候補"><button type="button" data-sales-quote-days="1">明日</button><button type="button" data-sales-quote-days="3">3日後</button><button type="button" data-sales-quote-days="7">1週間後</button></div><p class="small">選んだ日付は変更できます。</p></div>' +
     (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
       '<option value="' + escape(p.alias) + '" ' + (d.cad === p.alias ? 'selected' : '') + '>' + escape(p.name) + '</option>').join('') + '</select></label>' ) +
-    '</div><label>備考（任意）<textarea name="note" rows="3" maxlength="1000" placeholder="差し替え図面や引き継ぎ事項">'+escape(d.note || '')+'</textarea></label><p class="small">金額・原価は備考に記入しないでください。</p>'+quoteDraftTagPicker(d)+'<div id="sales-quote-customer-check">'+quoteCustomerCheckHtml(d.customer)+'</div><p class="small">CADが決まると担当者へ見積依頼のお知らせが届きます。</p><details class="entry-options"><summary>分かる範囲で追加入力（坪数・仕様など）</summary><div class="grid">' +
+    '</div><label>備考（任意）<textarea name="note" rows="3" maxlength="1000" placeholder="差し替え図面や引き継ぎ事項">'+escape(d.note || '')+'</textarea></label><p class="small">金額・原価は備考に記入しないでください。</p><div id="sales-quote-customer-check">'+quoteCustomerCheckHtml(d.customer)+'</div><p class="small">CADが決まると担当者へ見積依頼のお知らせが届きます。</p><details class="entry-options"><summary>分かる範囲で追加入力（坪数・仕様など）</summary><div class="grid">' +
     input('floor', '階数', 'text', 'maxlength="30" list="sales-quote-floors"') + '<datalist id="sales-quote-floors"><option value="平屋"></option><option value="2階建て"></option><option value="3階建て"></option></datalist>' + input('spec', '仕様', 'text', 'maxlength="200"') +
     input('area', '坪数', 'number', 'min="0" max="1000000" step="any"') +
     input('shipping', '第一出荷予定日', 'date') + input('erection', '上棟予定日', 'date') +
@@ -3060,7 +3074,6 @@ document.addEventListener('submit', e => {
   const requestId = salesQuoteDraft.requestId, salesAlias = input.salesAlias;
   delete input.salesAlias;
   if (input.note?.trim()) input.shareRemark=true;
-  if (salesQuoteDraft.boardTags && quoteCanTag()) input.boardTags=salesQuoteDraft.boardTags;
   task(async () => {
     const result = role !== '営業'
       ? await rpc('createAdminQuote', token, requestId, input, salesAlias, role)

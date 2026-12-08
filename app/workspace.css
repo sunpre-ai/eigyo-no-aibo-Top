@@ -255,10 +255,10 @@
 .sales-quote-entry textarea{width:100%;box-sizing:border-box}
 #quote-property-list>.quote-top{border-bottom:3px solid #aa8052}
 .quote-tag-bar{padding:12px;background:#faf6eb;border:1px solid #d8c5a6;border-radius:10px;margin:12px 0}
-.quote-tag-modes,.quote-tag-picks,.quote-card-labels,.quote-intake-tags,.quote-custom-tag{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.quote-tag-modes{margin-bottom:8px}.quote-tag-bar button,.quote-intake-tags button{min-height:34px}
-.quote-tag-bar [aria-pressed=true],.quote-intake-tags [aria-pressed=true]{background:#245943;color:white;border-color:#245943}
-.quote-custom-tag{margin-top:8px}.quote-intake-tags{border:1px solid #c6b292;margin:12px 0;border-radius:8px}
+.quote-tag-modes,.quote-tag-picks,.quote-card-labels,.quote-custom-tag{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.quote-tag-modes{margin-bottom:8px}.quote-tag-bar button{min-height:34px}
+.quote-tag-bar [aria-pressed=true]{background:#245943;color:white;border-color:#245943}
+.quote-custom-tag{margin-top:8px}
 .quote-property{position:relative;border-inline-start:5px solid #507b91}
 .quote-property[data-stage="積算待ち"]{border-inline-start-color:#a56d30}.quote-property[data-stage="見積もり完了"]{border-inline-start-color:#527653}
 .quote-property>header{background:#f0f5f3}.quote-property[data-stage="積算待ち"]>header{background:#f9efdc}
