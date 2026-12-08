@@ -92,12 +92,18 @@
 
     async function sync(force = false) {
       const start = context();
-      if (!start || checking || (!force && lastCheck && now() - lastCheck < 60000)) return;
+      if (!start) {
+        options.status?.('inactive');
+        return;
+      }
+      if (checking || (!force && lastCheck && now() - lastCheck < 60000)) return;
       const job = {};
       checking = job;
       lastCheck = now();
       const valid = () => current(start) && checking === job;
+      const status = state => options.status?.(state, Boolean(records['dashboard:details']));
       try {
+        status('authorizing');
         const stamp = await options.fetch(start, []);
         if (!valid()) return;
         if (!stamp?.available || stamp.role !== start.role || !stamp.permissions) {
@@ -106,6 +112,7 @@
           records = Object.create(null);
           if (previouslyAuthorized) options.permissionsChanged?.();
           await persist(() => disk.remove(start.scope));
+          if (valid()) status('unavailable');
           return;
         }
         if (permissions !== stamp.permissions) {
@@ -126,8 +133,16 @@
         revision = stamp.revision;
         today = stamp.today;
         const missing = options.views(start).filter(name => records['dashboard:' + name]?.revision !== revision);
-        for (let i = 0; i < missing.length; i += 4) {
-          const page = await options.fetch(start, missing.slice(i, i + 4));
+        if (stamp.syncedAt <= 0) {
+          status('source');
+          return;
+        }
+        for (let i = 0; i < missing.length;) {
+          // ほかの画面の集計と分け、案件詳細を先に使えるようにする。
+          const group = missing.slice(i, i + (missing[i] === 'details' ? 1 : 4));
+          i += group.length;
+          status(group[0] === 'details' ? 'details' : 'views');
+          const page = await options.fetch(start, group);
           if (!valid()) return;
           if (page?.permissions !== permissions || page?.revision !== revision) {
             if (page?.permissions !== permissions) {
@@ -137,14 +152,20 @@
               await persist(() => disk.remove(start.scope));
             }
             lastCheck = 0;
+            if (valid()) status('retry');
             return;
           }
           for (const [name, snapshot] of Object.entries(page.views || {}))
             remember('dashboard:' + name, snapshot, page.syncedAt, start, revision);
         }
-        if (valid()) options.prefetch?.(start);
-      } catch (_) {
+        if (valid()) {
+          status(options.views(start).some(name => !records['dashboard:' + name]) ? 'partial' : 'ready');
+          options.prefetch?.(start);
+        }
+      } catch (error) {
         // 通信が切れても認証済みの画面では、現在の利用者に照合済みの控えを表示する。
+        if (valid()) status(['CONNECTION', 'BUSINESS_ERROR', 'INVALID', 'SESSION_EXPIRED'].includes(error?.code) ?
+          error.code.toLowerCase().replaceAll('_', '-') : 'retry');
       } finally {
         if (checking === job) checking = undefined;
       }
