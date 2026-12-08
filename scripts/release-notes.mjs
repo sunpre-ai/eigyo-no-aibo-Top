@@ -92,6 +92,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!base && process.env.GITHUB_EVENT_PATH) {
       const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
       base = event.pull_request?.base?.sha || (/^[a-f0-9]{40}$/.test(event.before || '') && !/^0+$/.test(event.before) ? event.before : undefined);
+      // 作業ブランチではPR全体を比較する。同じPR内の追加修正に別記事を要求しない。
+      if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF !== 'refs/heads/main') base = git('merge-base', 'origin/main', 'HEAD');
       if (process.env.GITHUB_EVENT_NAME === 'pull_request' && !base) throw Error('PRの比較元を確認できません');
     }
     checkRepository(command, base);
