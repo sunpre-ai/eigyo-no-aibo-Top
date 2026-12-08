@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-role-view-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="notebook-draft-check-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -298,7 +298,7 @@ async function task(fn,title='更新中です',options={}){
 async function load(){try{await loadData();}catch(e){if(String(e.message||e).includes('ログインの有効期限')){clearLoginStorage();token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;$('app').hidden=true;$('login').hidden=false;}throw e;}finally{if(!busy)hideLoading();}}
 let dashboardLoadPromise=null;let dashboardLoadKey='';
 async function loadData(){const key=pwaViewKey();if(dashboardLoadPromise&&dashboardLoadKey===key)return dashboardLoadPromise;dashboardLoadKey=key;const pending=performDashboardLoad_();dashboardLoadPromise=pending;try{return await pending;}finally{if(dashboardLoadPromise===pending)dashboardLoadPromise=null;}}
-async function performDashboardLoad_(){const expectedToken=token,expectedPreview=JSON.stringify(previewSelection),expectedRole=role,expectedPrioritySequence=nextSchedulePriorityRead();const view=pwaTargetView(),key=pwaViewKey(view),started=performance.now(),read=++pwaDashboardRead;const notebook=window.aiboViewNotebookState,notebookScope=notebook?.authorized();const {snapshot,daily,lists}=await pwaReadDashboard(view,expectedToken);if(read!==pwaDashboardRead||pwaViewKey()!==key||token!==expectedToken||JSON.stringify(previewSelection)!==expectedPreview||role!==expectedRole)return;if(window.aiboPersonalCompanion?.state().applying&&window.aiboPersonalCompanion.hasEdits())return;pwaAcceptDashboard(snapshot,view,daily,started,lists);if(notebookScope&&view.name!=='legacy'){const name=view.name==='detail'?'detail:'+view.caseId:view.name==='overview'?'home':view.name;notebook.remember('dashboard:'+name,snapshot,lists?.syncedAt||Date.now(),notebookScope);}snapshot.schedulePriority=mergeSchedulePrioritySnapshot(snapshot.schedulePriority,expectedPrioritySequence,!!snapshot.adminPreview);data=snapshot;$('project-data-warning').hidden=!snapshot.projectRowsUnavailable;data.notifications=mergeNotificationSnapshot(data.notifications);$('pwa-startup').hidden=true;$('login').hidden=true;$('app').hidden=false;$('user').textContent=data.adminPreview?data.adminUser.name+'（管理者）':data.user.name;const old=role;role=data.activeRole||(data.user.roles.includes(old)?old:data.user.roles[0]);const rootRoles=data.adminUser?.roles||data.user.roles;$('role').innerHTML=rootRoles.map(r=>'<option value="'+escape(r)+'">'+escape(r)+'</option>').join('')+(data.previewPeople||[]).map(p=>'<option value="preview:'+escape(p.role)+':'+escape(p.alias)+'">'+(p.role==='CAD'?'図面':'営業')+'：'+escape(p.name)+(p.cadLeader?'（リーダー）':'')+'（試験運用・閲覧）</option>').join('');$('role').value=data.adminPreview?'preview:'+data.adminPreview.role+':'+data.adminPreview.alias:role;updateNotificationBadge();startNotificationPolling();if(tab==='cad-monthly'&&cadMonthlyState?.month)cadMonthlyState=await pwaNotebookRead('getCadMonthly',token,cadMonthlyState.month);if(tab==='performance'&&salesMonthlyState?.month)salesMonthlyState=await pwaNotebookRead('getSalesMonthly',token,salesMonthlyState.month);render();window.aiboPersonalCompanion?.adopt(lists?.personal,lists?.syncedAt);setTimeout(pwaReadPreparedQuietly,1200);}
+async function performDashboardLoad_(){const expectedToken=token,expectedPreview=JSON.stringify(previewSelection),expectedRole=role,expectedPrioritySequence=nextSchedulePriorityRead();const view=pwaTargetView(),key=pwaViewKey(view),started=performance.now(),read=++pwaDashboardRead;const notebook=window.aiboViewNotebookState,notebookScope=notebook?.authorized();const {snapshot,daily,lists}=await pwaReadDashboard(view,expectedToken);if(read!==pwaDashboardRead||pwaViewKey()!==key||token!==expectedToken||JSON.stringify(previewSelection)!==expectedPreview||role!==expectedRole)return;if(window.aiboPersonalCompanion?.state().applying&&window.aiboPersonalCompanion.hasEdits())return;pwaAcceptDashboard(snapshot,view,daily,started,lists,notebookScope);if(notebookScope&&view.name!=='legacy'){const name=view.name==='detail'?'detail:'+view.caseId:view.name==='overview'?'home':view.name;notebook.remember('dashboard:'+name,snapshot,lists?.syncedAt||Date.now(),notebookScope);}snapshot.schedulePriority=mergeSchedulePrioritySnapshot(snapshot.schedulePriority,expectedPrioritySequence,!!snapshot.adminPreview);data=snapshot;$('project-data-warning').hidden=!snapshot.projectRowsUnavailable;data.notifications=mergeNotificationSnapshot(data.notifications);$('pwa-startup').hidden=true;$('login').hidden=true;$('app').hidden=false;$('user').textContent=data.adminPreview?data.adminUser.name+'（管理者）':data.user.name;const old=role;role=data.activeRole||(data.user.roles.includes(old)?old:data.user.roles[0]);const rootRoles=data.adminUser?.roles||data.user.roles;$('role').innerHTML=rootRoles.map(r=>'<option value="'+escape(r)+'">'+escape(r)+'</option>').join('')+(data.previewPeople||[]).map(p=>'<option value="preview:'+escape(p.role)+':'+escape(p.alias)+'">'+(p.role==='CAD'?'図面':'営業')+'：'+escape(p.name)+(p.cadLeader?'（リーダー）':'')+'（試験運用・閲覧）</option>').join('');$('role').value=data.adminPreview?'preview:'+data.adminPreview.role+':'+data.adminPreview.alias:role;updateNotificationBadge();startNotificationPolling();if(tab==='cad-monthly'&&cadMonthlyState?.month)cadMonthlyState=await pwaNotebookRead('getCadMonthly',token,cadMonthlyState.month);if(tab==='performance'&&salesMonthlyState?.month)salesMonthlyState=await pwaNotebookRead('getSalesMonthly',token,salesMonthlyState.month);render();window.aiboPersonalCompanion?.adopt(lists?.personal,lists?.syncedAt);setTimeout(pwaReadPreparedQuietly,1200);}
 function applyPreviewReadOnly(){const preview=!!data?.adminPreview,review=!!data?.readOnlyReview,banner=$('admin-preview-banner');banner.hidden=!preview&&!review;if(preview||review){banner.textContent=review?'閲覧専用：全体や各担当者の画面を確認できます。保存・確認済み登録・通知送信はできません。上の「表示する役割」で確認する画面を選んでください。':'🧪 試験運用の画面確認：'+data.adminPreview.name+'さんの'+(role==='CAD'?'CAD':'営業')+'画面を閲覧中（登録・変更はできません）。管理者画面へ戻るには上の「表示する役割」で管理者を選んでください。日程変更は閲覧できますが、通常のお知らせは本人の画面で確認します。';document.querySelectorAll('#content form input,#content form select,#content form textarea,#content form button').forEach(e=>{if(e.closest('#sales-quote-entry-form[data-entry-preview]') && e.type!=='submit')return;if(e.closest('#daily-date-form')||e.closest('#cad-month-form')||e.closest('#sales-month-form')||e.closest('#sales-movement-month-form'))return;e.disabled=true;});document.querySelectorAll('[data-companion-check],[data-companion-action],[data-evening-check],[data-evening-edit]').forEach(e=>e.disabled=true);$('notifications').disabled=false;}}
 function updateMainNavigation(){
   const current=selected&&['home','cases'].includes(tab)?'cases':tab;
@@ -309,7 +309,7 @@ function updateMainNavigation(){
   });
   $('menu-toggle').textContent='☰ メニュー'+(label?'（表示中：'+label+'）':'');
 }
-function render(){if(!pwaEnsureDashboardView())return;if(!window.aiboReleaseNotesView)pwaSetupReleaseNotes();window.aiboReleaseNotesView.sync(token);document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();pwaRestoreFormDrafts();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
+function render(){if(!pwaEnsureDashboardView())return;if(!window.aiboReleaseNotesView)pwaSetupReleaseNotes();window.aiboReleaseNotesView.sync(token);document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();pwaRestoreFormDrafts();pwaDraftRecheckNotice();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
 function canCommunicate(p,wanted){return !!p&&!data.adminPreview&&role===wanted&&data.user.roles.includes(wanted)&&(wanted==='営業'?p.sales:p.cad)===data.user.alias}
 function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias||canControlTeamQuote(p))}
 function canSales(p){return !data.adminPreview&&role==='営業'&&(!p||!p.archived)&&data.user.roles.includes('営業')&&(!p||p.sales===data.user.alias)}
@@ -930,7 +930,7 @@ function legacyQuotePage(ps,calendar){
     (role==='管理者'?managerUnassignedQuotesHome(ps)+'<details><summary>管理者の進捗一覧を開く</summary>'+managerProgress(ps,'見積')+'</details>':'');
 }
 function renderPage(){if(tab==='updates'){pwaAdjustNavigation();window.aiboReleaseNotesView.open(token);return;}if(pwaRenderPrimaryView())return;updatePastControl();if(tab==='prevention'){$('content').innerHTML=preventionPage();return;}if(tab==='cancellations'){$('content').innerHTML=orderCancellationsPage();return;}$('schedule-nav').hidden=role!=='営業';if(tab==='schedule'){if(role==='営業'){$('content').innerHTML=salesSchedulePage();return;}tab='home';}$('cad-monthly-nav').hidden=!['管理者','CAD'].includes(role);if(tab==='cad-monthly'){$('content').innerHTML=cadMonthlyPage();return;}$('performance-nav').hidden=!['営業','管理者'].includes(role);if(tab==='performance'){if(!['営業','管理者'].includes(role))tab='home';else{$('content').innerHTML=salesMonthlyPage();return;}}if(tab==='notifications'){$('content').innerHTML=notificationPage();return;}const ps=visible();$('cad-team-nav').hidden=!(role==='CAD'&&data.user.cadLeader);if(tab==='cad-team'){if(role!=='CAD'||!data.user.cadLeader){tab='home';}else{$('content').innerHTML=selected?detail(data.projects.find(p=>p.id===selected)):cadTeamOverview();return;}}$('daily-nav').hidden=!['営業','管理者'].includes(role);if(tab==='daily'&&!['営業','管理者'].includes(role))tab='home';if(tab==='daily'){$('content').innerHTML=dailyPage();updateDailyCaseCandidates();dailyCaseMode();return}$('prospect-nav').hidden=!['営業','管理者'].includes(role);if(tab==='troubles'){selected='';$('content').innerHTML=troublePage();return}if(tab==='prospects'&&!['営業','管理者'].includes(role))tab='home';if(tab==='prospects'){selected='';$('content').innerHTML=prospectOverview()+prospectForm();return}if(tab==='quotes'){quoteWorkspace.paint(quotePage(ps));return}if(role==='管理者'&&selected){const chosen=data.projects.find(p=>p.id===selected&&p.source==='見積');if(chosen){$('content').innerHTML=detail(chosen);return;}}if(role==='管理者'){selected='';$('content').innerHTML=tab==='questions'?caseQuestionPage(ps):tab==='cases'?managerCustomerSummary()+managerProgress(ps)+erectionSalesHome(ps):managerHome(ps);return}if(selected){const p=ps.find(p=>p.id===selected);if(p){$('content').innerHTML=detail(p);return}selected=''}if(tab==='questions'){$('content').innerHTML=caseQuestionPage(ps);return}const qs=data.questions.filter(q=>questionNeedsAction(q)&&ps.some(p=>p.id===q[1])),reports=data.reports.filter(r=>r[7]==='営業未確認'&&ps.some(p=>p.id===r[1])),quotes=ps.filter(p=>p.outcome==='見積'),orders=ps.filter(p=>p.outcome==='受注');const date=new Date(data.today+'T00:00:00Z'),soon=new Date(date);soon.setUTCDate(date.getUTCDate()+3);const due=quotes.filter(p=>p.quoteDeadline&&p.quoteDeadline<=soon.toISOString().slice(0,10)&&!['見積提出','値段交渉'].includes(p.stage));$('content').innerHTML=(['home','overview'].includes(tab)?quoteCadAssignmentHome(ps)+cadCompletedAreaHome()+cadDelayHome(data.projects)+workFocusHome(ps)+todayWorkHome(ps)+'<details class="home-work-overview"><summary>工程別の進捗・予定・チームの情報を見る</summary>'+adminDigestHome()+shipmentProgressHome(ps)+cadWorkTodayHome()+leaderDrawingHome()+(role==='CAD'&&data.user.cadLeader?'<section class="panel"><h2>👥 CADリーダー：全体の進捗確認</h2><p>全体 '+data.projects.filter(p=>p.outcome!=='失注'&&!p.salesRecorded&&(showPast||!pastOrder(p))).length+'件 ／ CADの未解決の困りごと '+data.troubles.filter(t=>t.status!=='解決済').length+'件</p><button class="primary" data-tab="cad-team">CAD全員の進捗を見る</button></section>':'')+drawingBatchPanel()+(['営業','CAD'].includes(role)?salesPlanHome():'')+salesCompanionHome()+coordinationHome(ps)+operationalHome(ps)+specialMaterialHome(ps)+teamSummary(ps)+monthlyPerformanceHome()+cadMonthlySection()+prospectOverview()+troubleSummary()+preventionHome()+followupHome(ps)+erectionSalesHome(ps)+postponedErections(ps)+'<h2>今日の案件・確認事項</h2><div class="stats"><div>確認依頼<strong>'+qs.length+'件</strong></div><div>図面入力完了・営業未確認<strong>'+reports.length+'件</strong></div><div>見積期限3日以内・超過<strong>'+due.length+'件</strong></div></div>'+due.map(p=>'<article class="'+(p.quoteDeadline<data.today?'late':'warn')+'"><h3>'+escape(p.customer)+' / '+escape(p.site)+'</h3><p>見積提出期限：'+escape(p.quoteDeadline)+'</p><button data-case="'+p.id+'">案件を開く</button></article>').join('')+reports.map(report).join('')+'</details>':'')+(['home','overview'].includes(tab)?'':drawingBatchPanel())+'<h2>案件</h2><p class="small">見積は図面入力待ちがあり期限の早い受注先から表示します。受注先内は受付日順です。受注・上棟済枠は上棟日の昇順、同じ日なら初回出荷日の昇順です。</p><div class="row">'+['見積','受注','上棟済','失注'].map(f=>'<button '+(f===filter?'class="primary"':'')+' data-filter="'+f+'">'+f+'物件 '+ps.filter(p=>matchesBucket(p,f)).length+'件</button>').join('')+'</div><section class="grid">'+groupedCaseCards(ps.filter(p=>matchesBucket(p,filter)))+'</section>'}
-$('refresh').onclick=()=>pwaRefreshDashboard();$('logout').onclick=()=>task(async()=>{await rpc('logout',token);void window.aiboViewNotebookState?.forget();token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;showPast=false;clearLoginStorage();salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;tab='home';selected='';$('app').hidden=true;$('login').hidden=false;pwaClearPreparedLists();showPwaLogin()});$('role').onchange=()=>task(async()=>{const choice=$('role').value;const parts=choice.split(':');previewSelection=parts[0]==='preview'?{role:parts[1],alias:parts.slice(2).join(':')}:null;role=previewSelection?.role||choice;tab='home';selected='';cadMonthlyState=null;salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;showPast=false;await load();message('');});
+$('refresh').onclick=()=>pwaRefreshDashboard();$('logout').onclick=()=>task(async()=>{await rpc('logout',token);void window.aiboViewNotebookState?.forget();token='';previewSelection=null;clearInterval(notificationTimer);notificationTimer=null;showPast=false;clearLoginStorage();salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;tab='home';selected='';$('app').hidden=true;$('login').hidden=false;pwaClearPreparedLists();showPwaLogin()});$('role').onchange=()=>task(async()=>{const choice=$('role').value;pwaHideRestoredDrafts();const parts=choice.split(':');previewSelection=parts[0]==='preview'?{role:parts[1],alias:parts.slice(2).join(':')}:null;role=previewSelection?.role||choice;tab='home';selected='';cadMonthlyState=null;salesMonthlyState=null;dailyState=null;dailyPreview='';dailyViewing=false;showPast=false;await load();message('');});
 function quotePreviewNavigation(button) {
   if (button.closest('#quote-office-calendar'))
     return ['day', 'week', 'month', 'previous', 'next', 'refresh'].includes(button.dataset.q);
@@ -3345,7 +3345,7 @@ async function pwaReadDashboard(view, expectedToken){
   ]);
   return {snapshot,daily};
 }
-function pwaAcceptDashboard(snapshot,view,daily,started,lists){
+function pwaAcceptDashboard(snapshot,view,daily,started,lists,notebookScope){
   if(!lists&&pwaListRefresh)pwaInvalidateDetailViews(true);
   if(!lists&&window.aiboPersonalCompanion?.state().pending&&!window.aiboPersonalCompanion.state().applying)window.aiboPersonalCompanion.invalidate();
   const scope=pwaDisplayScope(snapshot.activeRole);
@@ -3368,6 +3368,7 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists){
     pwaLists[view.name==='overview'?'home':view.name]={value:snapshot,at:Date.now()};
   }
   pwaApplyConfirmedReports(snapshot);
+  const draftProof=!lists&&notebookScope?pwaCaseDraftProof(snapshot,view,notebookScope):null;
   if(view.name!=='legacy'){
     snapshot.projects??=[];
     snapshot.notifications??=previous?.notifications||{unread:0,items:[]};
@@ -3379,7 +3380,8 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists){
     if(pwaLists?.scope!==scope)pwaLists={scope};
     pwaLists['detail:'+view.caseId]={value:snapshot,at:Date.now()};
   }
-  pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name};
+  pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name,draftProof};
+  if(draftProof?.denied)window.aiboViewNotebookState.discardCaseDrafts(view.caseId,notebookScope);
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs=String(Math.round(performance.now()-started));
   delete $('content').dataset.pwaOverviewLoading;
@@ -3459,7 +3461,8 @@ function pwaEnsureDashboardView(){
     pwaApplySharedNotebook(view);
     window.aiboPersonalCompanion?.applyOnNavigation();
   }
-  if(pwaRestoreListView(view))return true;
+  const hasHeldDraft=view.name==='detail'&&window.aiboViewNotebookState?.hasHeldCaseDraft(view.caseId);
+  if(!hasHeldDraft&&pwaRestoreListView(view))return true;
   if(pwaPendingView?.key===key){
     if(pwaIsOverviewSection(view)&&$('content').dataset.pwaOverviewLoading!==view.name)
       pwaViewStatus(view);
@@ -4132,14 +4135,29 @@ async function pwaNotebookRead(method,...args){
   if(Date.now()-cached.at>=270000)void fetch().catch(()=>{});
   return structuredClone(cached.value);
 }
-const pwaRestoredDraftForms=new WeakSet(),pwaDirtyDraftForms=new WeakSet();
-function pwaFormDraft(form){
+const pwaRestoredDraftForms=new WeakMap(),pwaDirtyDraftForms=new WeakSet();
+function pwaCaseDraftProof(snapshot,view,current){
+  if(view.name!=='detail'||previewSelection||tab==='quotes'||snapshot.adminPreview||snapshot.readOnlyReview||
+    snapshot.activeRole!==current.role||!Array.isArray(snapshot.user?.roles)||!snapshot.user.roles.includes(current.role)||
+    typeof snapshot.user?.alias!=='string'||!snapshot.user.alias||
+    snapshot.projectRowsUnavailable!==false||!Array.isArray(snapshot.projects)||
+    !['questions','reports','siteVisits','customerMistakeHistory'].every(name=>Array.isArray(snapshot[name]))||
+    !window.aiboViewNotebookState.draftAuthorized(current))return null;
+  if(!snapshot.projects.length)return {caseId:view.caseId,current,denied:true};
+  const [project]=snapshot.projects;
+  if(snapshot.projects.length!==1||project?.id!==view.caseId||project.source!=='データ'||
+    typeof project.outcome!=='string'||typeof project.sales!=='string'||typeof project.cad!=='string')return null;
+  if(project.archived||project.sourceMissing||project.cancelled||project.outcome!=='受注')return null;
+  return {caseId:view.caseId,current,
+    denied:current.role!=='管理者'&&project[current.role==='営業'?'sales':'cad']!==snapshot.user.alias};
+}
+function pwaFormDraft(form,requireAuthorization=true){
   if(form?.hasAttribute('data-entry-preview'))return null;
   if(!form?.closest('#content')||form.matches('#daily-date-form,#cad-month-form,#sales-month-form,[data-case-progress],form:has(input[type="file"])'))return null;
   const current=window.aiboViewNotebookState?.authorized();
   const identity=Object.entries(form.dataset).find(([name,value])=>value&&
     !['savingNotebook','savingProgress'].includes(name));
-  if(!current||(!form.id&&!identity))return null;
+  if((requireAuthorization&&!current)||(!form.id&&!identity))return null;
   const key='draft:'+JSON.stringify([tab,selected,form.id,identity]);
   const fields=[...form.elements].filter(el=>el.name&&
     (el.tagName==='SELECT'||el.tagName==='TEXTAREA'||
@@ -4153,20 +4171,30 @@ function pwaRememberFormDraft(form){
   if(!form)return;
   pwaDirtyDraftForms.add(form);
   const draft=pwaFormDraft(form);
-  if(!draft||!draft.fields.length)return;
+  if(!draft||!draft.fields.length||window.aiboViewNotebookState.hasHeldDraft(draft.key))return;
   const values=draft.fields.map(el=>[el.name,el.value,el.checked]);
   window.aiboViewNotebookState.remember(draft.key,{revision:draft.revision,values},Date.now(),draft.current);
 }
+function pwaDraftFieldsMatch(saved,draft){
+  return saved?.revision===draft.revision&&Array.isArray(saved.values)&&
+    JSON.stringify(saved.values.map(row=>row?.[0]))===JSON.stringify(draft.fields.map(el=>el.name));
+}
 function pwaRestoreFormDrafts(){
-  if(!window.aiboViewNotebookState?.authorized())return;
+  const book=window.aiboViewNotebookState;
+  if(!book?.authorized())return;
+  const proof=pwaLoadedView?.draftProof;
   for(const form of $('content').querySelectorAll('form')){
     if(pwaRestoredDraftForms.has(form)||pwaDirtyDraftForms.has(form))continue;
     const draft=pwaFormDraft(form);
-    if(!draft)continue;
-    pwaRestoredDraftForms.add(form);
-    const saved=window.aiboViewNotebookState.record(draft.key)?.value;
-    if(!saved||saved.revision!==draft.revision||
-      JSON.stringify(saved.values.map(([name])=>name))!==JSON.stringify(draft.fields.map(el=>el.name)))continue;
+    if(!draft||!draft.fields.length)continue;
+    let saved=book.record(draft.key)?.value;
+    if(!saved&&proof&&!proof.denied&&proof.caseId===selected&&pwaLoadedView.key===pwaViewKey()&&
+      !draft.fields.some(el=>el.matches(':disabled'))&&
+      [...form.elements].some(el=>el.type==='submit'&&!el.matches(':disabled')))
+      saved=book.recoverDraft(draft.key,proof.current,value=>pwaDraftFieldsMatch(value,draft));
+    if(!pwaDraftFieldsMatch(saved,draft))continue;
+    const baseline=draft.fields.map(el=>[el,el.value,el.checked]);
+    pwaRestoredDraftForms.set(form,{draft,baseline});
     draft.fields.forEach((el,i)=>{
       if(el.disabled)return;
       const [,value,checked]=saved.values[i];
@@ -4174,6 +4202,48 @@ function pwaRestoreFormDrafts(){
       else el.value=value;
     });
   }
+}
+function pwaHideRestoredDrafts(){
+  if(tab==='quotes')return;
+  for(const form of $('content').querySelectorAll('form')){
+    const restored=pwaRestoredDraftForms.get(form);
+    if(!restored)continue;
+    for(const [el,value,checked] of restored.baseline){
+      if(el.type==='checkbox'||el.type==='radio')el.checked=checked;
+      else el.value=value;
+    }
+    pwaRestoredDraftForms.delete(form);
+    pwaDirtyDraftForms.delete(form);
+    window.aiboPersonalCompanion?.savedForm(form);
+  }
+}
+function pwaDraftSubmitGuard(event){
+  if(tab==='quotes')return;
+  const form=event.target,book=window.aiboViewNotebookState;
+  if(!book)return;
+  const restored=pwaRestoredDraftForms.get(form),draft=pwaFormDraft(form,false);
+  const blocked=(restored&&!book.draftAuthorized(restored.draft.current))||(draft&&book.hasHeldDraft(draft.key));
+  if(!blocked)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  message('下書きの編集権限を確認できません。最新情報を取得してから保存してください。');
+}
+function pwaDraftRecheckNotice(){
+  const content=$('content'),book=window.aiboViewNotebookState;
+  const held=book?.hasHeldCaseDraft(pwaTargetView().caseId)||
+    [...content.querySelectorAll('form')].some(form=>book?.hasHeldDraft(pwaFormDraft(form,false)?.key));
+  const previous=$('pwa-draft-recheck');
+  if(!held){previous?.remove();return;}
+  if(previous)return;
+  const panel=document.createElement('p');
+  panel.id='pwa-draft-recheck';panel.className='small';
+  panel.setAttribute('role','status');
+  panel.textContent='下書きは手元にあります。最新の編集権限と入力欄を確認できた場合に復元します。';
+  const button=document.createElement('button');
+  button.type='button';button.textContent='最新情報を取得する';
+  button.onclick=()=>pwaRefreshDashboard();
+  panel.append(' ',button);
+  content.prepend(panel);
 }
 function pwaDiscardFormDraft(form,draft){
   if(!draft)return;
@@ -4331,10 +4401,15 @@ window.aiboViewNotebookState=window.aiboViewNotebook.create({
       !details&&!['inactive','unavailable'].includes(state)?'次の同期で作業ノートの準備を再試行します':'';
     progress.hidden=!progress.textContent;
   },
-  prefetch:current=>{pwaRestoreFormDrafts();void pwaPrepareNotebookLookups(current);},
+  draftsHeld:()=>{pwaHideRestoredDrafts();pwaDraftRecheckNotice();},
+  draftsReady:()=>{pwaRestoreFormDrafts();pwaDraftRecheckNotice();},
+  prefetch:current=>{void pwaPrepareNotebookLookups(current);},
   permissionsChanged:()=>{
     pwaLists=null;
     pwaLoadedView=null;
+    pwaPendingView=null;
+    dashboardLoadKey='';
+    pwaDashboardRead++;
     pwaSharedNotebook=pwaSharedNotebookCheck=null;
     window.aiboPersonalCompanion?.invalidate();
     render();
@@ -4343,6 +4418,7 @@ window.aiboViewNotebookState=window.aiboViewNotebook.create({
 window.addEventListener('aibo-session-expired',()=>{void window.aiboViewNotebookState.forget();});
 window.addEventListener('aibo-business-saved',()=>window.aiboViewNotebookState.discardLookups());
 document.addEventListener('input',event=>pwaRememberFormDraft(event.target.form));
+document.addEventListener('submit',pwaDraftSubmitGuard,true);
 if(token)openPwaDashboard();else showPwaLogin();
 </script>
 </body></html>

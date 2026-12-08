@@ -44,11 +44,24 @@
     };
   }
 
+  const isDraft = name => name.startsWith('draft:');
+  function draftRoute(name) {
+    try {
+      const route = JSON.parse(name.slice('draft:'.length));
+      return Array.isArray(route) ? route : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  const retainDraft = name => isDraft(name) && draftRoute(name)[0] !== 'quotes';
+  const draftCase = name => retainDraft(name) ? draftRoute(name)[1] : '';
+
   function create(options) {
     const disk = options.storage || storage();
     const now = options.now || Date.now;
     let active, revision = '', lastCheck = 0, checking, permissions = '', today = '', lookupVersion = 0;
     let records = Object.create(null);
+    let heldDrafts = new Map(), draftGeneration = 0, draftTrusted = false;
     const scopes = new Set();
     let writes = Promise.resolve();
 
@@ -58,6 +71,9 @@
         permissions = revision = today = '';
         lastCheck = 0;
         records = Object.create(null);
+        heldDrafts = new Map();
+        draftGeneration++;
+        draftTrusted = false;
         checking = undefined;
       }
       active = next;
@@ -80,14 +96,34 @@
       return !!context() && !!permissions;
     }
 
+    function draftAuthorized(expected) {
+      return !!expected && current(expected) && draftTrusted &&
+        expected.permissions === permissions && expected.draftGeneration === draftGeneration;
+    }
+
+    function holdDrafts() {
+      draftTrusted = false;
+      draftGeneration++;
+      for (const [name, entry] of Object.entries(records)) {
+        if (!retainDraft(name)) continue;
+        heldDrafts.set(name, entry);
+        delete records[name];
+      }
+      options.draftsHeld?.();
+    }
+
     function remember(name, value, at, expected = active, appliedRevision = '') {
       if (!expected || !current(expected) || !permissions || !value ||
           expected.permissions && expected.permissions !== permissions ||
+          retainDraft(name) && !draftAuthorized(expected) ||
           name.startsWith('lookup:') && expected.lookupVersion !== lookupVersion) return;
       if (records[name]?.at > at) return;
       records[name] = { value: structuredClone(value), at, revision: appliedRevision };
       const entry = { scope: expected.scope, name, permissions, record: records[name] };
-      void persist(() => current(expected) && permissions === entry.permissions ? disk.write(entry) : null);
+      // 入力イベントを受け付けた時点の保管先へ先に書く。ログアウトの削除も同じ順序で実行する。
+      if (retainDraft(name)) heldDrafts.delete(name);
+      void persist(() => retainDraft(name) || current(expected) && permissions === entry.permissions ?
+        disk.write(entry) : null);
     }
 
     async function sync(force = false) {
@@ -106,30 +142,49 @@
         status('authorizing');
         const stamp = await options.fetch(start, []);
         if (!valid()) return;
-        if (!stamp?.available || stamp.role !== start.role || !stamp.permissions) {
+        if (stamp?.available !== true || stamp.role !== start.role ||
+            typeof stamp.permissions !== 'string' || !stamp.permissions ||
+            typeof stamp.revision !== 'string' || !stamp.revision ||
+            typeof stamp.syncedAt !== 'number') {
           const previouslyAuthorized = !!permissions;
+          holdDrafts();
           permissions = revision = today = '';
           records = Object.create(null);
           if (previouslyAuthorized) options.permissionsChanged?.();
-          await persist(() => disk.remove(start.scope));
+          await persist(() => disk.remove(start.scope, name => !retainDraft(name)));
           if (valid()) status('unavailable');
           return;
         }
         if (permissions !== stamp.permissions) {
           const old = permissions;
+          holdDrafts();
           records = Object.create(null);
           permissions = '';
+          await writes;
           const saved = await disk.read(start.scope).catch(() => []);
           if (!valid()) return;
-          if (old && old !== stamp.permissions || saved.some(entry => entry.permissions !== stamp.permissions)) {
-            options.permissionsChanged?.();
-            await persist(() => disk.remove(start.scope));
-            if (!valid()) return;
-          } else {
-            for (const entry of saved) records[entry.name] = entry.record;
+          const changed = old && old !== stamp.permissions ||
+            saved.some(entry => !retainDraft(entry.name) && entry.permissions !== stamp.permissions);
+          for (const entry of saved) {
+            if (retainDraft(entry.name)) {
+              if (changed || draftCase(entry.name) || entry.permissions !== stamp.permissions ||
+                  heldDrafts.has(entry.name)) {
+                heldDrafts.set(entry.name, entry.record);
+                continue;
+              }
+            }
+            if (entry.permissions === stamp.permissions) records[entry.name] = entry.record;
           }
           permissions = stamp.permissions;
+          draftTrusted = true;
+          if (changed) {
+            // 閲覧用の古い控えだけを破棄する。下書きは最新の編集画面で再照合する。
+            void persist(() => disk.remove(start.scope, name => !retainDraft(name)));
+            options.permissionsChanged?.();
+          }
         }
+        draftTrusted = true;
+        options.draftsReady?.();
         revision = stamp.revision;
         today = stamp.today;
         const missing = options.views(start).filter(name => records['dashboard:' + name]?.revision !== revision);
@@ -146,10 +201,11 @@
           if (!valid()) return;
           if (page?.permissions !== permissions || page?.revision !== revision) {
             if (page?.permissions !== permissions) {
+              holdDrafts();
               permissions = '';
               records = Object.create(null);
               options.permissionsChanged?.();
-              await persist(() => disk.remove(start.scope));
+              await persist(() => disk.remove(start.scope, name => !retainDraft(name)));
             }
             lastCheck = 0;
             if (valid()) status('retry');
@@ -164,8 +220,11 @@
         }
       } catch (error) {
         // 通信が切れても認証済みの画面では、現在の利用者に照合済みの控えを表示する。
-        if (valid()) status(['CONNECTION', 'BUSINESS_ERROR', 'INVALID', 'SESSION_EXPIRED'].includes(error?.code) ?
-          error.code.toLowerCase().replaceAll('_', '-') : 'retry');
+        if (valid()) {
+          holdDrafts();
+          status(['CONNECTION', 'BUSINESS_ERROR', 'INVALID', 'SESSION_EXPIRED'].includes(error?.code) ?
+            error.code.toLowerCase().replaceAll('_', '-') : 'retry');
+        }
       } finally {
         if (checking === job) checking = undefined;
       }
@@ -173,6 +232,7 @@
 
     function record(name) {
       if (!canUse()) return null;
+      if (retainDraft(name) && !draftTrusted) return null;
       const entry = records[name];
       if (name.startsWith('dashboard:') && today && entry?.value.today && entry.value.today !== today)
         return null;
@@ -180,11 +240,36 @@
     }
 
     function authorized() {
-      return canUse() ? { ...active, permissions, lookupVersion } : null;
+      return canUse() ? { ...active, permissions, lookupVersion, draftGeneration } : null;
+    }
+
+    function hasHeldDraft(name) {
+      return !!context() && heldDrafts.has(name);
+    }
+
+    function hasHeldCaseDraft(caseId) {
+      return !!context() && !!caseId && [...heldDrafts.keys()].some(name => draftCase(name) === caseId);
+    }
+
+    function recoverDraft(name, proof, matches) {
+      if (!draftAuthorized(proof)) return null;
+      const entry = heldDrafts.get(name);
+      if (!entry || !matches(entry.value)) return null;
+      remember(name, entry.value, entry.at, proof);
+      return records[name]?.value || null;
+    }
+
+    function discardCaseDrafts(caseId, proof) {
+      if (!caseId || !draftAuthorized(proof)) return;
+      const matches = name => draftCase(name) === caseId;
+      for (const name of heldDrafts.keys()) if (matches(name)) heldDrafts.delete(name);
+      for (const name of Object.keys(records)) if (matches(name)) delete records[name];
+      void persist(() => disk.remove(proof.scope, matches));
     }
 
     function discard(name, expected) {
-      if (!expected || !current(expected) || permissions !== expected.permissions || !records[name]) return;
+      if (!expected || !current(expected) || permissions !== expected.permissions ||
+          retainDraft(name) && !draftAuthorized(expected) || !records[name]) return;
       delete records[name];
       void persist(() => current(expected) && permissions === expected.permissions ?
         disk.remove(expected.scope, key => key === name) : null);
@@ -209,10 +294,14 @@
       checking = undefined;
       permissions = revision = today = '';
       records = Object.create(null);
+      heldDrafts = new Map();
+      draftTrusted = false;
+      draftGeneration++;
       return persist(() => Promise.all(remove.map(scope => disk.remove(scope))));
     }
 
-    return Object.freeze({ sync, record, remember, discard, discardLookups, forget, authorized });
+    return Object.freeze({ sync, record, remember, discard, discardLookups, forget, authorized,
+      draftAuthorized, hasHeldDraft, hasHeldCaseDraft, recoverDraft, discardCaseDrafts });
   }
   window.aiboViewNotebook = Object.freeze({ create });
 })();

@@ -1,0 +1,17 @@
+{
+  "id": "top/notebook-draft-check-20261209",
+  "date": "2026-12-09",
+  "title": "担当変更があっても編集中の下書きを保持",
+  "changes": [
+    "別の案件で担当が変わっても、編集中の受注案件を引き続き編集できる場合は、開き直すと下書きが戻ります。",
+    "編集権限や入力欄を確認できないときは下書きを保留し、画面に案内を表示します。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/view-notebook.js",
+    "tests/view-notebook.test.cjs"
+  ]
+}
