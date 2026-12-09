@@ -34,7 +34,8 @@ test('見積の取得を待つ間にカレンダーだけを表示し、予定�
   const start = html.indexOf('const quoteWorkspace =');
   vm.runInContext(html.slice(start,html.indexOf('</script>',start)), context);
   const first = vm.runInContext('quoteWorkspace.view()',context);
-  assert.match(first,/<iframe[^>]+calendar\.google\.com/);
+  assert.match(first,/北川さんのカレンダー/);
+  assert.doesNotMatch(first,/<iframe/);
   assert.doesNotMatch(first,/data-q="office-new"/);
   assert.doesNotMatch(first,/この期間に営業の相棒から登録した予定はありません/);
   assert.equal(jobs.length,1);
@@ -145,9 +146,9 @@ test('予定取得の通信失敗でも取得済みの物件を残し、再取�
   const tasks=[];
   const data={today:'2026-12-05',projects:[{id:'fixture'}]};
   const ctx=vm.createContext({data,token:'fixture',role:'CAD',selected:'',tab:'quotes',previewSelection:null,
-    $:()=>({querySelector:()=>true}),document:{getElementById:()=>({}),addEventListener(){}},setInterval(){},
+    $:()=>({querySelector:()=>({})}),document:{getElementById:()=>({}),addEventListener(){}},setInterval(){},
     URLSearchParams,escape:String,queueMicrotask:f=>tasks.push(f),rpc:()=>getWorkspace(),pwaNotebookRead:()=>getWorkspace(),
-    visible:()=>data.projects,legacyQuotePage:(ps,calendar)=>ps[0].id+(calendar?'予定操作可':'予定操作待ち')});
+    visible:()=>data.projects,legacyQuotePage:(ps,calendar)=>ps[0].id+(calendar && !calendar.pending?'予定操作可':'予定操作待ち')});
   const start=html.indexOf('const quoteWorkspace =');
   vm.runInContext(html.slice(start,html.indexOf('</script>',start)),ctx);
   const view=()=>vm.runInContext('quoteWorkspace.view()',ctx);
@@ -155,7 +156,7 @@ test('予定取得の通信失敗でも取得済みの物件を残し、再取�
   getWorkspace=async()=>{throw Error('通信できませんでした。接続を確認してください。')};
   await tasks.shift()();
   assert.match(view(),/fixture予定操作待ち/);
-  assert.match(view(),/受付・予定を読み直す/);
+  assert.match(view(),/予定を読み直す/);
   getWorkspace=async()=>({enabled:false,tabCalendar:{calendarId:'fixture',caseEntries:[],entries:[],busy:[]}});
   await vm.runInContext('quoteWorkspace.refresh()',ctx);
   assert.match(view(),/fixture予定操作可/);
@@ -248,4 +249,41 @@ test('進捗・任意タグは物件IDに結び付き、同時にCAD・営業で
   assert.deepEqual(Array.from(ctx.filteredQuoteCards([a,b]),v=>v.id),['a']);
   vm.runInContext("quoteListFilter.tag='見積もり完了'",ctx);
   assert.deepEqual(Array.from(ctx.filteredQuoteCards([a,b]),v=>v.id),['b']);
+});
+
+test('営業の新規受付は端末の履歴が空でも一文字から受注先を選べる',()=>{
+  const c=vm.createContext({role:'営業',data:{quoteCustomerNames:['架空工務店','架空ホーム','別会社']},escape:String});
+  const start=html.indexOf('function quoteCustomerCompareKey(');
+  vm.runInContext(html.slice(start,html.indexOf('function similarQuoteCustomers(',start)),c);
+  const options=c.quoteEntrySuggestions('架');
+  assert.match(options,/data-sales-quote-customer-choice="架空ホーム"/);
+  assert.match(options,/架空工務店/);
+  assert.doesNotMatch(options,/別会社/);
+  assert.equal(c.quoteEntrySuggestions(''),'');
+});
+
+test('ホームに接続先のヒントがなくても一覧取得中に予定取得を開始し、二重起動しない',()=>{
+  const tasks=[];
+  const c=vm.createContext({role:'営業',token:'session',data:{today:'2026-12-09'},previewSelection:null,
+    document:{getElementById(){},addEventListener(){}},setInterval(){},queueMicrotask:fn=>tasks.push(fn),escape:String});
+  const start=html.indexOf('const quoteWorkspace =');
+  vm.runInContext(html.slice(start,html.indexOf('</script>',start)),c);
+  const pending=vm.runInContext("quoteWorkspace.pendingDashboard('一覧取得中')",c);
+  assert.ok(pending.indexOf('一覧取得中')<pending.indexOf('北川さんのカレンダー'));
+  assert.doesNotMatch(pending,/<iframe|<form/);
+  vm.runInContext('quoteWorkspace.view()',c);
+  assert.equal(tasks.length,1);
+});
+test('同じ社員・期間のカレンダー先読みとタブの取得を1通信にまとめる',async()=>{
+  const book={authorized:()=>({session:'t',scope:'営業甲',role:'営業'}),record(){},remember(){}};
+  let calls=0,release;
+  const c=vm.createContext({role:'営業',previewSelection:null,pwaListRefresh:null,window:{aiboViewNotebookState:book},
+    rpc:()=>{calls++;return new Promise(resolve=>{release=resolve;});}});
+  const start=html.indexOf('const pwaQuoteLookupPending=');
+  vm.runInContext(html.slice(start,html.indexOf('const pwaRestoredDraftForms',start)),c);
+  const read=()=>c.pwaNotebookRead('getQuoteWorkspace','t','2026-12-09','2026-12-16');
+  const readers=[read(),read()];
+  assert.equal(calls,1);
+  release('予定');assert.deepEqual(await Promise.all(readers),['予定','予定']);
+  const next=read();assert.equal(calls,2);release('最新');assert.equal(await next,'最新');
 });
