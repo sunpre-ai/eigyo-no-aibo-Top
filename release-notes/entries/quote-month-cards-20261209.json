@@ -1,0 +1,8 @@
+{
+  "id": "top/quote-month-cards-20261209",
+  "date": "2026-12-09",
+  "title": "見積カレンダーの提出期限を物件ごとに区切りました",
+  "changes": ["月表示では同じ日にある提出期限が別々の枠に並びます。工務店名と現場名が入った期限は、現場名を押すと予定名の全文を確認できます。"],
+  "requires": [],
+  "files": ["app/index.html", "app/update.html", "app/service-worker.js", "tests/quote-calendar-move.test.cjs"]
+}
