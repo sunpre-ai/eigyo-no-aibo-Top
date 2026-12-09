@@ -1,0 +1,15 @@
+{
+  "id": "top/quote-trash-20261209",
+  "date": "2026-12-09",
+  "title": "見積物件を削除済みに移して復元できます",
+  "changes": [
+    "物件の「削除済みに移す」を押すと全員の見積一覧から外れます。水金さんと担当営業本人が「削除済み」から一覧に戻せます。台帳の行と登録済みの予定は残ります。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}

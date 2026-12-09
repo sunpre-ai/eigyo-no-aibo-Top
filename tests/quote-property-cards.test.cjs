@@ -86,6 +86,13 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   assert.match(shared,/value="高" selected/);
   assert.match(shared,/data-quote-priority="peer"/);
   assert.doesNotMatch(shared,/data-q="office-case"|data-case="peer"/);
+  sandbox.data.quoteBoard.trash={'1':{deleted:true,rev:1,canChange:true,site:'削除した棟',number:'0012'},'2':{deleted:false,rev:0,canChange:true}};
+  const trash=sandbox.legacyQuotePage(cases,cal);
+  assert.match(trash,/data-quote-restore="1"/);
+  assert.match(trash,/data-quote-remove="2"/);
+  assert.doesNotMatch(trash,/data-case="1"|data-quote-remove="peer"/);
+  sandbox.data.quoteBoard.trash['1'].canChange=false;
+  assert.doesNotMatch(sandbox.legacyQuotePage(cases,cal),/data-quote-restore|削除した棟/);
   delete sandbox.data.quoteBoard;
   assert.doesNotMatch(sandbox.legacyQuotePage(cases,null),/data-q="office-case"/);
   vm.runInContext("quoteListFilter.search='0013'",sandbox);
