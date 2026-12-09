@@ -56,6 +56,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-past-weeks-20261209",
+      "date": "2026-12-09",
+      "title": "月カレンダーの過ぎた週を小さく表示します",
+      "changes": [
+        "日本時間の日曜日から新しい週を表示します。過ぎた週の日付を押すと、その週の予定を開けます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-role-view-20261209",
       "date": "2026-12-09",
       "title": "担当者の見積画面を選んで確認できます",
