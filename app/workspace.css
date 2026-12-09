@@ -275,3 +275,7 @@
 #content:has(> .sales-quote-entry)>.quote-board-heading{grid-column:1/-1;grid-row:1}
 #content:has(> .quote-board-heading)>.sales-quote-entry{grid-row:2/span 8}
 #quote-property-results{max-height:72vh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable}
+.pwa-quote-mail-settings { margin-block: .75rem; }
+.pwa-quote-mail-settings fieldset { display: grid; gap: .5rem; margin-block: .5rem; }
+.pwa-quote-mail-settings label { display: flex; align-items: center; gap: .5rem; }
+.pwa-quote-mail-settings input[type="checkbox"] { width: auto; min-height: auto; }

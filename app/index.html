@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-past-weeks-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-mail-settings-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -309,7 +309,7 @@ function updateMainNavigation(){
   });
   $('menu-toggle').textContent='☰ メニュー'+(label?'（表示中：'+label+'）':'');
 }
-function render(){if(!pwaEnsureDashboardView())return;if(!window.aiboReleaseNotesView)pwaSetupReleaseNotes();window.aiboReleaseNotesView.sync(token);document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"));updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();pwaRestoreFormDrafts();pwaDraftRecheckNotice();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
+function render(){if(!pwaEnsureDashboardView())return;if(!window.aiboReleaseNotesView)pwaSetupReleaseNotes();window.aiboReleaseNotesView.sync(token);document.body.classList.toggle('app-open',!!data);if(data?.prevention){const n=data.prevention.unread;$('prevention-nav').textContent='🛡 ミス・再発防止'+(n?' 🔴 '+n:'');}renderPage();refreshSchedulePriority();if(window.aiboOperations.productionRead||!selected&&['home','overview'].includes(tab))refreshTodayErections();else $('today-erections').hidden=true;pwaUpdateListSync();updateMainNavigation();window.aiboWorkspace.update(tab,selected,!data?.adminPreview&&data?.user?.roles.includes("管理者"),!!data?.user&&!previewSelection&&!data.adminPreview&&!data.readOnlyReview);updateEveningPlanPrompt();dailyEntryReady();availabilityFormFill(false);planTravelToggle();document.querySelectorAll('[data-companion]').forEach(companionFields);applyPreviewReadOnly();pwaRestoreFormDrafts();pwaDraftRecheckNotice();window.aiboOperations.restrictEditing();window.aiboPersonalCompanion?.sync();}
 function canCommunicate(p,wanted){return !!p&&!data.adminPreview&&role===wanted&&data.user.roles.includes(wanted)&&(wanted==='営業'?p.sales:p.cad)===data.user.alias}
 function canCAD(p){return !data.adminPreview&&role==='CAD'&&(!p||!p.archived)&&data.user.roles.includes('CAD')&&(!p||p.cad===data.user.alias||canControlTeamQuote(p))}
 function canSales(p){return !data.adminPreview&&role==='営業'&&(!p||!p.archived)&&data.user.roles.includes('営業')&&(!p||p.sales===data.user.alias)}
@@ -3501,7 +3501,7 @@ function pwaViewStatus(view,error){
     message(error.message);
   }
   updateMainNavigation();
-  window.aiboWorkspace.update(tab,selected,false);
+  window.aiboWorkspace.update(tab,selected,false,!!data?.user&&!previewSelection&&!data.adminPreview&&!data.readOnlyReview);
 }
 function pwaEnsureDashboardView(){
   if(window.aiboOperations.productionRead||!data||!token)return true;

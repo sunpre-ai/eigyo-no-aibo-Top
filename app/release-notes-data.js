@@ -46,6 +46,18 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-mail-settings-20261209",
+      "date": "2026-12-09",
+      "title": "自分に届く見積メールを種類ごとに選べます",
+      "changes": [
+        "CAD担当の決定依頼や再見積など、メールで受け取りたい連絡を選べます。"
+      ],
+      "action": "「設定」から「見積メールの受信設定」を開き、受け取りたい種類にチェックを入れて保存してください。",
+      "requires": [
+        "gas/quote-mail-recipient-20261209"
+      ]
+    },
+    {
       "id": "top/quote-month-cards-20261209",
       "date": "2026-12-09",
       "title": "見積カレンダーの提出期限を物件ごとに区切りました",
