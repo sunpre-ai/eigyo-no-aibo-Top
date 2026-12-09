@@ -1,0 +1,16 @@
+{
+  "id": "top/quote-tab-load-20261209",
+  "date": "2026-12-09",
+  "title": "見積一覧と予定表を並行して読み込みます",
+  "changes": [
+    "見積用を開くと一覧とカレンダーを同時に読み始めます。物件の詳細は開いたときに表示します。",
+    "新規受付では、受注先名を一文字入力すると一致する候補をアプリ内で選べます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}
