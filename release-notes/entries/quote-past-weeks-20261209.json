@@ -1,0 +1,15 @@
+{
+  "id": "top/quote-past-weeks-20261209",
+  "date": "2026-12-09",
+  "title": "月カレンダーの過ぎた週を小さく表示します",
+  "changes": [
+    "日本時間の日曜日から新しい週を表示します。過ぎた週の日付を押すと、その週の予定を開けます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-calendar-move.test.cjs"
+  ]
+}

@@ -7,6 +7,23 @@ const html = fs.readFileSync('app/index.html', 'utf8');
 const source = html.slice(html.indexOf('    function overlaps(calendar'), html.indexOf("    document.addEventListener('drop'", html.indexOf('    function overlaps(calendar')));
 const times = { start: '2026-12-09T10:00', end: '2026-12-09T11:00' };
 
+test('月表示は日本時間の日曜から前週を折りたたみ、展開状態と予定を保持する', () => {
+  const day = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+  let now = Date.parse('2026-12-12T23:59:59+09:00');
+  class Clock extends Date { static now() { return now; } }
+  const c = vm.createContext({ Date: Clock, localDate: day, esc: String, weekdays: '日月火水木金土'.split(''),
+    calendarMode: 'month', document: { addEventListener() {} }, localTime: () => '09:00',
+    addDays: (d,n) => day(Date.parse(d+'T00:00:00+09:00')+n*86400000) });
+  vm.runInContext(html.slice(html.indexOf('    const expandedPastWeeks'), html.indexOf('    function officeReaderGrid')), c);
+  const render = () => c.officeGrid([], '2026-12-01', '2027-01-01', [], false, [{day:'2026-12-07',site:'架空棟'}]);
+  assert.doesNotMatch(render(), /data-quote-past-week="2026-12-06"/);
+  now += 1000;
+  assert.match(render(), /data-quote-past-week="2026-12-06"><summary>12\/06 ～ 12\/12 の予定[\s\S]*?架空棟[\s\S]*?<\/details>/);
+  vm.runInContext("expandedPastWeeks.add('2026-12-06')", c);
+  assert.match(render(), /data-quote-past-week="2026-12-06" open/);
+  assert.doesNotMatch(render(), /data-quote-past-week="2026-12-13"/);
+});
+
 test('月の終日欄は物件を先に出し、提出状況・元の件名・一般予定を個別に読める', () => {
   const start = html.indexOf('    function monthAllDayEvent(');
   const context = vm.createContext({ esc: s => s.replaceAll('<', '&lt;') });
