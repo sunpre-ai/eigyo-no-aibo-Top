@@ -35,6 +35,18 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-cad-filter-label-20261209",
+      "date": "2026-12-09",
+      "title": "見積のCAD担当の絞り込みに氏名を表示します",
+      "changes": [
+        "見積用のCAD担当欄で、担当している管理者の氏名も選べます。"
+      ],
+      "action": "",
+      "requires": [
+        "gas/quote-cad-filter-label-20261209"
+      ]
+    },
+    {
       "id": "top/quote-calendar-reader-20261208",
       "date": "2026-12-08",
       "title": "見積用で営業担当もカレンダーを確認できます",

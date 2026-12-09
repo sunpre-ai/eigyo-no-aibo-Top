@@ -180,6 +180,9 @@ test('見積の担当2条件と検索を併用し、期限・優先度・受付�
   assert.equal(ordered('oldest'),'bdaec');
   assert.deepEqual(rows.map(p=>p.id),['a','b','c','d','e','f','g']);
   assert.match(ctx.quoteOwnerSelect(rows,'cad','CAD担当',[{alias:'北',name:'北浦'}]),/value="北" selected>北浦/);
+  ctx.data.quoteBoard.cadFilterPeople=[{alias:'北',name:'試験担当者'}];
+  assert.match(ctx.quoteOwnerSelect(rows,'cad','CAD担当',[]),/value="北" selected>試験担当者/);
+  assert.equal(ordered('deadline'),'adbec');
   vm.runInContext("quoteListFilter.sales='不在'",ctx);
   assert.equal(ordered('deadline'),'');
 });

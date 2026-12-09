@@ -1,0 +1,17 @@
+{
+  "id": "top/quote-cad-filter-label-20261209",
+  "title": "見積のCAD担当の絞り込みに氏名を表示します",
+  "changes": [
+    "見積用のCAD担当欄で、担当している管理者の氏名も選べます。"
+  ],
+  "requires": [
+    "gas/quote-cad-filter-label-20261209"
+  ],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-property-cards.test.cjs"
+  ],
+  "date": "2026-12-09"
+}
