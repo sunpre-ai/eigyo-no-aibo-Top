@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="notebook-draft-check-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-month-cards-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1623,7 +1623,13 @@ document.addEventListener('click', async e => {
   .quote-calendar-chip{min-width:0;min-height:24px;line-height:1.3}
   .is-week .quote-calendar-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   span.quote-calendar-chip{cursor:default}
-  .quote-calendar-deadline{color:#80440e}
+  .quote-calendar-deadline{display:block;color:#80440e}
+  .quote-calendar-cell .quote-calendar-deadline,.is-month .quote-calendar-chip{margin-block:3px}
+  .quote-calendar-deadline{padding:3px 5px;border-inline-start:3px solid #a6682d;border-radius:4px;background:#fff2df;overflow-wrap:anywhere;line-height:1.35}
+  .quote-calendar-deadline summary{cursor:pointer;font-weight:600}
+  .quote-calendar-deadline summary:focus-visible{outline:2px solid currentColor}
+  .quote-calendar-deadline .quote-deadline-meta{display:block;font-size:.8em;margin-top:2px}
+  .quote-calendar-deadline .quote-deadline-full{display:block;margin-top:4px;border-top:1px solid #d9b995;padding-top:3px}
   button.quote-calendar-chip:active{cursor:grabbing}
 </style>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title"></dialog>
@@ -1810,6 +1816,16 @@ document.addEventListener('click', async e => {
     function officeEventLabel(event) {
       return datetime(event.start).replace('T',' ') + ' ～ ' + datetime(event.end).replace('T',' ') + '　' + event.title;
     }
+    function monthAllDayEvent(event) {
+      const title = event.title || '終日予定';
+      const match = /^【提出期限】\s*(.+?)\s+／\s+(.+)$/.exec(title);
+      if (!match) return '<span data-quote-readonly-event class="quote-calendar-deadline">' + esc(title) + '</span>';
+      const receipt = /\s*（\d{4}(・提出済み)?）$/.exec(match[2]);
+      const site = receipt ? match[2].slice(0, receipt.index) : match[2];
+      return '<details data-quote-readonly-event class="quote-calendar-deadline"><summary>' + esc(site) +
+        '<span class="quote-deadline-meta">' + (receipt?.[1] ? '提出済み' : '提出期限') +
+        '</span></summary><span class="quote-deadline-full">' + esc(title) + '</span></details>';
+    }
     function officeGrid(entries, from, to, occupied, editable = true, deadlines = [], sharedEvents = []) {
       const month = calendarMode === 'month';
       const items = new Map();
@@ -1854,7 +1870,7 @@ document.addEventListener('click', async e => {
           const target = event.allDay ? due : items;
           const slot = event.allDay || month ? day : begins ? officeSlot(start) : day + 'T00:00';
           const label = (event.allDay ? '' : time + ' ') + event.title;
-          const chip = '<span data-quote-readonly-event class="' + (event.allDay ? 'quote-calendar-deadline' : 'quote-calendar-chip') +
+          const chip = month && event.allDay ? monthAllDayEvent(event) : '<span data-quote-readonly-event class="' + (event.allDay ? 'quote-calendar-deadline' : 'quote-calendar-chip') +
             '" title="' + esc(officeEventLabel(event)) + '">' + esc(label) + '</span>';
           target.set(slot, (target.get(slot) || '') + chip);
         }

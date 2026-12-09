@@ -7,6 +7,18 @@ const html = fs.readFileSync('app/index.html', 'utf8');
 const source = html.slice(html.indexOf('    function overlaps(calendar'), html.indexOf("    document.addEventListener('drop'", html.indexOf('    function overlaps(calendar')));
 const times = { start: '2026-12-09T10:00', end: '2026-12-09T11:00' };
 
+test('月の終日欄は物件を先に出し、提出状況・元の件名・一般予定を個別に読める', () => {
+  const start = html.indexOf('    function monthAllDayEvent(');
+  const context = vm.createContext({ esc: s => s.replaceAll('<', '&lt;') });
+  vm.runInContext(html.slice(start, html.indexOf('    function officeGrid(', start)), context);
+  const titles = ['【提出期限】架空工務店 ／ 東棟（9001・提出済み）', '【提出期限】架空建設 ／ 西棟（在来）（9002）', '<研修>'];
+  const [east, west, other] = titles.map(title => context.monthAllDayEvent({ title }));
+  assert.match(east, /<summary>東棟<span[^>]*>提出済み</);
+  assert.match(west, /<summary>西棟（在来）<span[^>]*>提出期限</);
+  assert.ok(east.includes(titles[0]) && west.includes(titles[1]));
+  assert.match(other, /data-quote-readonly-event[^>]*>&lt;研修>/);
+});
+
 function fixture(rpc) {
   const entry = { id: 'event', etag: 'v1', title: '試験', projectId: 'case',
     start: '2026-12-05T09:00:00+09:00', end: '2026-12-05T10:00:00+09:00' };

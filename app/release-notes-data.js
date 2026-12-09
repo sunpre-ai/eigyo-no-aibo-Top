@@ -46,6 +46,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-month-cards-20261209",
+      "date": "2026-12-09",
+      "title": "見積カレンダーの提出期限を物件ごとに区切りました",
+      "changes": [
+        "月表示では同じ日にある提出期限が別々の枠に並びます。工務店名と現場名が入った期限は、現場名を押すと予定名の全文を確認できます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-role-view-20261209",
       "date": "2026-12-09",
       "title": "担当者の見積画面を選んで確認できます",
