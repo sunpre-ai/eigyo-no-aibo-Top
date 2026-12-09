@@ -12,6 +12,7 @@
   const icon = tab => '<svg class="pwa-nav-icon" aria-hidden="true" viewBox="0 0 24 24">' +
     (glyphs[tab] || glyphs.more) + '</svg>';
   let mobileNav, homeSummary, usagePanel;
+  let syncMailSettings;
   let taskActive = false, nextNavigation = null;
   const navSelector = '#main-nav [data-tab], #pwa-mobile-nav button, #notifications, #menu-toggle, #pwa-settings';
   const instantControl = '#menu-toggle, #pwa-settings, [data-destination="more"]';
@@ -89,6 +90,77 @@
     button.replaceChildren(text);
     button.insertAdjacentHTML('afterbegin', icon(tab));
   }
+  function setupQuoteMailSettings(controls) {
+    const panel = document.createElement('details');
+    panel.hidden = true;
+    panel.className = 'pwa-quote-mail-settings';
+    panel.innerHTML = '<summary>見積メールの受信設定</summary><p>メールで受け取る種類を選んでください。オフにしても「お知らせ」には届きます。</p>' +
+      '<form><fieldset><legend>受け取るメール</legend></fieldset><button type="submit">設定を保存</button></form>' +
+      '<p role="status" aria-live="polite"></p>';
+    controls.append(panel);
+    const form = panel.querySelector('form'), fields = panel.querySelector('fieldset');
+    const save = form.querySelector('button'), status = panel.querySelector('[role="status"]');
+    let session = '', generation = 0, baseline = new Map(), saving = false;
+    const clear = () => {
+      generation++;
+      baseline.clear();
+      fields.querySelectorAll('label').forEach(label => label.remove());
+      form.hidden = true;
+      status.textContent = '';
+    };
+    const current = (request, actor) => request === generation && session === actor &&
+      window.aiboOperations.token() === actor;
+    const changed = () => Object.fromEntries([...fields.querySelectorAll('input')].filter(
+      input => baseline.get(input.name) !== input.checked
+    ).map(input => [input.name, input.checked]));
+    const refreshSave = () => { save.disabled = saving || !Object.keys(changed()).length; };
+    panel.ontoggle = async () => {
+      if (!panel.open || !session || saving) return;
+      clear();
+      const request = generation, actor = session;
+      status.textContent = '設定を読み込み中…';
+      try {
+        const items = await window.aiboOperations.invoke('getQuoteMailPreferences', [actor]);
+        if (!current(request, actor)) return;
+        for (const item of items) {
+          const label = document.createElement('label'), input = document.createElement('input');
+          input.type = 'checkbox'; input.name = item.key; input.checked = item.enabled;
+          baseline.set(item.key, item.enabled);
+          label.append(input, ' ' + item.label);
+          fields.append(label);
+        }
+        form.hidden = false;
+        fields.disabled = false;
+        status.textContent = '';
+        refreshSave();
+      } catch (error) {
+        if (current(request, actor)) status.textContent = error.message + ' 閉じて開くと再試行できます。';
+      }
+    };
+    form.onchange = () => { status.textContent = ''; refreshSave(); };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const request = generation, actor = session, patch = changed();
+      if (!current(request, actor) || !actor || saving || !Object.keys(patch).length) return;
+      saving = true; fields.disabled = true; refreshSave(); status.textContent = '保存中…';
+      try {
+        await window.aiboOperations.invoke('saveQuoteMailPreferences', [actor, patch]);
+        if (current(request, actor)) {
+          Object.entries(patch).forEach(([key, value]) => baseline.set(key, value));
+          status.textContent = '見積メールの設定を保存しました。';
+        }
+      } catch (error) {
+        if (current(request, actor)) status.textContent = error.message;
+      } finally {
+        if (current(request, actor)) { saving = false; fields.disabled = false; refreshSave(); }
+      }
+    };
+    return enabled => {
+      const actor = enabled ? window.aiboOperations.token() : '';
+      if (session !== actor) { clear(); panel.open = false; saving = false; session = actor; }
+      panel.hidden = !actor;
+    };
+  }
   function setup() {
     if (mobileNav) return;
     const app = document.getElementById('app');
@@ -104,6 +176,7 @@
       if (controls.open) controls.scrollIntoView({ block: 'nearest' });
     });
     if (!window.aiboOperations.productionRead) setupUsage(controls);
+    if (!window.aiboOperations.productionRead) syncMailSettings = setupQuoteMailSettings(controls);
     const navigation = document.getElementById('main-nav');
     for (const button of navigation.querySelectorAll('button[data-tab]'))
       if (glyphs[button.dataset.tab])
@@ -142,8 +215,9 @@
     }
     app.append(mobileNav);
   }
-  function update(tab, selected, canCheckUsage) {
+  function update(tab, selected, canCheckUsage, canSetMail) {
     setup();
+    if (syncMailSettings) syncMailSettings(canSetMail);
     if (usagePanel) {
       usagePanel.hidden = !canCheckUsage;
       if (usagePanel.hidden) usagePanel.querySelector('[role="status"]').textContent = '';
