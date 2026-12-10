@@ -259,6 +259,11 @@
 .quote-tag-modes{margin-bottom:8px}.quote-tag-bar button{min-height:34px}
 .quote-tag-bar [aria-pressed=true]{background:#245943;color:white;border-color:#245943}
 .quote-custom-tag{margin-top:8px}
+.quote-new-summary{display:flex;align-items:center;gap:.5rem;margin:4px 0 10px;color:#863014;font-weight:700}
+.quote-new-badge{display:inline-block;border-radius:5px;background:#ac391a;color:#fff;font-size:.8rem;line-height:1.3;padding:.18rem .46rem;letter-spacing:.05em;vertical-align:middle}
+.quote-new-label{margin:0 .6rem 0 .35rem;font-weight:700;color:#863014}
+[data-quote-pick-status]:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:.6rem;background:#fff0cf;color:#503600}
+.quote-workspace:has([data-quote-pick-status]:not([hidden])) [data-quote-slot]:hover{background:#bce5d7;cursor:pointer}
 .quote-property{position:relative;border-inline-start:5px solid #507b91}
 .quote-property[data-stage="積算待ち"]{border-inline-start-color:#a56d30}.quote-property[data-stage="見積もり完了"]{border-inline-start-color:#527653}
 .quote-property>header{background:#f0f5f3}.quote-property[data-stage="積算待ち"]>header{background:#f9efdc}

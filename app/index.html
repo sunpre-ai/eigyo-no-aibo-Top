@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-tab-load-20261209"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-move-new-20261210"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -811,7 +811,7 @@ function quotePropertyCards(quotes, calendar){
       calendar?.pending ? '読み込み中' : calendar?.caseError || calendar?.error ? '取得できませんでした' : '未登録';
     const labels=quoteCardTags(p), painting=quoteTagMode==='apply' && quoteCanTag();
     const remark=data.quoteBoard?.remarks?.[p.id];
-    return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
+    return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+(quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'')+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
       '<dl><div><dt>受付番号</dt><dd>'+escape(p.receiptNumber || (data.quoteBoard?.pendingReceiptIds?.includes(p.id)?'採番待ち':'未登録'))+'</dd></div><div><dt>プラン番号</dt><dd>'+escape(version)+'</dd></div>'+
       '<div><dt>営業 ／ CAD</dt><dd>'+escape(p.sales || '未設定')+' ／ '+escape(p.cad || '未割当')+'</dd></div>'+
       '<div><dt>進捗</dt><dd>'+(p.outcome==='受注'?'受注 ／ ':'')+escape(caseVisualState(p).title)+'</dd></div>'+
@@ -838,7 +838,7 @@ document.addEventListener('toggle', e => {
   box.insertAdjacentHTML('beforeend','<div>'+body+'</div>');
   if (data.adminPreview || data.readOnlyReview) applyPreviewReadOnly();
 },true);
-const quoteListDefaults={search:'',stage:'',cad:'',sales:'',tag:'',extraTags:[],orders:false,sort:'deadline'};
+const quoteListDefaults={search:'',stage:'',cad:'',sales:'',tag:'',extraTags:[],orders:false,sort:'today'};
 let quoteListContext='', quoteListFilter={...quoteListDefaults}, quoteListCalendar=null;
 
 function quoteCardDateTime(value){return new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));}
@@ -856,7 +856,13 @@ function quoteSortDate(a,b,descending=false){
   if(!a||!b)return Number(!a)-Number(!b);
   return descending?b.localeCompare(a):a.localeCompare(b);
 }
+function quoteReceivedToday(p){
+  return !!data.today && p.receivedDate===data.today && p.source==='見積' && p.outcome==='見積' &&
+    !p.archived && !p.cancelled && !p.sourceMissing;
+}
 function sortQuoteCards(rows,sort){
+  if(sort==='today')return rows.sort((a,b)=>Number(quoteReceivedToday(b))-Number(quoteReceivedToday(a))||
+    quoteSortDate(a.quoteDeadline,b.quoteDeadline));
   if(sort==='newest'||sort==='oldest')
     return rows.sort((a,b)=>quoteSortDate(a.receivedDate,b.receivedDate,sort==='newest'));
   const rank=p=>({'高':0,'中':1,'低':2})[data.quoteBoard?.priorities?.[p.id]?.level] ?? 3;
@@ -916,7 +922,9 @@ function filteredQuoteCards(ps){
 }
 function renderQuoteListRows(ps,calendar){
   const rows=filteredQuoteCards(ps);
-  return {count:rows.length,html:rows.length?quotePropertyCards(rows,calendar):'<p>該当する見積物件はありません。</p>'};
+  const fresh=rows.filter(quoteReceivedToday).length;
+  const notice=fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>本日受付 '+fresh+'件</div>':'';
+  return {count:rows.length,html:notice+(rows.length?quotePropertyCards(rows,calendar):'<p>該当する見積物件はありません。</p>')};
 }
 document.addEventListener('change',async e=>{
   const input=e.target;
@@ -961,7 +969,7 @@ function legacyQuotePage(ps,calendar){
     quoteOwnerSelect(board,'cad','CAD担当',data.quoteCadPeople)+quoteOwnerSelect(board,'sales','営業担当',data.salesPeople)+
     '<label>進捗<select data-quote-list-filter="stage"><option value="">すべての進捗</option>'+['CAD未割当',...stages].map(s=>'<option '+(quoteListFilter.stage===s?'selected':'')+'>'+escape(s)+'</option>').join('')+'</select></label>'+
     '<label>並べ替え<select data-quote-list-filter="sort">'+
-    [['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
+    [['today','本日受付を上に・期限順'],['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
       '<option value="'+value+'" '+(quoteListFilter.sort===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
     '<label><input type="checkbox" data-quote-list-filter="orders" '+(quoteListFilter.orders?'checked':'')+'>受注済みも表示</label></div>'+
     (calendar?.caseError?'<p role="alert">物件ごとの予定を取得できませんでした。<button data-q="refresh">読み直す</button></p>':'')+
@@ -1976,7 +1984,7 @@ document.addEventListener('click', async e => {
       }
       const instructions = editable ? '<details data-quote-move-timing' + (lastMoveTiming ? '' : ' hidden') + '><summary>直前の移動の保存時間</summary><p>' +
         esc(lastMoveTiming) + '</p></details>' + '<p data-quote-move-status role="status"' + (movingId ? '' : ' hidden') + '>予定を保存中…</p>' +
-        '<p>予定はドラッグで移動・保存、クリックで予定名・日時の編集や削除ができます。空き枠をクリックすると新しい予定を作成できます。</p>' :
+        '<p>作業予定はドラッグで移動できます。クリックして「カレンダーで移動先を選ぶ」も使えます。終日の提出期限は移動できません。</p><div data-quote-pick-status hidden role="status">移動先の空き枠を押すと保存します。<button type="button" data-q="office-pick-cancel">取消</button></div>' :
         '<p class="small">閲覧用の予定表です。</p>';
       return instructions +
         (occupied.length ? '<p class="small">灰色の枠には予定が入っています。</p>' : '') +
@@ -2044,7 +2052,7 @@ document.addEventListener('click', async e => {
           '<details><summary>この期間のほかの予定時間（' + calendar.busy.length + '件）</summary><ul>' +
           calendar.busy.map(e => '<li>' + esc(datetime(e.start).replace('T',' ')) + ' ～ ' +
           esc(datetime(e.end).replace('T',' ')) + '</li>').join('') + '</ul></details>' : '') +
-        (calendar.canEdit === false ? '' : '<h3>'+(calendar.teamControl?'変更できる予定':'自分が登録した予定')+'</h3>' +
+        (calendar.canEdit === false ? '' : '<h3>変更できる予定</h3>' +
         (calendar.pending ? (calendar.error ? '' : '<p role="status">作業予定を読み込んでいます…</p>') : calendar.error || error ? '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す') :
         entries.length ? '<ul>' + entries.map(event => '<li><span data-quote-event-label="' + esc(event.id) + '">' +
           esc(officeEventLabel(event)) + '</span> ' + (calendar.canEdit===true ? button('office-edit','予定を編集',event.id) : '') +
@@ -2067,13 +2075,23 @@ document.addEventListener('click', async e => {
       const day = range || data.today;
       const startAt = moved?.start || (event ? datetime(event.start) : day + 'T09:00');
       const endAt = moved?.end || (event ? datetime(event.end) : day + 'T10:00');
-      open(form(event ? '予定を編集' : '北川さんのカレンダーに予定を登録',
+      open(form(event?.moveOnly ? '見積作業の日時を変更' : event ? '予定を編集' : '北川さんのカレンダーに予定を登録',
         '<label>予定名<input name="title" required maxlength="160" value="' + esc(event?.title || (project ? (project.customer + ' ／ ' + project.site).slice(0,160) : '')) + '"></label><div class="quote-form-grid">' +
         officeDateTimeFields('start', '開始', startAt) + officeDateTimeFields('end', '終了', endAt) + '</div>' +
         '<label><input type="checkbox" name="overlap">重なりを確認して保存する</label>' +
-        (event ? button('office-delete', 'この予定を削除', event.id) : ''),
+        (event && model.tabCalendar.entries.some(e => e.id===event.id) && !moved ?
+          button('office-pick', 'カレンダーで移動先を選ぶ', event.id) : '') +
+        (event && !event.moveOnly ? button('office-delete', 'この予定を削除', event.id) : ''),
         'office-save', event?.id || ''));
       const editor = dialog.querySelector('form');
+      if (event?.moveOnly) editor.elements.title.readOnly = true;
+      const pick = editor.querySelector('[data-q="office-pick"]');
+      if (pick) {
+        const initial = new URLSearchParams(new FormData(editor)).toString();
+        const check = () => { pick.disabled = new URLSearchParams(new FormData(editor)).toString() !== initial; };
+        editor.addEventListener('input', check);
+        editor.addEventListener('change', check);
+      }
       editor.dataset.originalTitle = event?.title || '';
       editor.dataset.projectId = project?.id || event?.projectId || '';
       editor.dataset.etag = event?.etag || '';
@@ -2084,6 +2102,7 @@ document.addEventListener('click', async e => {
       model?.tabCalendar?.canEdit === true && loadedWindow === calendarWindow().join();
     document.addEventListener('dragstart', e => {
       draggedEvent = null;
+      cancelPick();
       const chip = e.target.closest('.quote-calendar-chip');
       if (!chip || !canDrag()) return;
       draggedEvent = model.tabCalendar.entries.find(entry => entry.id === chip.dataset.qId);
@@ -2261,9 +2280,24 @@ document.addEventListener('click', async e => {
         void moveEvent(entry, times, cell, chip, drop);
       }
     });
+    function cancelPick() {
+      const panel = document.querySelector('[data-quote-pick-status]');
+      if (panel) panel.hidden = true;
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cancelPick(); });
     document.addEventListener('click', e => {
       const cell = e.target.closest('[data-quote-slot]');
-      if (cell && !e.target.closest('button,[data-quote-readonly-event]') && canDrag()) officeForm(null, null, timesAt(cell.dataset.quoteSlot));
+      if (!cell || e.target.closest('button,[data-quote-readonly-event]') || !canDrag()) return;
+      const panel = cell.closest('.quote-workspace')?.querySelector('[data-quote-pick-status]');
+      if (!panel || panel.hidden) return officeForm(null, null, timesAt(cell.dataset.quoteSlot));
+      panel.hidden = true;
+      const entry = model.tabCalendar.entries.find(item => item.id === panel.dataset.eventId && item.etag === panel.dataset.etag);
+      if (!entry) return message('予定が変わりました。もう一度選んでください。');
+      const times = timesAt(cell.dataset.quoteSlot, entry);
+      if (times.start === datetime(entry.start)) return message('同じ日時のため移動しませんでした');
+      const chip = cell.closest('.quote-calendar-grid').querySelector('.quote-calendar-chip[data-q-id="' + CSS.escape(entry.id) + '"]');
+      calendarRevision++;
+      void moveEvent(entry, times, cell, chip, performance.now());
     });
     function start() {
       if (context !== key()) {
@@ -2737,6 +2771,20 @@ document.addEventListener('click', async e => {
         const action = b.dataset.q,
           q = row(b.dataset.qId);
         if (['office-case','office-new','office-edit','office-toggle','office-delete'].includes(action) && model?.tabCalendar?.canEdit!==true)return;
+        cancelPick();
+        if (action === 'office-pick-cancel') return;
+        if (action === 'office-pick') {
+          const panel = document.querySelector('[data-quote-pick-status]');
+          const editor = dialog.querySelector('form');
+          const entry = model?.tabCalendar?.entries?.find(item => item.id === b.dataset.qId);
+          if (!dialog.open || !panel || !canDrag() || !entry || entry.etag !== editor?.dataset.etag) return;
+          panel.dataset.eventId = entry.id;
+          panel.dataset.etag = entry.etag;
+          panel.hidden = false;
+          dialog.close();
+          panel.scrollIntoView({block:'nearest'});
+          return;
+        }
         if (action === 'office-toggle') {
           calendarEditing = !calendarEditing;
           redraw();
@@ -2744,7 +2792,7 @@ document.addEventListener('click', async e => {
         }
         if (action === 'office-delete') {
           const entry = [...(model.tabCalendar.entries || []), ...(model.tabCalendar.caseEntries || [])].find(item => item.id === b.dataset.qId);
-          if (!entry || !dialog.open) return;
+          if (!entry || entry.moveOnly || !dialog.open) return;
           const etag = dialog.querySelector('form').dataset.etag;
           open(form('この予定を削除しますか？', '<p>' + esc(entry.title) + '</p><p>' +
             esc(datetime(entry.start).replace('T', ' ') + ' ～ ' + datetime(entry.end).replace('T', ' ')) +
