@@ -162,6 +162,31 @@ test('予定取得の通信失敗でも取得済みの物件を残し、再取�
   assert.match(view(),/fixture予定操作可/);
 });
 
+test('本日受付の有効な見積だけを先頭に表示し、絞り込みと手動の並べ替えを尊重する',()=>{
+  const today='2026-12-10';
+  const base={source:'見積',outcome:'見積',customer:'架空',cad:'甲',receivedDate:today};
+  const rows=[{...base,id:'old',site:'既存',receivedDate:'2026-12-09',quoteDeadline:today},
+    {...base,id:'fresh',site:'新規',quoteDeadline:'2026-12-15',cad:''},
+    {...base,id:'hidden',site:'削除済み'},{...base,id:'done',site:'受注済み',outcome:'受注'}];
+  const ctx=vm.createContext({data:{today,user:{alias:'甲'},quoteBoard:{trash:{hidden:{deleted:true}}}},
+    role:'CAD',rows,document:{addEventListener(){}},escape:String,caseActivityBadge:()=>'',caseVisualState:()=>({title:'受付'})});
+  vm.runInContext(part,ctx);
+  const result=()=>ctx.renderQuoteListRows(rows,null);
+  const first=result();
+  assert.equal(first.count,2);
+  assert.match(first.html,/NEW<\/span>本日受付 1件/);
+  assert.ok(first.html.indexOf('新規')<first.html.indexOf('既存'));
+  assert.doesNotMatch(first.html,/削除済み/);
+  vm.runInContext("quoteListFilter.sort='deadline';quoteListFilter.orders=true",ctx);
+  const sorted=result();
+  assert.ok(sorted.html.indexOf('既存')<sorted.html.indexOf('新規'));
+  assert.match(sorted.html,/本日受付 1件/);
+  vm.runInContext("quoteListFilter.cad='甲'",ctx);
+  assert.doesNotMatch(result().html,/NEW/);
+  vm.runInContext("quoteListFilter.cad='';data.today='2026-12-11'",ctx);
+  assert.doesNotMatch(result().html,/NEW/);
+});
+
 test('見積の担当2条件と検索を併用し、期限・優先度・受付日で並べ替える',()=>{
   const base={source:'見積',outcome:'見積',customer:'対象',cad:'北',sales:'佐'};
   const quote=(id,deadline,date,extra={})=>({...base,id,quoteDeadline:deadline,receivedDate:date,...extra});

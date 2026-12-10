@@ -113,11 +113,34 @@ test('重複は移動前に確認し、失敗時は元の日時を表示する',
   assert.equal(f.context.busy, false);
 });
 
+test('移動先のクリックでは選択時と同じ予定・版のときだけ保存し、取消と閲覧時は移動しない', () => {
+  const start=html.indexOf('    function cancelPick()');
+  const entry={id:'work',etag:'v2',start:'2026-12-09T09:00'};
+  const panel={hidden:false,dataset:{eventId:'work',etag:'v1'}};
+  const handlers={},notices=[],moves=[];
+  const cell={dataset:{quoteSlot:times.start},closest:()=>({querySelector:()=>panel})};
+  const click=()=>handlers.click({target:{closest:s=>s==='[data-quote-slot]'?cell:null}});
+  const c=vm.createContext({document:{addEventListener:(name,fn)=>{handlers[name]=fn;},querySelector:()=>panel},
+    canDrag:()=>true,model:{tabCalendar:{entries:[entry]}},message:s=>notices.push(s),
+    timesAt:()=>times,datetime:s=>s,calendarRevision:0,performance,CSS:{escape:String},moveEvent:e=>moves.push(e.id)});
+  vm.runInContext(html.slice(start,html.indexOf('    function start()',start)),c);
+  click();
+  assert.match(notices[0],/予定が変わりました/);
+  assert.deepEqual(moves,[]);
+  panel.hidden=false;panel.dataset.etag='v2';handlers.keydown({key:'Escape'});
+  assert.equal(panel.hidden,true);
+  panel.hidden=false;c.canDrag=()=>false;click();
+  assert.deepEqual(moves,[]);
+  c.canDrag=()=>true;click();
+  assert.equal(panel.hidden,true);
+  assert.deepEqual(moves,['work']);
+});
+
 test('開始・終了時刻は分単位で選択し、登録済みの予定名を保存前に編集できる', () => {
   const start = html.indexOf('    function officeClockOptions(');
-  const editor = {dataset:{}};
+  const editor = {dataset:{},elements:{title:{}},querySelector:()=>null};
   let body = '';
-  const context = vm.createContext({ range:'2026-12-05', datetime:s=>s.slice(0,16), esc:String,
+  const context = vm.createContext({ model:{tabCalendar:{entries:[{id:'fixture'}]}},range:'2026-12-05', datetime:s=>s.slice(0,16), esc:String,
     crypto:require('node:crypto'), button:()=>'', form:(title,fields)=>fields, open:fields=>{body=fields;},
     dialog:{querySelector:()=>editor} });
   vm.runInContext(html.slice(start, html.indexOf('    let draggedEvent',start)),context);
@@ -132,4 +155,9 @@ test('開始・終了時刻は分単位で選択し、登録済みの予定名�
     assert.match(options,new RegExp('value="'+value+'" selected'));
   }
   assert.equal(editor.dataset.originalTitle,'既存予定');
+  context.button=(action)=>'['+action+']';
+  context.officeForm({id:'fixture',title:'自動作業',moveOnly:true,start:'2026-12-05T09:00',end:'2026-12-05T12:00',etag:'v2'});
+  assert.equal(editor.elements.title.readOnly,true);
+  assert.match(body,/\[office-pick\]/);
+  assert.doesNotMatch(body,/\[office-delete\]/);
 });
