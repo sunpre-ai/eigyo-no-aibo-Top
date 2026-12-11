@@ -119,6 +119,8 @@
           name.startsWith('lookup:') && expected.lookupVersion !== lookupVersion) return;
       if (records[name]?.at > at) return;
       records[name] = { value: structuredClone(value), at, revision: appliedRevision };
+      // 軽量一覧には詳細の本文がない。旧画面が読む端末の控えには書き込まない。
+      if (name === 'dashboard:quotes' && value.quoteCardsCompact) return;
       const entry = { scope: expected.scope, name, permissions, record: records[name] };
       // 入力イベントを受け付けた時点の保管先へ先に書く。ログアウトの削除も同じ順序で実行する。
       if (retainDraft(name)) heldDrafts.delete(name);
