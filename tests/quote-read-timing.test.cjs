@@ -3,6 +3,18 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const html=fs.readFileSync('app/index.html','utf8');
+test('新旧とも同じ再取得条件で計測し、一覧内訳は指定した数値だけを表示する',()=>{
+  for(const mode of ['baseline','fresh','']){
+    const c=vm.createContext({window:{},location:{search:'?quoteTiming='+mode},URLSearchParams,document:{addEventListener(){}}});
+    const start=html.indexOf('const quoteTimingMode=');
+    vm.runInContext(html.slice(start,html.indexOf('  let current;',start))+'window.detail=breakdown;}',c);
+    if(!mode){assert.equal(c.window.detail,undefined);continue;}
+    assert.equal(c.window.aiboQuoteTimingMode,'fresh');
+    assert.equal(c.window.aiboQuoteBaseline,mode==='baseline');
+    assert.equal(c.window.detail({tabsMs:4,ordersMs:100,secretMs:123,quotesMs:'非表示'}),'\n一覧内訳（ms） 参照 4 ／ 受注 100');
+    assert.equal(c.window.detail({readMs:8}),'');
+  }
+});
 const scope={role:'営業',session:'t',scope:'A',lookupVersion:1,permissions:'a'};
 test('一覧待ちの編集者に担当予定と共有予定を一度ずつ表示し、編集操作は一覧の後に出す',async()=>{
   const jobs=[],preview={querySelector:()=>null},entry={title:'架空の作業',id:'q',start:'2026-12-11T10:00:00+09:00',end:'2026-12-11T11:00:00+09:00'};

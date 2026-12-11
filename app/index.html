@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-early-grid-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-read-breakdown-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -3572,8 +3572,18 @@ const pwaViewLabels={
 };
 // 計測用のリンクでのみ、時間を画面内に表示する。通信本文や利用者情報は保存しない。
 const quoteTimingMode=typeof location==='undefined'?'':new URLSearchParams(location.search).get('quoteTiming');
-if(['1','before','fresh'].includes(quoteTimingMode)){
-  window.aiboQuoteTimingMode=quoteTimingMode;
+if(['1','before','fresh','baseline'].includes(quoteTimingMode)){
+  window.aiboQuoteBaseline=quoteTimingMode==='baseline';
+  window.aiboQuoteTimingMode=window.aiboQuoteBaseline?'fresh':quoteTimingMode;
+  const breakdown=t=>{
+    if(!Number.isFinite(t?.tabsMs))return '';
+    const groups=[
+      ['参照','tabs'],['見積','quotes'],['番号','numbers'],['受注','orders'],['台帳','ledger'],['操作','audit'],
+      ['日程','dates'],['控え','copies'],['依頼','questions'],['報告','reports'],['他表','otherSheets'],
+      ['履歴抽出','history'],['物件','projects'],['進捗','progress'],['変更','activity'],['共有','board'],['他','other']
+    ];
+    return '\n一覧内訳（ms） '+groups.filter(([,key])=>Number.isFinite(t[key+'Ms'])).map(([label,key])=>label+' '+t[key+'Ms']).join(' ／ ');
+  };
   let current;
   const elapsed=(a,b)=>Math.max(0,Math.round(b-a));
   const seconds=ms=>(ms/1000).toFixed(2)+'秒';
@@ -3590,7 +3600,7 @@ if(['1','before','fresh'].includes(quoteTimingMode)){
       if(job!==current || job.done || job.scope!==pwaDisplayScope())return;
       const total=elapsed(begin,performance.now()),gas=timing?.gatewayMs;
       job[key]={total,gas,pre:timing?.beforeGatewayMs,auth:timing?.authMs,read:timing?.readMs,
-        outside:Number.isFinite(gas)?Math.max(0,total-gas):null};
+        detail:key==='list'?breakdown(timing):'',outside:Number.isFinite(gas)?Math.max(0,total-gas):null};
     };
   };
   document.addEventListener('click',e=>{
@@ -3611,10 +3621,11 @@ if(['1','before','fresh'].includes(quoteTimingMode)){
       box.id='quote-read-time';
       box.className='panel';
       box.setAttribute('role','status');
-      const mode=quoteTimingMode==='before'?'従来順':quoteTimingMode==='fresh'?'再取得':'通常';
+      const mode=window.aiboQuoteBaseline?'比較元':quoteTimingMode==='before'?'従来順':quoteTimingMode==='fresh'?'再取得':'通常';
       const text=failed||!list||!grid?'表示未完了':('全体 '+seconds(ms)+'　一覧 '+seconds(job.rows)+'　予定 '+seconds(job.grid));
       box.style.whiteSpace='pre-line';
       box.textContent='見積用の計測（'+mode+'）　'+text+'\n'+format('一覧',job.list)+'\n'+format('予定',job.calendar);
+      if(job.list?.detail)box.textContent+=job.list.detail;
       root.prepend(box);
     };
     requestAnimationFrame(frame);
@@ -3646,7 +3657,7 @@ async function pwaReadDashboard(view, expectedToken){
     if(lists?.home&&lists?.cases)return {snapshot:lists.home,lists};
   }
   const [snapshot,daily]=await Promise.all([
-    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.name==='quotes'&&!selected?'quote-cards-v1':view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
+    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.name==='quotes'&&!selected?(window.aiboQuoteBaseline?'quote-cards-baseline':'quote-cards-v1'):view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
     view.name==='daily'&&!dailyState?pwaNotebookRead('getDailyReport',expectedToken,data.today):null
   ]);
   return {snapshot,daily};

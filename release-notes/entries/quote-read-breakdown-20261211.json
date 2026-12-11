@@ -1,0 +1,8 @@
+{
+  "id": "top/quote-read-breakdown-20261211",
+  "date": "2026-12-11",
+  "title": "見積一覧の読み込み時間を詳しく確認できます",
+  "changes": ["計測用の画面で、一覧を表示するまでに各シートの読み取りと物件の整理にかかった時間を確認できます。"],
+  "requires": [],
+  "files": ["app/index.html","app/service-worker.js","app/update.html","tests/quote-read-timing.test.cjs"]
+}
