@@ -4,6 +4,38 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const html=fs.readFileSync('app/index.html','utf8');
 const scope={role:'営業',session:'t',scope:'A',lookupVersion:1,permissions:'a'};
+test('一覧待ちの編集者に担当予定と共有予定を一度ずつ表示し、編集操作は一覧の後に出す',async()=>{
+  const jobs=[],preview={querySelector:()=>null},entry={title:'架空の作業',id:'q',start:'2026-12-11T10:00:00+09:00',end:'2026-12-11T11:00:00+09:00'};
+  const calendar={canEdit:true,entries:[entry],busy:[],sharedEvents:[{...entry,title:'架空の提出',allDay:true}]};
+  const c=vm.createContext({window:{},tab:'quotes',selected:'',role:'CAD',token:'t',previewSelection:null,
+    data:{today:'2026-12-11',projects:[]},escape:String,URLSearchParams,visible:()=>[],legacyQuotePage:()=>'',
+    document:{getElementById(){},addEventListener(){}},setInterval(){},queueMicrotask:f=>jobs.push(f),
+    $:()=>({querySelector:()=>preview}),pwaNotebookRead:async()=>({enabled:false,tabCalendar:calendar})});
+  const start=html.indexOf('const quoteWorkspace =');
+  vm.runInContext(html.slice(start,html.indexOf('</script>',start)),c);
+  vm.runInContext("quoteWorkspace.pendingDashboard('一覧待ち')",c);
+  await jobs.shift()();
+  assert.match(preview.innerHTML,/架空の作業/);
+  assert.match(preview.innerHTML,/架空の提出/);
+  assert.equal((preview.innerHTML.match(/class="quote-calendar-chip"/g)||[]).length,1);
+  assert.doesNotMatch(preview.innerHTML,/draggable|data-quote-slot|data-q=|<iframe/);
+  assert.match(vm.runInContext('quoteWorkspace.view()',c),/data-q="office-edit"/);
+  c.token='other';
+  assert.doesNotMatch(vm.runInContext("quoteWorkspace.pendingDashboard('一覧待ち')",c),/架空の作業|架空の提出/);
+});
+test('ホームだけ見積の準備を早め、取得対象や詳細の順番を変えない',()=>{
+  const c=vm.createContext({tab:'home',window:{}});
+  vm.runInContext(html.slice(html.indexOf('function pwaViewNotebookNames'),html.indexOf('function pwaStartQuoteCalendar')),c);
+  for(const role of ['営業','CAD','管理者']){
+    c.window.aiboQuoteTimingMode='before';
+    const previous=c.pwaViewNotebookNames({role});
+    c.window.aiboQuoteTimingMode='1';
+    const current=c.pwaViewNotebookNames({role});
+    assert.deepEqual(Array.from(current.slice(0,2)),['details','quotes']);
+    assert.deepEqual([...current].sort(),[...previous].sort());
+    c.tab='cases';assert.deepEqual(c.pwaViewNotebookNames({role}),previous);c.tab='home';
+  }
+});
 function create(){
   const calls=[],book={authorized:()=>({...scope}),record(){},remember(){}};
   const c=vm.createContext({data:{today:'2026-12-11'},tab:'home',role:'営業',token:'t',previewSelection:null,

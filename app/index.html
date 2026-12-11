@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-timing-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-early-grid-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1856,6 +1856,11 @@ document.addEventListener('click', async e => {
       const pending = $('content').querySelector('[data-quote-calendar-preview]');
       if (pending) {
         pending.innerHTML = pendingDashboardCalendar();
+        const grid = pending.querySelector?.('.quote-calendar-scroll');
+        if (grid) {
+          grid.dataset.period = calendarWindow().join();
+          grid.scrollTop = Math.max(0, (grid.querySelector('[data-grid-hour="08:00"]')?.offsetTop || 40) - 40);
+        }
         return;
       }
       if (((model?.tabCalendar && !model.enabled) || error) && $('quote-property-list') && $('quote-office-calendar')) {
@@ -2404,7 +2409,15 @@ document.addEventListener('click', async e => {
     function pendingDashboardCalendar() {
       if (model && !model.tabCalendar) return '';
       if (model?.tabCalendar?.canEdit === false) return officeCalendar();
-      return pendingCalendar(error);
+      const calendar = model?.tabCalendar;
+      const [from,to] = calendarWindow();
+      if (calendar?.canEdit !== true || !calendarEditing || calendar.pending || error || calendar.error ||
+          loadedWindow !== [from,to].join() || !Array.isArray(calendar.sharedEvents))
+        return pendingCalendar(error || calendar?.error);
+      // 編集者用の応答では、担当予定と共有予定は別々の配列に入っている。
+      return '<section class="quote-workspace" id="quote-office-calendar"><h2>北川さんのカレンダー</h2>' +
+        '<p role="status">見積一覧を読み込んでいます。一覧が表示されると予定を編集できます。</p>' +
+        officeGrid(calendar.entries || [], from, to, calendar.busy || [], false, [], calendar.sharedEvents) + '</section>';
     }
     function view() {
       start();
@@ -4394,6 +4407,11 @@ function pwaViewNotebookContext(){
 function pwaViewNotebookNames(current){
   const common=['details','home','cases','questions','notifications','quotes','overview-process',
     'overview-history','overview-plans','overview-metrics','cancellations','prevention','troubles'];
+  // ホームはすでに開いている。案件詳細の次の一括取得で、見積一覧を先に準備する。
+  if(tab==='home' && window.aiboQuoteTimingMode!=='before' && window.aiboQuoteTimingMode!=='fresh'){
+    const home=common.indexOf('home'),quotes=common.indexOf('quotes');
+    [common[home],common[quotes]]=[common[quotes],common[home]];
+  }
   if(current.role==='営業')common.push('schedule','daily','performance','prospects');
   if(current.role==='CAD')common.push('cad-monthly','cad-team');
   if(current.role==='管理者')common.push('cad-monthly','performance','daily','prospects');
