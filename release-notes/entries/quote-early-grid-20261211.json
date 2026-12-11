@@ -1,0 +1,11 @@
+{
+  "id": "top/quote-early-grid-20261211",
+  "date": "2026-12-11",
+  "title": "見積一覧を待つ間も先に届いた予定を確認できます",
+  "changes": [
+    "ホームで見積一覧の準備を早めました。",
+    "予定を編集できる場合も、カレンダーが先に届くと予定を確認できます。一覧が表示されたら予定を編集できます。"
+  ],
+  "requires": [],
+  "files": ["app/index.html", "app/service-worker.js", "app/update.html", "tests/quote-read-timing.test.cjs"]
+}
