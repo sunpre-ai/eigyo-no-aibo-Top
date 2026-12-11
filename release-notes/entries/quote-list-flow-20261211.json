@@ -1,0 +1,16 @@
+{
+  "id": "top/quote-list-flow-20261211",
+  "date": "2026-12-11",
+  "title": "見積一覧を先に表示し、詳細を開くと過去の注意を確認できます",
+  "changes": [
+    "画面外のカードの描画を後回しにしました。「受付・進捗の詳細」で過去の注意を取得できなかった場合は、その場で再試行できます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/workspace.css",
+    "tests/quote-history.test.cjs"
+  ]
+}
