@@ -57,6 +57,16 @@ function fixture() {
   };
 }
 
+test('印刷先は同じログイン中の見積一覧だけで使い端末に保存しない', async () => {
+  const f=fixture();
+  await f.book.sync();
+  const name='dashboard:quotes';
+  f.book.remember(name,{quoteBoard:{receiptLinks:{alias:'a'}}},50,f.book.authorized());
+  assert.equal(f.book.record(name).value.quoteBoard.receiptLinks.alias,'a');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.rows.get('one-CAD').has(name),false);
+});
+
 test('ログイン後の同期だけで、まだ開いていない画面を一括で準備する', async () => {
   const f = fixture();
   assert.equal(f.book.record('dashboard:prevention'), null);

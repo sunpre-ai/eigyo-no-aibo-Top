@@ -281,6 +281,15 @@
 .quote-board-heading{display:flex;align-items:center;justify-content:space-between;background:#254d40;color:white;border-radius:12px;padding:12px 20px}
 .quote-board-heading h2{margin:0;color:white}.quote-board-heading a{color:#f8e9cb}
 .quote-board-heading img{width:min(35%,175px);height:auto}
+.quote-board-heading:has(.quote-receipt-actions){flex-wrap:wrap;gap:12px}
+.quote-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}
+.quote-receipt-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid #f8e9cb;border-radius:9px;font-size:15px;font-weight:700;text-decoration:none}
+.quote-receipt-actions a:first-child{background:#f8e9cb;color:#254d40}
+.quote-receipt-actions a:is(:hover,:focus-visible){background:#fff;color:#17392f;text-decoration:underline}
+@media(max-width:650px){
+  .quote-receipt-actions{width:100%}
+  .quote-receipt-actions a{flex:1 0 auto;padding:0 8px;font-size:14px}
+}
 #content:has(> .sales-quote-entry)>.quote-board-heading{grid-column:1/-1;grid-row:1}
 #content:has(> .quote-board-heading)>.sales-quote-entry{grid-row:2/span 8}
 #quote-property-results{max-height:72vh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable}
