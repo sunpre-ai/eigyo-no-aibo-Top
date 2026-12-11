@@ -17,7 +17,12 @@ test('新旧とも同じ再取得条件で計測し、一覧内訳は指定し�
 });
 const scope={role:'営業',session:'t',scope:'A',lookupVersion:1,permissions:'a'};
 function priorityFixture(mode,views=['details','quotes','home','cases','daily','questions']){
-  const calls=[],waiting=Promise.withResolvers(),started=Promise.withResolvers();
+  function deferred(){
+    const job={};
+    job.promise=new Promise((resolve,reject)=>{job.resolve=resolve;job.reject=reject;});
+    return job;
+  }
+  const calls=[],waiting=deferred(),started=deferred();
   const c=vm.createContext({window:{aiboQuoteTimingMode:mode},structuredClone,tab:'quotes',selected:'',
     previewSelection:null,dashboardLoadKey:'view',pwaViewKey:()=>'view',dashboardLoadPromise:waiting.promise,
     pwaLoadedView:{key:'view',liveQuoteSince:200}});
