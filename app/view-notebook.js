@@ -192,6 +192,8 @@
           status('source');
           return;
         }
+        // 権限照合済みの時点で予定の先読みを始め、ほかの画面の完了を待たない。
+        const startedCalendar = options.beforeViews?.(start);
         for (let i = 0; i < missing.length;) {
           // ほかの画面の集計と分け、案件詳細を先に使えるようにする。
           const group = missing.slice(i, i + (missing[i] === 'details' ? 1 : 4));
@@ -216,7 +218,7 @@
         }
         if (valid()) {
           status(options.views(start).some(name => !records['dashboard:' + name]) ? 'partial' : 'ready');
-          options.prefetch?.(start);
+          options.prefetch?.(start, startedCalendar);
         }
       } catch (error) {
         // 通信が切れても認証済みの画面では、現在の利用者に照合済みの控えを表示する。

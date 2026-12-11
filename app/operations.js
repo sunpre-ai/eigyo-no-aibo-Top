@@ -337,6 +337,8 @@
     }
     const clock = method === 'saveQuoteTabEvent' && parameters[0]?.measureMove === true ? { start: performance.now(), attempts: 0 } : null;
     const payload = { action: 'rpc', token: supplied, method, args: parameters };
+    const finishQuote = window.aiboQuoteTimer?.(method, parameters);
+    if (finishQuote) payload.measureQuote = true;
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
@@ -363,6 +365,7 @@
         if (showWriteStatus) status(response.value?.saved === true ? '保存しました。' : '処理結果を確認しました。');
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }
+      finishQuote?.(response._timing);
       if (clock && response.value?.moveTiming) Object.assign(response.value.moveTiming, {
         attempts: clock.attempts, clientBeforeMs: clock.fetchStart - clock.start,
         fetchMs: clock.headers - clock.fetchStart, bodyMs: clock.decoded - clock.headers,

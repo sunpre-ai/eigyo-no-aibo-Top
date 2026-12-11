@@ -1,0 +1,17 @@
+{
+  "id": "top/quote-timing-20261211",
+  "date": "2026-12-11",
+  "title": "見積用のカレンダーを早めに読み込みます",
+  "changes": [
+    "ホームで閲覧権限を確認したら、ほかの画面の準備完了を待たずに予定の取得を始めます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/operations.js",
+    "app/view-notebook.js",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-read-timing.test.cjs"
+  ]
+}
