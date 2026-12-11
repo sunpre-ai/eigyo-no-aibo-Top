@@ -132,6 +132,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-read-breakdown-20261211",
+      "date": "2026-12-11",
+      "title": "見積一覧の読み込み時間を詳しく確認できます",
+      "changes": [
+        "計測用の画面で、一覧を表示するまでに各シートの読み取りと物件の整理にかかった時間を確認できます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-role-view-20261209",
       "date": "2026-12-09",
       "title": "担当者の見積画面を選んで確認できます",
