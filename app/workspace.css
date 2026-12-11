@@ -265,6 +265,10 @@
 [data-quote-pick-status]:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:.6rem;background:#fff0cf;color:#503600}
 .quote-workspace:has([data-quote-pick-status]:not([hidden])) [data-quote-slot]:hover{background:#bce5d7;cursor:pointer}
 .quote-property{position:relative;border-inline-start:5px solid #507b91}
+/* 画面外のカードは近付いたときにレイアウトする。印刷は全件を展開する。 */
+@media screen {
+  .quote-property:nth-of-type(n+5){content-visibility:auto;contain-intrinsic-block-size:auto 300px}
+}
 .quote-property[data-stage="積算待ち"]{border-inline-start-color:#a56d30}.quote-property[data-stage="見積もり完了"]{border-inline-start-color:#527653}
 .quote-property>header{background:#f0f5f3}.quote-property[data-stage="積算待ち"]>header{background:#f9efdc}
 .quote-card-labels{margin:6px 0}.quote-card-labels span{background:#ecf1e9;border:1px solid #c6d6c7;border-radius:14px;padding:2px 10px;font-size:.85rem}
