@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-prefetch-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-card-summary-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -331,7 +331,7 @@ function caseDates(p){return '<div class="case-dates"><p><strong>上棟日：</s
 
 function caseVisualState(p){const cad=p.cadProgress?.stage||'',sales=p.salesProgress?.stage||'',v=p.quoteVersions?.[p.quoteVersions.length-1],version=p.quoteVersion||v?.number||1;
  if(p.outcome==='失注')return {key:'closed',mood:'quiet',title:'失注・保管',speech:'記録を残して次へ',next:'これまでの内容は履歴で確認できます',steps:[]};
- if(p.source==='見積'){const sheetDrawingActive=['図面下打ち','下打ち','図面下打ち中','図面訂正中','訂正'].includes(p.stage),versionMatches=!p.salesProgress?.quoteVersion||Number(p.salesProgress.quoteVersion)===Number(version),submitted=!sheetDrawingActive&&!!(v?.submitted||p.submitted||versionMatches&&['見積書提出','見積提出'].includes(sales)||version===1&&p.stage==='見積提出'),legacyReport=version===1&&(data?.reports||[]).some(r=>r[1]===p.id&&!String(r[3]||'').startsWith('再見積')),drawn=!sheetDrawingActive&&!!(v?.drawingCompleted||legacyReport),revising=cad==='図面訂正中',steps=[{label:'図面入力',done:drawn&&!revising,active:!drawn||revising},{label:'入力完了報告',done:drawn&&!revising},{label:'見積書提出',done:submitted},{label:'受注確定',done:p.outcome==='受注'}];
+ if(p.source==='見積'){const sheetDrawingActive=['図面下打ち','下打ち','図面下打ち中','図面訂正中','訂正'].includes(p.stage),versionMatches=!p.salesProgress?.quoteVersion||Number(p.salesProgress.quoteVersion)===Number(version),submitted=!sheetDrawingActive&&!!(v?.submitted||p.submitted||versionMatches&&['見積書提出','見積提出'].includes(sales)||version===1&&p.stage==='見積提出'),legacyReport=version===1&&(p.legacyDrawingReported||(data?.reports||[]).some(r=>r[1]===p.id&&!String(r[3]||'').startsWith('再見積'))),drawn=!sheetDrawingActive&&!!(v?.drawingCompleted||legacyReport),revising=cad==='図面訂正中',steps=[{label:'図面入力',done:drawn&&!revising,active:!drawn||revising},{label:'入力完了報告',done:drawn&&!revising},{label:'見積書提出',done:submitted},{label:'受注確定',done:p.outcome==='受注'}];
   if(p.outcome==='受注')return {key:'won',mood:'happy',title:'受注が決まりました！',speech:'次の図面担当へつなごう！',next:'受注後の担当CAD・図面・データ作成を確認',steps};
   if(revising)return {key:'revision',mood:'focus',title:'見積図面を訂正中',speech:'変更点を確認中！',next:'訂正が済んだら、この版の入力完了を報告',steps};
   if(submitted)return {key:'submitted',mood:'happy',title:'見積書を提出済み',speech:'お客様へ届けたよ！',next:'営業：提出後のフォロー・次の連絡を記録',steps};
@@ -3572,9 +3572,10 @@ const pwaViewLabels={
 };
 // 計測用のリンクでのみ、時間を画面内に表示する。通信本文や利用者情報は保存しない。
 const quoteTimingMode=typeof location==='undefined'?'':new URLSearchParams(location.search).get('quoteTiming');
-if(['1','prior','before','fresh','baseline'].includes(quoteTimingMode)){
+if(['1','prior','before','fresh','baseline','v1','v2'].includes(quoteTimingMode)){
   window.aiboQuoteBaseline=quoteTimingMode==='baseline';
-  window.aiboQuoteTimingMode=window.aiboQuoteBaseline?'fresh':quoteTimingMode;
+  window.aiboQuoteTimingMode=window.aiboQuoteBaseline||['v1','v2'].includes(quoteTimingMode)?'fresh':quoteTimingMode;
+  window.aiboQuotePreviousCards=quoteTimingMode==='v1';
   const breakdown=t=>{
     if(!Number.isFinite(t?.tabsMs))return '';
     const groups=[
@@ -3630,7 +3631,7 @@ if(['1','prior','before','fresh','baseline'].includes(quoteTimingMode)){
       box.id='quote-read-time';
       box.className='panel';
       box.setAttribute('role','status');
-      const mode=window.aiboQuoteBaseline?'比較元':quoteTimingMode==='before'?'従来順':quoteTimingMode==='prior'?'調整前':quoteTimingMode==='fresh'?'再取得':'通常';
+      const mode=quoteTimingMode==='v1'?'旧一覧':quoteTimingMode==='v2'?'軽量一覧':window.aiboQuoteBaseline?'比較元':quoteTimingMode==='before'?'従来順':quoteTimingMode==='prior'?'調整前':quoteTimingMode==='fresh'?'再取得':'通常';
       const text=failed||!list||!grid?'表示未完了':('全体 '+seconds(ms)+'　一覧 '+seconds(job.rows)+'　予定 '+seconds(job.grid));
       box.style.whiteSpace='pre-line';
       box.textContent='見積用の計測（'+mode+'）　'+text+'\n'+format('一覧',job.list)+'\n'+format('予定',job.calendar);
@@ -3680,7 +3681,7 @@ async function fetchNotebookViews(current,wanted){
 }
 function pwaTargetView(){
   if(window.aiboOperations.productionRead)return {name:'legacy',caseId:''};
-  if(selected&&(['home','overview','cases','questions','notifications','cad-team'].includes(tab)||tab==='quotes'&&(role==='管理者'||role==='CAD'&&data?.user?.quoteTeamControl)))
+  if(selected&&['home','overview','cases','questions','notifications','cad-team','quotes'].includes(tab))
     return {name:'detail',caseId:selected};
   if(tab==='overview'&&pwaOverviewSelection?.scope===pwaDisplayScope())
     return {name:pwaOverviewSelection.name,caseId:''};
@@ -3701,7 +3702,7 @@ async function pwaReadDashboard(view, expectedToken){
     if(lists?.home&&lists?.cases)return {snapshot:lists.home,lists};
   }
   const [snapshot,daily]=await Promise.all([
-    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.name==='quotes'&&!selected?(window.aiboQuoteBaseline?'quote-cards-baseline':'quote-cards-v1'):view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
+    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.name==='quotes'&&!selected?(window.aiboQuoteBaseline?'quote-cards-baseline':window.aiboQuotePreviousCards?'quote-cards-v1':'quote-cards-v2'):view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
     view.name==='daily'&&!dailyState?pwaNotebookRead('getDailyReport',expectedToken,data.today):null
   ]);
   return {snapshot,daily};

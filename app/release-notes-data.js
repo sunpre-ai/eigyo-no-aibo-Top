@@ -58,6 +58,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-card-summary-20261211",
+      "date": "2026-12-11",
+      "title": "見積一覧で最初に読み込む内容を絞りました",
+      "changes": [
+        "一覧には進捗や担当、期限を表示し、確認依頼や図面完了報告の本文は「案件・確認内容を開く」で読み込みます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-early-grid-20261211",
       "date": "2026-12-11",
       "title": "見積一覧を待つ間も先に届いた予定を確認できます",
