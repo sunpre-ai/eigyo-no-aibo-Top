@@ -1,0 +1,9 @@
+{
+  "id": "top/quote-receipt-links-20261211",
+  "date": "2026-12-11",
+  "title": "見積用から受付票を印刷・管理できます",
+  "changes": ["受付票を扱う担当者の画面上部に、別タブで開くボタンを追加しました。","「受付票を印刷」でA4縦1枚の印刷用PDFを開けます。「受付票を管理」では、印刷した最後の物件を選ぶと、そこまでの受付票をまとめて非表示にできます。"],
+  "action": "管理台帳を開けるGoogleアカウントでご利用ください。",
+  "requires": [],
+  "files": ["app/index.html","app/workspace.css","app/service-worker.js","app/update.html","app/view-notebook.js","tests/quote-receipt-links.test.cjs","tests/view-notebook.test.cjs"]
+}

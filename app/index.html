@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-card-summary-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-receipt-links-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1808,10 +1808,21 @@ document.addEventListener('click', async e => {
     const datetime = (d) => localDate(d) + 'T' + localTime(d);
     const key = () => JSON.stringify([token,role,previewSelection?.alias,previewSelection?.role]);
     let paintedScope = '';
+    function receiptActions() {
+      const links = data?.quoteBoard?.receiptLinks;
+      if (!links?.alias || links.alias !== data.user?.alias || data.adminPreview || data.readOnlyReview ||
+          (typeof previewSelection !== 'undefined' && previewSelection)) return '';
+      const book = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)\/edit\?gid=(\d+)#gid=\2$/.exec(links.manage);
+      if (!book || typeof links.print !== 'string' ||
+          !links.print.startsWith('https://docs.google.com/spreadsheets/d/'+book[1]+'/export?format=pdf&gid='+book[2]+'&')) return '';
+      const link = (url, label) => '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+label+'（別タブ）">'+label+'</a>';
+      return '<div class="quote-receipt-actions">'+link(links.print,'受付票を印刷')+link(links.manage,'受付票を管理')+'</div>';
+    }
     function paint(html) {
       const content = $('content');
       if (html.includes('id="quote-property-list"') || html.includes('data-quote-dashboard-pending')) {
-        html='<header class="quote-board-heading"><div><h2>見積用</h2><nav><a href="#quote-property-list">見積物件</a>　<a href="#quote-office-calendar">カレンダー</a></nav></div><img src="./quote-joinery.png" width="175" height="59" alt=""></header>'+html;
+        const actions = html.includes('data-quote-dashboard-pending') ? '' : receiptActions();
+        html='<header class="quote-board-heading"><div><h2>見積用</h2><nav><a href="#quote-property-list">見積物件</a>　<a href="#quote-office-calendar">カレンダー</a></nav></div><img src="./quote-joinery.png" width="175" height="59" alt="">'+actions+'</header>'+html;
       }
       const scroll = content.querySelector('.quote-calendar-scroll');
       const offset = scroll && scroll.dataset.period === calendarWindow().join() ? scroll.scrollTop : null;

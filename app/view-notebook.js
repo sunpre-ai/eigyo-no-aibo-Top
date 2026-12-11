@@ -120,7 +120,8 @@
       if (records[name]?.at > at) return;
       records[name] = { value: structuredClone(value), at, revision: appliedRevision };
       // 軽量一覧には詳細の本文がない。旧画面が読む端末の控えには書き込まない。
-      if (name === 'dashboard:quotes' && value.quoteCardsCompact) return;
+      // 個人用の受付票リンクもメモリ内に限り、次のログインに持ち越さない。
+      if (name === 'dashboard:quotes' && (value.quoteCardsCompact || value.quoteBoard?.receiptLinks)) return;
       const entry = { scope: expected.scope, name, permissions, record: records[name] };
       // 入力イベントを受け付けた時点の保管先へ先に書く。ログアウトの削除も同じ順序で実行する。
       if (retainDraft(name)) heldDrafts.delete(name);
@@ -174,6 +175,11 @@
                 heldDrafts.set(entry.name, entry.record);
                 continue;
               }
+            }
+            if (entry.name === 'dashboard:quotes') {
+              const board = entry.record.value?.quoteBoard;
+              // 旧版の控えは受付票の利用可否が未確認。本人の先読みで取り直す。
+              if (board?.receiptLinks || (board?.canPrioritize && !Object.hasOwn(board,'receiptLinks'))) continue;
             }
             if (entry.permissions === stamp.permissions) records[entry.name] = entry.record;
           }
