@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-move-new-20261210"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-list-light-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -789,13 +789,53 @@ document.addEventListener('click',e=>{
   }else return;
   quoteTagRefresh();
 });
-function quotePropertyCards(quotes, calendar){
+function quoteAppointments(calendar){
   const appointments = new Map();
   for(const entry of calendar?.caseEntries || []){
     if(!appointments.has(entry.projectId))appointments.set(entry.projectId,[]);
     appointments.get(entry.projectId).push(entry);
   }
-  const dateTime = quoteCardDateTime;
+  return appointments;
+}
+function quoteScheduleText(events, calendar){
+  if(calendar?.caseError || calendar?.error)return '取得できませんでした';
+  if(calendar?.pending)return '読み込み中';
+  if(events.length>1)return events.length+'件';
+  return events.length ? quoteCardDateTime(events[0].start)+' ～ '+quoteCardDateTime(events[0].end) : '未登録';
+}
+function quoteScheduleButtons(p, shared, events, calendar){
+  const dateTime=quoteCardDateTime;
+  const editable=calendar?.canEdit===true && (!shared || canControlTeamQuote(p)) && !data.adminPreview && p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
+  return (editable?(events.length?events:[null]).map(e=>'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'"'+(e?' data-event-id="'+escape(e.id)+'"':'')+'>'+(e?'予定を変更'+(events.length>1?'（<span data-quote-event-start="'+escape(e.id)+'">'+escape(dateTime(e.start))+'</span>）':''):'予定を登録')+'</button>').join(''):'');
+}
+function quoteScheduleWarning(calendar){
+  return calendar?.caseError?'<p role="alert">物件ごとの予定を取得できませんでした。<button data-q="refresh">読み直す</button></p>':'';
+}
+// 絞り込み、入力中のフォーム、開いている詳細を維持して、予定に依存する箇所だけを更新する。
+function updateQuoteCardSchedules(list, calendar){
+  quoteListCalendar=calendar;
+  const appointments=quoteAppointments(calendar);
+  const rows=new Map(data.projects.map(p=>[p.id,p]));
+  for(const p of data.quoteBoard?.rows||[])if(!rows.has(p.id))rows.set(p.id,p);
+  for(const cell of list.querySelectorAll('[data-quote-schedule]')){
+    const events=appointments.get(cell.dataset.quoteSchedule)||[];
+    const value=quoteScheduleText(events,calendar);
+    if(cell.textContent!==value)cell.textContent=value;
+    if(events.length===1 && events[0].id)cell.dataset.quoteEventRange=events[0].id;
+    else delete cell.dataset.quoteEventRange;
+  }
+  for(const button of list.querySelectorAll('.quote-property .row > button[data-case]')){
+    const p=rows.get(button.dataset.case);
+    const slot=button.parentElement;
+    for(const old of slot.querySelectorAll('[data-q="office-case"]'))old.remove();
+    if(!p || !calendar?.canEdit)continue;
+    const html=quoteScheduleButtons(p,p.sharedSummary || isTeamQuoteForLeader(p),appointments.get(p.id)||[],calendar);
+    if(html)button.insertAdjacentHTML('beforebegin',html);
+  }
+  list.querySelector('[data-quote-schedule-warning]').innerHTML=quoteScheduleWarning(calendar);
+}
+function quotePropertyCards(quotes, calendar){
+  const appointments=quoteAppointments(calendar);
   return quotes.map(p=>{
     const shared=p.sharedSummary || isTeamQuoteForLeader(p);
     const priority=data.quoteBoard?.priorities?.[p.id];
@@ -806,9 +846,7 @@ function quotePropertyCards(quotes, calendar){
     const events=appointments.get(p.id)||[];
     const event=events[0];
     const version=p.quoteVersion || p.quoteVersions?.at(-1)?.number || 1;
-    const editable=calendar?.canEdit===true && (!shared || canControlTeamQuote(p)) && !data.adminPreview && p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
-    const schedule=event ? dateTime(event.start)+' ～ '+dateTime(event.end) :
-      calendar?.pending ? '読み込み中' : calendar?.caseError || calendar?.error ? '取得できませんでした' : '未登録';
+    const schedule=quoteScheduleText(events,calendar);
     const labels=quoteCardTags(p), painting=quoteTagMode==='apply' && quoteCanTag();
     const remark=data.quoteBoard?.remarks?.[p.id];
     return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+(quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'')+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
@@ -817,13 +855,13 @@ function quotePropertyCards(quotes, calendar){
       '<div><dt>進捗</dt><dd>'+(p.outcome==='受注'?'受注 ／ ':'')+escape(caseVisualState(p).title)+'</dd></div>'+
       '<div><dt>見積期限</dt><dd class="quote-due">'+escape(p.quoteDeadline || '未設定')+'</dd></div>'+
       "<div><dt>優先度</dt><dd>"+priorityField+"</dd></div>"+
-      ((!shared || teamControl || p.sharedSummary) && calendar ? '<div><dt>'+(teamControl || p.sharedSummary?'物件の作業予定':'自分の作業予定')+'</dt><dd'+(events.length===1 && event.id?' data-quote-event-range="'+escape(event.id)+'"':'')+'>'+escape(events.length>1?events.length+'件':schedule)+'</dd></div>' : '')+'</dl>'+
+      ((!shared || teamControl || p.sharedSummary) && calendar ? '<div><dt>'+(teamControl || p.sharedSummary?'物件の作業予定':'自分の作業予定')+'</dt><dd data-quote-schedule="'+escape(p.id)+'"'+(events.length===1 && event.id?' data-quote-event-range="'+escape(event.id)+'"':'')+'>'+escape(schedule)+'</dd></div>' : '')+'</dl>'+
       '<div class="quote-card-labels">'+labels.map(t=>'<span>'+escape(t)+'</span>').join('')+'</div>'+
       (remark?'<p class="quote-card-remark"><strong>備考</strong> '+escape(remark)+'</p>':'')+
       (painting?'<button class="quote-tag-target" type="button" data-quote-tag-target="'+escape(p.id)+'" '+(!quoteBrush || quoteTagsSaving.has(p.id)?'disabled':'')+' aria-label="'+escape(p.site+'のタグを変更')+'">'+(quoteTagsSaving.has(p.id)?'保存中…':(labels.includes(quoteBrush)?'✓ ':'')+escape(quoteBrush||'タグを選択'))+'</button>':'')+
       (data.quoteBoard?.trash?.[p.id]?.canChange && !data.adminPreview && !data.readOnlyReview ? '<button type="button" data-quote-remove="'+escape(p.id)+'">削除済みに移す</button>' : '')+
       quoteReceiptCadPicker(p)+(shared && !teamControl ? '' :
-      '<div class="row">'+(editable?(events.length?events:[null]).map(e=>'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'"'+(e?' data-event-id="'+escape(e.id)+'"':'')+'>'+(e?'予定を変更'+(events.length>1?'（<span data-quote-event-start="'+escape(e.id)+'">'+escape(dateTime(e.start))+'</span>）':''):'予定を登録')+'</button>').join(''):'')+
+      '<div class="row">'+quoteScheduleButtons(p,shared,events,calendar)+
       '<button type="button" data-case="'+escape(p.id)+'">案件・確認内容を開く</button></div>')+'<details data-quote-card-details="'+escape(p.id)+'"><summary>受付・進捗の詳細</summary></details></article>';
   }).join('');
 }
@@ -972,7 +1010,7 @@ function legacyQuotePage(ps,calendar){
     [['today','本日受付を上に・期限順'],['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
       '<option value="'+value+'" '+(quoteListFilter.sort===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
     '<label><input type="checkbox" data-quote-list-filter="orders" '+(quoteListFilter.orders?'checked':'')+'>受注済みも表示</label></div>'+
-    (calendar?.caseError?'<p role="alert">物件ごとの予定を取得できませんでした。<button data-q="refresh">読み直す</button></p>':'')+
+    '<div data-quote-schedule-warning>'+quoteScheduleWarning(calendar)+'</div>'+
     quoteTagBar()+'<div id="quote-property-results">'+rows.html+'</div>'+quoteTrashPanel()+'</section>'+
     (role==='管理者'?managerUnassignedQuotesHome(ps.filter(active))+'<details><summary>管理者の進捗一覧を開く</summary>'+managerProgress(ps.filter(active),'見積')+'</details>':'');
 }
@@ -1727,7 +1765,7 @@ document.addEventListener('click', async e => {
     const localDate = d => dateFormat.format(new Date(d));
     const localTime = d => timeFormat.format(new Date(d));
     const datetime = (d) => localDate(d) + 'T' + localTime(d);
-    const key = () => token + '|' + role + '|' + (previewSelection?.alias || '');
+    const key = () => JSON.stringify([token,role,previewSelection?.alias,previewSelection?.role]);
     let paintedScope = '';
     function paint(html) {
       const content = $('content');
@@ -1779,19 +1817,19 @@ document.addEventListener('click', async e => {
         pending.innerHTML = pendingDashboardCalendar();
         return;
       }
-      if (model && !model.enabled && $('quote-property-list') && $('quote-office-calendar')) {
-        const calendar = model.tabCalendar;
+      if (((model?.tabCalendar && !model.enabled) || error) && $('quote-property-list') && $('quote-office-calendar')) {
+        const calendar = error ? {error} : model.tabCalendar;
         const grid = $('quote-office-calendar');
         const scroll = grid.querySelector('.quote-calendar-scroll');
         const offset = scroll?.dataset.period === calendarWindow().join() ? scroll.scrollTop : null;
-        grid.outerHTML = officeCalendar();
+        grid.outerHTML = error ? pendingCalendar(error) : officeCalendar();
         const next = $('quote-office-calendar')?.querySelector('.quote-calendar-scroll');
         if (next) {
           next.dataset.period = calendarWindow().join();
           next.scrollTop = offset ?? Math.max(0,(next.querySelector('[data-grid-hour="08:00"]')?.offsetTop || 40)-40);
         }
         const list = $('quote-property-list');
-        list.outerHTML = legacyQuotePage(visible(), calendar);
+        updateQuoteCardSchedules(list, calendar);
         return;
       }
       paint((typeof salesQuoteEntryPanel === 'function' ? salesQuoteEntryPanel()+quoteReceiptCadSettings() : '') + view());
@@ -2331,7 +2369,7 @@ document.addEventListener('click', async e => {
       start();
       if (!model) {
         const board = Array.isArray(data.projects) && typeof legacyQuotePage === 'function'
-          ? legacyQuotePage(visible(), {pending:true}) : '';
+          ? legacyQuotePage(visible(), {pending:true,error}) : '';
         return board + pendingCalendar(error);
       }
       if (!model.enabled)

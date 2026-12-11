@@ -58,6 +58,16 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-list-light-20261211",
+      "date": "2026-12-11",
+      "title": "見積用で予定が届いたときに一覧の表示を保ちます",
+      "changes": [
+        "予定を読み込んだときは、物件カードの予定欄と操作ボタンだけを更新します。検索欄や開いている詳細はそのまま使えます。"
+      ],
+      "action": "",
+      "requires": []
+    },
+    {
       "id": "top/quote-mail-settings-20261209",
       "date": "2026-12-09",
       "title": "自分に届く見積メールを種類ごとに選べます",

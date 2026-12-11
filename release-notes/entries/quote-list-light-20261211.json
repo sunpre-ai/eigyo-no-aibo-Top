@@ -1,0 +1,15 @@
+{
+  "id": "top/quote-list-light-20261211",
+  "date": "2026-12-11",
+  "title": "見積用で予定が届いたときに一覧の表示を保ちます",
+  "changes": [
+    "予定を読み込んだときは、物件カードの予定欄と操作ボタンだけを更新します。検索欄や開いている詳細はそのまま使えます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-schedule-refresh.test.cjs"
+  ]
+}
