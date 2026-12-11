@@ -16,6 +16,58 @@ test('新旧とも同じ再取得条件で計測し、一覧内訳は指定し�
   }
 });
 const scope={role:'営業',session:'t',scope:'A',lookupVersion:1,permissions:'a'};
+function priorityFixture(mode,views=['details','quotes','home','cases','daily','questions']){
+  function deferred(){
+    const job={};
+    job.promise=new Promise((resolve,reject)=>{job.resolve=resolve;job.reject=reject;});
+    return job;
+  }
+  const calls=[],waiting=deferred(),started=deferred();
+  const c=vm.createContext({window:{aiboQuoteTimingMode:mode},structuredClone,tab:'quotes',selected:'',
+    previewSelection:null,dashboardLoadKey:'view',pwaViewKey:()=>'view',dashboardLoadPromise:waiting.promise,
+    pwaLoadedView:{key:'view',liveQuoteSince:200}});
+  vm.runInContext(html.slice(html.indexOf('const quotePriority='),html.indexOf('function pwaTargetView(')),c);
+  vm.runInContext(fs.readFileSync('app/view-notebook.js','utf8'),c);
+  let actor={...scope};
+  const book=c.window.aiboViewNotebook.create({context:()=>actor,views:()=>[...views],
+    storage:{read:async()=>[],write:async()=>{},remove:async()=>{}},
+    fetch:async(current,names)=>{
+      calls.push([...names]);
+      return {available:true,role:'営業',permissions:'a',revision:'r',syncedAt:100,
+        views:Object.fromEntries(names.map(name=>[name,{name}]))};
+    },
+    beforeGroup:()=>{started.resolve();return c.waitForQuoteDashboard();},
+    skipPreparedQuote:c.skipPreparedQuote});
+  return {book,calls,c,waiting,started:started.promise,switchUser:()=>{actor={...scope,session:'other'};}};
+}
+test('一覧の完了後に他画面を再開し、古い見積の分を省いて4画面を詰める',async()=>{
+  for(const mode of ['prior','1',undefined]){
+    const f=priorityFixture(mode),run=f.book.sync();
+    await f.started;
+    if(mode!=='prior')assert.deepEqual(f.calls,[[]]);
+    f.waiting.resolve();await run;
+    assert.deepEqual(f.calls,mode==='prior'?[[],['details'],['quotes','home','cases','daily'],['questions']]:
+      [[],['details'],['home','cases','daily','questions']]);
+  }
+});
+test('待機中の担当切替で旧同期を終了し、取得失敗時は見積を省かず再開する',async()=>{
+  const f=priorityFixture('1'),run=f.book.sync();
+  await f.started;f.switchUser();f.waiting.resolve();await run;
+  assert.deepEqual(f.calls,[[]]);
+  const g=priorityFixture('1',['quotes']);g.c.pwaLoadedView=null;
+  const retry=g.book.sync();await g.started;g.waiting.reject(Error('一覧取得失敗'));await retry;
+  assert.deepEqual(g.calls,[[],['quotes']]);
+});
+test('新しい版・古い控え・別画面・閲覧専用の担当切替を誤って省かない',()=>{
+  const {c}=priorityFixture('1');
+  assert.equal(c.skipPreparedQuote({syncedAt:201}),false);
+  assert.equal(c.skipPreparedQuote({syncedAt:150},120),false);
+  c.tab='home';
+  assert.equal(c.skipPreparedQuote({syncedAt:150}),false);
+  assert.equal(c.skipPreparedQuote({syncedAt:150},160),true);
+  c.previewSelection={role:'営業'};
+  assert.equal(c.skipPreparedQuote({syncedAt:150},160),false);
+});
 test('一覧待ちの編集者に担当予定と共有予定を一度ずつ表示し、編集操作は一覧の後に出す',async()=>{
   const jobs=[],preview={querySelector:()=>null},entry={title:'架空の作業',id:'q',start:'2026-12-11T10:00:00+09:00',end:'2026-12-11T11:00:00+09:00'};
   const calendar={canEdit:true,entries:[entry],busy:[],sharedEvents:[{...entry,title:'架空の提出',allDay:true}]};
