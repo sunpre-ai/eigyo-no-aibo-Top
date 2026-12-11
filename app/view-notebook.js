@@ -195,6 +195,16 @@
         // 権限照合済みの時点で予定の先読みを始め、ほかの画面の完了を待たない。
         const startedCalendar = options.beforeViews?.(start);
         for (let i = 0; i < missing.length;) {
+          // 取得を待った間に担当やセッションが替われば、この同期はここで終了する。
+          const wait = options.beforeGroup?.();
+          if (wait) await wait;
+          if (!valid()) return;
+          const quote = missing.indexOf('quotes', i);
+          if (quote >= i && quote < i + (missing[i] === 'details' ? 1 : 4) &&
+              options.skipPreparedQuote?.(stamp, records['dashboard:quotes']?.at)) {
+            missing.splice(quote, 1);
+            if (i === missing.length) break;
+          }
           // ほかの画面の集計と分け、案件詳細を先に使えるようにする。
           const group = missing.slice(i, i + (missing[i] === 'details' ? 1 : 4));
           i += group.length;

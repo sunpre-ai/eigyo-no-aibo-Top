@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-read-breakdown-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-prefetch-20261211"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -3572,7 +3572,7 @@ const pwaViewLabels={
 };
 // 計測用のリンクでのみ、時間を画面内に表示する。通信本文や利用者情報は保存しない。
 const quoteTimingMode=typeof location==='undefined'?'':new URLSearchParams(location.search).get('quoteTiming');
-if(['1','before','fresh','baseline'].includes(quoteTimingMode)){
+if(['1','prior','before','fresh','baseline'].includes(quoteTimingMode)){
   window.aiboQuoteBaseline=quoteTimingMode==='baseline';
   window.aiboQuoteTimingMode=window.aiboQuoteBaseline?'fresh':quoteTimingMode;
   const breakdown=t=>{
@@ -3606,6 +3606,15 @@ if(['1','before','fresh','baseline'].includes(quoteTimingMode)){
   document.addEventListener('click',e=>{
     if(!e.target.closest('button[data-tab="quotes"]') || !token || busy)return;
     const job=current={start:performance.now(),scope:pwaDisplayScope()};
+    const stage=$('app').dataset.workNotebookRead||'未開始';
+    const stored=!!window.aiboViewNotebookState?.record('dashboard:quotes');
+    const atClick=stored?'一覧あり':quoteGroupPending?'一覧取得中':stage;
+    const trace=()=>{
+      if(job!==current||job.scope!==pwaDisplayScope())return;
+      const line=document.getElementById('quote-read-path');
+      if(line)line.textContent='\n先読み '+atClick+' ／ 見積を含む一括取得 '+quoteGroupCount+'回 ／ 見積を省略 '+quoteSkipCount+'回 ／ 他画面の待機 '+quoteWaitCount+'回';
+    };
+    window.aiboQuoteTrace=trace;
     document.getElementById('quote-read-time')?.remove();
     const frame=()=>{
       if(current!==job || tab!=='quotes'||selected||job.scope!==pwaDisplayScope()||document.hidden){job.done=true;return;}
@@ -3621,18 +3630,53 @@ if(['1','before','fresh','baseline'].includes(quoteTimingMode)){
       box.id='quote-read-time';
       box.className='panel';
       box.setAttribute('role','status');
-      const mode=window.aiboQuoteBaseline?'比較元':quoteTimingMode==='before'?'従来順':quoteTimingMode==='fresh'?'再取得':'通常';
+      const mode=window.aiboQuoteBaseline?'比較元':quoteTimingMode==='before'?'従来順':quoteTimingMode==='prior'?'調整前':quoteTimingMode==='fresh'?'再取得':'通常';
       const text=failed||!list||!grid?'表示未完了':('全体 '+seconds(ms)+'　一覧 '+seconds(job.rows)+'　予定 '+seconds(job.grid));
       box.style.whiteSpace='pre-line';
       box.textContent='見積用の計測（'+mode+'）　'+text+'\n'+format('一覧',job.list)+'\n'+format('予定',job.calendar);
       if(job.list?.detail)box.textContent+=job.list.detail;
+      const line=document.createElement('span');
+      line.id='quote-read-path';
+      box.append(line);
       root.prepend(box);
+      trace();
     };
     requestAnimationFrame(frame);
   },true);
 }
 function pwaDisplayScope(displayRole=role){
   return JSON.stringify([token,previewSelection,displayRole]);
+}
+// 画面を開いた本人の取得を優先する。権限照合前の控えや別APIの応答を直接取得の代用にしない。
+const quotePriority=!['prior','before','fresh'].includes(window.aiboQuoteTimingMode);
+let quoteGroupCount=0,quoteSkipCount=0,quoteWaitCount=0,quoteGroupPending=false;
+function pendingQuoteDashboard(){
+  return quotePriority && tab==='quotes' && !selected && !previewSelection &&
+    dashboardLoadPromise && dashboardLoadKey===pwaViewKey() ? dashboardLoadPromise : null;
+}
+function waitForQuoteDashboard(){
+  const pending=pendingQuoteDashboard();
+  if(!pending)return;
+  quoteWaitCount++;
+  window.aiboQuoteTrace?.();
+  // 画面側で失敗を案内する。先読みは失敗後も再開する。
+  return pending.catch(()=>{});
+}
+function skipPreparedQuote(stamp,storedAt){
+  if(!quotePriority||previewSelection)return false;
+  // remember が時刻で破棄する応答は送信前に除く。控えがない場合は開いている最新一覧だけを対象にする。
+  const live=tab==='quotes'&&!selected&&pwaLoadedView?.key===pwaViewKey()&&
+    pwaLoadedView.liveQuoteSince>=stamp.syncedAt;
+  if(!(storedAt>stamp.syncedAt) && !(live && !storedAt))return false;
+  quoteSkipCount++;
+  window.aiboQuoteTrace?.();
+  return true;
+}
+async function fetchNotebookViews(current,wanted){
+  const quotes=wanted.includes('quotes');
+  if(quotes){quoteGroupCount++;quoteGroupPending=true;window.aiboQuoteTrace?.();}
+  try{return await window.aiboOperations.invoke('getPwaNotebookViews',[current.session,current.role,wanted]);}
+  finally{if(quotes)quoteGroupPending=false;}
 }
 function pwaTargetView(){
   if(window.aiboOperations.productionRead)return {name:'legacy',caseId:''};
@@ -3698,6 +3742,8 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists,notebookScope){
     pwaLists['detail:'+view.caseId]={value:snapshot,at:Date.now()};
   }
   pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name,draftProof};
+  if(view.name==='quotes'&&!snapshot.projectRowsUnavailable&&snapshot.quoteHistoryDeferred)
+    pwaLoadedView.liveQuoteSince=Math.floor(performance.timeOrigin+started);
   if(draftProof?.denied)window.aiboViewNotebookState.discardCaseDrafts(view.caseId,notebookScope);
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs=String(Math.round(performance.now()-started));
@@ -3946,6 +3992,15 @@ async function pwaRefreshCurrentList(){
   return pwaRefreshDashboard();
 }
 function pwaReadPreparedQuietly(){
+  const pending=pendingQuoteDashboard();
+  if(pending){
+    quoteWaitCount++;
+    window.aiboQuoteTrace?.();
+    // 正常終了後は performDashboardLoad_ が再予約する。
+    const scope=pwaDisplayScope();
+    void pending.catch(()=>{if(token && scope===pwaDisplayScope() && !document.hidden)pwaReadPreparedQuietly();});
+    return;
+  }
   window.aiboPersonalCompanion?.poll();
   window.aiboNotebook?.poll();
   if(!document.hidden)void window.aiboViewNotebookState?.sync();
@@ -4050,6 +4105,7 @@ document.addEventListener('click',e=>{
   window.scrollTo({top:0,behavior:'instant'});
 },true);
 window.addEventListener('aibo-business-saved',()=>{
+  if(pwaLoadedView)delete pwaLoadedView.liveQuoteSince;
   if(!pwaLists)return;
   for(const name of Object.keys(pwaOverviewSections))delete pwaLists[name];
 });
@@ -4722,7 +4778,9 @@ window.aiboSalesMonth.mount({context:()=>({token,role,data,busy}),invoke:rpc,ref
 window.aiboViewNotebookState=window.aiboViewNotebook.create({
   context:pwaViewNotebookContext,
   views:pwaViewNotebookNames,
-  fetch:(current,wanted)=>window.aiboOperations.invoke('getPwaNotebookViews',[current.session,current.role,wanted]),
+  fetch:fetchNotebookViews,
+  beforeGroup:waitForQuoteDashboard,
+  skipPreparedQuote,
   status:(state,details)=>{
     const app=$('app'),line=$('pwa-list-sync-time');
     app.dataset.workNotebookRead=state;
