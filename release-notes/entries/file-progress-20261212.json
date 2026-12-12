@@ -1,0 +1,19 @@
+{
+  "id": "top/file-progress-20261212",
+  "date": "2026-12-12",
+  "title": "木取提出と最終明細の状況が分かります",
+  "changes": [
+    "案件の共有進捗に、木取提出と最終明細を別々に表示します。",
+    "連携先でチェックが付くと提出済みになり、担当者の追加入力は不要です。"
+  ],
+  "requires": [
+    "gas/file-progress-20261212"
+  ],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/file-progress.test.cjs",
+    "tests/sales-revision-stage.test.cjs"
+  ]
+}

@@ -14,6 +14,19 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/file-progress-20261212",
+      "date": "2026-12-12",
+      "title": "木取提出と最終明細の状況が分かります",
+      "changes": [
+        "案件の共有進捗に、木取提出と最終明細を別々に表示します。",
+        "連携先でチェックが付くと提出済みになり、担当者の追加入力は不要です。"
+      ],
+      "action": "",
+      "requires": [
+        "gas/file-progress-20261212"
+      ]
+    },
+    {
       "id": "top/notebook-draft-check-20261209",
       "date": "2026-12-09",
       "title": "担当変更があっても編集中の下書きを保持",
