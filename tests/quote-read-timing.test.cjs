@@ -81,7 +81,9 @@ test('一覧待ちの編集者に担当予定と共有予定を一度ずつ表�
   await jobs.shift()();
   assert.match(preview.innerHTML,/架空の作業/);
   assert.match(preview.innerHTML,/架空の提出/);
-  assert.equal((preview.innerHTML.match(/class="quote-calendar-chip"/g)||[]).length,1);
+  assert.equal((preview.innerHTML.match(/class="quote-calendar-chip"/g)||[]).length,2);
+  assert.match(preview.innerHTML,/<summary>10:00 架空の作業<\/summary>/);
+  assert.match(preview.innerHTML,/<summary>架空の提出<\/summary>/);
   assert.doesNotMatch(preview.innerHTML,/draggable|data-quote-slot|data-q=|<iframe/);
   assert.match(vm.runInContext('quoteWorkspace.view()',c),/data-q="office-edit"/);
   c.token='other';

@@ -24,16 +24,27 @@ test('月表示は日本時間の日曜から前週を折りたたみ、展開�
   assert.doesNotMatch(render(), /data-quote-past-week="2026-12-13"/);
 });
 
-test('月の終日欄は物件を先に出し、提出状況・元の件名・一般予定を個別に読める', () => {
-  const start = html.indexOf('    function monthAllDayEvent(');
-  const context = vm.createContext({ esc: s => s.replaceAll('<', '&lt;') });
-  vm.runInContext(html.slice(start, html.indexOf('    function officeGrid(', start)), context);
-  const titles = ['【提出期限】架空工務店 ／ 東棟（9001・提出済み）', '【提出期限】架空建設 ／ 西棟（在来）（9002）', '<研修>'];
-  const [east, west, other] = titles.map(title => context.monthAllDayEvent({ title }));
-  assert.match(east, /<summary>東棟<span[^>]*>提出済み</);
-  assert.match(west, /<summary>西棟（在来）<span[^>]*>提出期限</);
-  assert.ok(east.includes(titles[0]) && west.includes(titles[1]));
-  assert.match(other, /data-quote-readonly-event[^>]*>&lt;研修>/);
+const chipSource = html.slice(html.indexOf('    function officeChipBody('), html.indexOf('    function officeGrid('));
+const chipHelpers = {
+  esc: s => s.replaceAll('<', '&lt;'), localTime: d => d.slice(11,16),
+  localDate: d => new Date(new Date(d).getTime() + 9*3600000).toISOString().slice(0,10),
+  button: (action,label) => '<button data-q="' + action + '">' + label + '</button>',
+};
+
+test('同じ色の予定を開くと、提出期限と見積作業を区別でき、一般予定の件名も安全に読める', () => {
+  const c = vm.createContext({...chipHelpers});
+  vm.runInContext(chipSource,c);
+  const allDay = {allDay:true,start:'2026-12-14T00:00:00+09:00',end:'2026-12-15T00:00:00+09:00'};
+  const [east, west, other] = ['【提出期限】架空工務店 ／ 東棟（9001・提出済み）', '【提出期限】架空建設 ／ 西棟（在来）（9002）', '<研修>']
+    .map(title => c.officeChip({...allDay,title}));
+  const work = c.officeChip({id:'test',title:'【見積作業】架空建設 ／ 西棟（在来）',
+    start:'2026-12-14T23:00:00+09:00',end:'2026-12-15T01:00:00+09:00'},true);
+  for (const card of [east,west,other,work]) assert.match(card,/^<details class="quote-calendar-chip" .*?><summary>/);
+  assert.match(east, /<summary>東棟<small>提出済み<\/small><\/summary>.*提出期限.*架空工務店 ／ 東棟（9001・提出済み）/);
+  assert.match(west, /<summary>西棟（在来）<\/summary>.*<strong>提出期限<\/strong>2026-12-14<br>架空建設 ／ 西棟（在来）（9002）/);
+  assert.match(other, /data-quote-readonly-event.*&lt;研修>.*終日予定/);
+  assert.doesNotMatch(east+west+other, /2026-12-15|<研修>|draggable|office-edit/);
+  assert.match(work, /draggable="true".*23:00 西棟（在来）<\/summary>.*見積作業.*2026-12-14 23:00 ～ 2026-12-15 01:00.*office-edit/);
 });
 
 function fixture(rpc) {
@@ -46,7 +57,8 @@ function fixture(rpc) {
     refresh: async () => { reads.push(true); }, showAppError: err => errors.push(err.message),
     officeForm: (...args) => opened.push(args), dialog: { querySelector: () => ({}) },
     rpc: async (method, token, input) => { calls.push({ method, input }); return rpc(input); } });
-  vm.runInContext(source, context);
+  Object.assign(context,chipHelpers);
+  vm.runInContext(chipSource+source, context);
   return { entry, calendar, calls, errors, opened, reads, context };
 }
 
@@ -87,7 +99,7 @@ test('保存確定時は予定枠・予定一覧・物件の時刻だけを書�
   });
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
   assert.equal(chip.parentElement,cell);
-  assert.equal(chip.textContent,'09:00 試験');
+  assert.match(chip.innerHTML, /<summary>09:00 試験<\/summary>.*見積作業.*09:00 ～ 10:00.*office-edit/);
   assert.equal(label.textContent,'試験');
   assert.equal(range.textContent,'2026-12-05T09:00 ～ 2026-12-05T10:00');
   assert.equal(start.textContent,'2026-12-05T09:00');
