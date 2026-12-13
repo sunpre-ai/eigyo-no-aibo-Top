@@ -1,0 +1,19 @@
+{
+  "id": "top/auto-screen-20261213",
+  "date": "2026-12-13",
+  "title": "起動時に新しい画面へ自動で切り替えます",
+  "changes": [
+    "起動や再読み込みの直後、操作を始める前に新しい画面の準備ができると、自動で切り替わります。",
+    "入力中の画面は自動で再読み込みしません。"
+  ],
+  "action": "「新しい画面へ更新」が表示された場合は、作業を保存してから開き直すか、ボタンで別のタブを開いてください。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/operations.js",
+    "app/service-worker.js",
+    "tests/app-shell-cache.test.cjs",
+    "tests/screen-update.test.cjs"
+  ]
+}

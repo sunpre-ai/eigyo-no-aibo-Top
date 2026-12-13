@@ -477,9 +477,22 @@
     token, takeStartup, forget: () => productionRead ? endLive() : remember(null),
     setupLogin, invoke, productionRead, showMode, restrictEditing,
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then(registration => {
-    const offer = () => {
-      if (!registration.waiting || !navigator.serviceWorker.controller) return;
+  if ('serviceWorker' in navigator) startScreenUpdates();
+
+  function startScreenUpdates() {
+    const workers = navigator.serviceWorker;
+    const current = document.querySelector('meta[name="aibo-screen-version"]').content;
+    const retryKey = 'aibo-screen-reload';
+    const events = ['pointerdown', 'keydown', 'input', 'change', 'submit', 'click', 'compositionstart', 'pagehide', 'wheel'];
+    let untouched = true, reloading = false;
+    function stopAutomaticReload() {
+      untouched = false;
+      for (const name of events) window.removeEventListener(name, stopAutomaticReload, true);
+    }
+    for (const name of events) window.addEventListener(name, stopAutomaticReload, true);
+    setTimeout(stopAutomaticReload, 15000);
+
+    function offer() {
       const button = document.querySelector('#pwa-refresh-shell');
       if (!button) return;
       button.hidden = false;
@@ -487,8 +500,48 @@
         // 入力中の画面は再読込せず、更新は別タブで行う。
         window.open('./update.html', '_blank', 'noopener');
       };
-    };
-    offer();
-    registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', offer));
-  }).catch(() => { /* キャッシュが使えない環境でも画面は使える。 */ });
+    }
+    function useVersion(worker, version) {
+      if (reloading || worker !== workers.controller || !version) return;
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => useVersion(worker, version), { once: true });
+        return;
+      }
+      try {
+        if (version === current) {
+          sessionStorage.removeItem(retryKey);
+          return;
+        }
+        // 起動後に操作があったタブや、更新を一度試したタブは再読み込みしない。
+        if (untouched && performance.now() < 15000 && !document.hidden &&
+            !(typeof busy === 'boolean' && busy) && document.activeElement?.tagName !== 'IFRAME' &&
+            !window.aiboPersonalCompanion?.hasEdits() && !sessionStorage.getItem(retryKey)) {
+          sessionStorage.setItem(retryKey, version);
+          reloading = true;
+          stopAutomaticReload();
+          location.reload();
+          return;
+        }
+      } catch (_) { /* 連続更新を防げない端末は手動更新を残す。 */ }
+      if (version !== current) offer();
+    }
+    function checkController() {
+      const worker = workers.controller;
+      if (!worker) return;
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => channel.port1.close(), 2000);
+      channel.port1.onmessage = event => {
+        clearTimeout(timer);
+        channel.port1.close();
+        useVersion(worker, event.data);
+      };
+      worker.postMessage('aibo-screen-version', [channel.port2]);
+    }
+    workers.addEventListener('controllerchange', checkController);
+    workers.register('./service-worker.js', { updateViaCache: 'none' }).then(registration => {
+      checkController();
+      if (registration.waiting) registration.waiting.postMessage('activate');
+      else if (workers.controller && !registration.installing) return registration.update();
+    }).catch(() => { /* オフラインでも使用中の画面を維持する。 */ });
+  }
 })();
