@@ -1,0 +1,17 @@
+{
+  "id": "top/quote-received-date-20261212",
+  "date": "2026-12-12",
+  "title": "見積の受付日を変更したときの期限指定を修正しました",
+  "changes": [
+    "新規受付で受付日を過去に変更すると、変更した日以降の見積期限を選べます。",
+    "折りたたんだ項目に入力ミスがある場合、登録時に該当の欄が開きます。",
+    "一覧の「新規受付へ戻る」で、入力途中の受付を続けられます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-received-date.test.cjs"
+  ]
+}
