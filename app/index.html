@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="auto-screen-20261213"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-details-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1744,23 +1744,23 @@ document.addEventListener('click', async e => {
   .quote-calendar-hour{text-align:right;color:#41584e;font-size:.85em}
   .is-month .quote-calendar-cell{min-height:70px}
   .quote-calendar-cell small{display:block}
-  .quote-calendar-chip{display:block;width:100%;min-height:24px;padding:3px 5px;text-align:left;overflow-wrap:anywhere;background:#ddf0e7;color:#153e30;cursor:grab}
+  .quote-calendar-chip,.quote-calendar-legend .event-key{background:#ddf0e7;border:1px solid #9fc5b5;color:#153e30}
+  .quote-calendar-chip{min-width:0;margin-block:3px;border-radius:7px;text-align:left;line-height:1.35;overflow-wrap:anywhere;cursor:default}
+  .quote-calendar-chip>summary{padding:5px;cursor:pointer;font-weight:600}
+  .quote-calendar-chip>summary:focus-visible{outline:2px solid currentColor;border-radius:6px}
+  .quote-calendar-chip[draggable=true]>summary:active{cursor:grabbing}
+  .quote-calendar-chip>div{padding:5px;border-top:1px solid #aacabd;font-size:.9em}
+  .quote-calendar-chip strong{display:block}
+  .quote-calendar-chip button{display:block;min-width:0;max-width:100%;white-space:normal;margin-top:5px;padding:5px 2px;font-size:13px}
   .quote-calendar-cell[data-quote-slot]{cursor:pointer}
   .quote-calendar-cell[data-quote-slot]:hover,.quote-calendar-cell.drag-target{background:#e3f2fd}
-  .quote-calendar-occupied{background:#e8ecf1}
+  .quote-calendar-occupied,.quote-calendar-legend .busy-key{background:#e8ecf1}
   .quote-calendar-occupied:hover{background:#d8e2ed}
   .quote-calendar-cell.drag-target{outline:2px solid #246ca8;outline-offset:-2px}
-  .quote-calendar-chip{min-width:0;min-height:24px;line-height:1.3}
-  .is-week .quote-calendar-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  span.quote-calendar-chip{cursor:default}
-  .quote-calendar-deadline{display:block;color:#80440e}
-  .quote-calendar-cell .quote-calendar-deadline,.is-month .quote-calendar-chip{margin-block:3px}
-  .quote-calendar-deadline{padding:3px 5px;border-inline-start:3px solid #a6682d;border-radius:4px;background:#fff2df;overflow-wrap:anywhere;line-height:1.35}
-  .quote-calendar-deadline summary{cursor:pointer;font-weight:600}
-  .quote-calendar-deadline summary:focus-visible{outline:2px solid currentColor}
-  .quote-calendar-deadline .quote-deadline-meta{display:block;font-size:.8em;margin-top:2px}
-  .quote-calendar-deadline .quote-deadline-full{display:block;margin-top:4px;border-top:1px solid #d9b995;padding-top:3px}
-  button.quote-calendar-chip:active{cursor:grabbing}
+  .quote-calendar-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin:8px 0;font-size:.9em}
+  .quote-calendar-legend span{display:inline-flex;align-items:center;gap:5px}
+  .quote-calendar-legend i{width:1.15em;height:1.15em;border-radius:4px}
+  .quote-calendar-legend .busy-key{border:1px solid #aeb8c5}
 </style>
 <dialog id="quote-dialog" aria-labelledby="quote-dialog-title"></dialog>
 <script>
@@ -1989,15 +1989,25 @@ document.addEventListener('click', async e => {
       if (el.open) expandedPastWeeks.add(el.dataset.quotePastWeek);
       else expandedPastWeeks.delete(el.dataset.quotePastWeek);
     }, true);
-    function monthAllDayEvent(event) {
-      const title = event.title || '終日予定';
-      const match = /^【提出期限】\s*(.+?)\s+／\s+(.+)$/.exec(title);
-      if (!match) return '<span data-quote-readonly-event class="quote-calendar-deadline">' + esc(title) + '</span>';
-      const receipt = /\s*（\d{4}(・提出済み)?）$/.exec(match[2]);
-      const site = receipt ? match[2].slice(0, receipt.index) : match[2];
-      return '<details data-quote-readonly-event class="quote-calendar-deadline"><summary>' + esc(site) +
-        '<span class="quote-deadline-meta">' + (receipt?.[1] ? '提出済み' : '提出期限') +
-        '</span></summary><span class="quote-deadline-full">' + esc(title) + '</span></details>';
+    function officeChipBody(event, editable, time) {
+      const title = event.title || (event.allDay ? '終日予定' : '予定');
+      const tag = /^【(提出期限|見積作業)】\s*/.exec(title);
+      const kind = tag?.[1] || (event.allDay ? '終日予定' : event.projectId ? '見積作業' : '予定');
+      const name = tag ? title.slice(tag[0].length) : title;
+      const site = tag ? name.replace(/^.+?\s+／\s+/, '').replace(/\s*（\d{4}(・提出済み)?）$/, '') : name;
+      const startTime = event.allDay ? '' : localTime(event.start);
+      const summary = (event.allDay ? '' : (time || startTime) + ' ') + (site || title);
+      const submitted = /（\d{4}・提出済み）$/.test(title) ? '<small>提出済み</small>' : '';
+      const first = event.day || localDate(event.start);
+      const last = event.day || localDate(Date.parse(event.end) - (event.allDay ? 1 : 0));
+      const dates = event.allDay ? first + (first === last ? '' : ' ～ ' + last) :
+        first + ' ' + startTime + ' ～ ' + (first === last ? '' : last + ' ') + localTime(event.end);
+      return '<summary>' + esc(summary) + submitted + '</summary><div><strong>' + esc(kind) + '</strong>' +
+        esc(dates) + '<br>' + esc(name) + (editable ? button('office-edit','予定を編集',event.id) : '') + '</div>';
+    }
+    function officeChip(event, editable = false, time) {
+      const attrs = editable ? 'draggable="true" data-q-id="' + esc(event.id) + '"' : 'data-quote-readonly-event';
+      return '<details class="quote-calendar-chip" ' + attrs + '>' + officeChipBody(event, editable, time) + '</details>';
     }
     function officeGrid(entries, from, to, occupied, editable = true, deadlines = [], sharedEvents = []) {
       const month = calendarMode === 'month';
@@ -2016,12 +2026,8 @@ document.addEventListener('click', async e => {
         }
       }
       for (const entry of entries) {
-        const time = localTime(entry.start);
         const cell = officeSlot(entry.start);
-        const label = esc(time + ' ' + entry.title);
-        const attrs = 'class="quote-calendar-chip" title="' + esc(time + ' ～ ' + localTime(entry.end) + ' ' + entry.title) + '"';
-        const chip = editable ? button('office-edit', label, entry.id, attrs + ' draggable="true"') : '<span ' + attrs + '>' + label + '</span>';
-        items.set(cell, (items.get(cell) || '') + chip);
+        items.set(cell, (items.get(cell) || '') + officeChip(entry, editable));
       }
       const header = label => '<div class="quote-calendar-heading">' + esc(label) + '</div>';
       const occupiedLabel = editable ? 'ほかの予定あり' : '予定あり';
@@ -2039,17 +2045,15 @@ document.addEventListener('click', async e => {
         const lastDay = localDate(Math.min(end, max) - 1);
         for (let day = localDate(Math.max(start, min)); day <= lastDay; day = addDays(day, 1)) {
           const begins = day === localDate(start);
-          const time = begins ? localTime(start) : '00:00';
+          const time = begins ? undefined : '00:00';
           const target = event.allDay ? due : items;
           const slot = event.allDay || month ? day : begins ? officeSlot(start) : day + 'T00:00';
-          const label = (event.allDay ? '' : time + ' ') + event.title;
-          const chip = month && event.allDay ? monthAllDayEvent(event) : '<span data-quote-readonly-event class="' + (event.allDay ? 'quote-calendar-deadline' : 'quote-calendar-chip') +
-            '" title="' + esc(officeEventLabel(event)) + '">' + esc(label) + '</span>';
-          target.set(slot, (target.get(slot) || '') + chip);
+          target.set(slot, (target.get(slot) || '') + officeChip(event, false, time));
         }
       }
       for (const deadline of deadlines) {
-        due.set(deadline.day, (due.get(deadline.day) || '') + '<small class="quote-calendar-deadline">提出期限：' + esc(deadline.site) + '</small>');
+        const event = { allDay:true, day:deadline.day, title:'【提出期限】' + deadline.site };
+        due.set(deadline.day, (due.get(deadline.day) || '') + officeChip(event));
       }
       let html;
       if (month) {
@@ -2080,11 +2084,12 @@ document.addEventListener('click', async e => {
       }
       const instructions = editable ? '<details data-quote-move-timing' + (lastMoveTiming ? '' : ' hidden') + '><summary>直前の移動の保存時間</summary><p>' +
         esc(lastMoveTiming) + '</p></details>' + '<p data-quote-move-status role="status"' + (movingId ? '' : ' hidden') + '>予定を保存中…</p>' +
-        '<p>作業予定はドラッグで移動できます。クリックして「カレンダーで移動先を選ぶ」も使えます。終日の提出期限は移動できません。</p><div data-quote-pick-status hidden role="status">移動先の空き枠を押すと保存します。<button type="button" data-q="office-pick-cancel">取消</button></div>' :
+        '<p>作業予定はドラッグで移動できます。予定を開き「予定を編集」から「カレンダーで移動先を選ぶ」も使えます。終日の提出期限は移動できません。</p><div data-quote-pick-status hidden role="status">移動先の空き枠を押すと保存します。<button type="button" data-q="office-pick-cancel">取消</button></div>' :
         '<p class="small">閲覧用の予定表です。</p>';
       return instructions +
-        (occupied.length ? '<p class="small">灰色の枠には予定が入っています。</p>' : '') +
-        '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : calendarMode==='day'?'is-day':'is-week') + '">' + html + '</div></div>';
+        '<div class="quote-calendar-scroll"><div class="quote-calendar-grid ' + (month ? 'is-month' : calendarMode==='day'?'is-day':'is-week') + '">' + html + '</div></div>' +
+        '<div class="quote-calendar-legend"><span><i aria-hidden="true" class="event-key"></i>薄緑の予定（提出期限・見積作業など）</span>' +
+        '<span><i aria-hidden="true" class="busy-key"></i>灰色の枠（ほかの予定あり）</span>薄緑の予定を押すと種類と詳細が開きます。</div>';
     }
     function officeReaderGrid(calendar, from, to) {
       if (calendar.error || error) return '<p role="alert">' + esc(calendar.error || error) + '</p>' + button('refresh','読み直す');
@@ -2248,8 +2253,7 @@ document.addEventListener('click', async e => {
       const cell = content.querySelector('[data-quote-slot="' + officeSlot(saved.start) + '"]');
       const label = content.querySelector('[data-quote-event-label="' + id + '"]');
       if (!chip || !cell || !label) return false;
-      chip.textContent = localTime(saved.start) + ' ' + saved.title;
-      chip.title = localTime(saved.start) + ' ～ ' + localTime(saved.end) + ' ' + saved.title;
+      chip.innerHTML = officeChipBody(saved, true);
       if (chip.parentElement !== cell) cell.append(chip);
       label.textContent = officeEventLabel(saved);
       const range = content.querySelector('[data-quote-event-range="' + id + '"]');
@@ -2323,8 +2327,7 @@ document.addEventListener('click', async e => {
       applyMove(calendar, { id: entry.id, start, end });
       // 保存の開始時は移動した予定だけを描画し、見積カードの作り直しを待たない。
       if (cell && chip) {
-        chip.textContent = localTime(start) + ' ' + original.title;
-        chip.title = localTime(start) + ' ～ ' + localTime(end) + ' ' + original.title;
+        chip.innerHTML = officeChipBody({ ...original, start, end }, true);
         cell.append(chip);
         const status = cell.closest('.quote-workspace')?.querySelector('[data-quote-move-status]');
         if (status) status.hidden = false;
@@ -2372,7 +2375,7 @@ document.addEventListener('click', async e => {
       e.preventDefault();
       const times = timesAt(slot, entry);
       if (times.start !== datetime(entry.start)) {
-        const chip = cell.closest('.quote-calendar-grid').querySelector('[data-q="office-edit"][data-q-id="' + CSS.escape(entry.id) + '"]');
+        const chip = cell.closest('.quote-calendar-grid').querySelector('.quote-calendar-chip[data-q-id="' + CSS.escape(entry.id) + '"]');
         void moveEvent(entry, times, cell, chip, drop);
       }
     });
@@ -2383,7 +2386,7 @@ document.addEventListener('click', async e => {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') cancelPick(); });
     document.addEventListener('click', e => {
       const cell = e.target.closest('[data-quote-slot]');
-      if (!cell || e.target.closest('button,[data-quote-readonly-event]') || !canDrag()) return;
+      if (!cell || e.target.closest('button,.quote-calendar-chip') || !canDrag()) return;
       const panel = cell.closest('.quote-workspace')?.querySelector('[data-quote-pick-status]');
       if (!panel || panel.hidden) return officeForm(null, null, timesAt(cell.dataset.quoteSlot));
       panel.hidden = true;

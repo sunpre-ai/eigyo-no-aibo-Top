@@ -58,7 +58,8 @@ test('営業の予定表は共有された見積だけを表示し、日・週�
     ctx.mode=mode;
     const view=vm.runInContext('quoteWorkspace(mode,calendar)',ctx);
     assert.match(view,/09:00 閲覧できる現場/);
-    assert.match(view,/提出期限：閲覧できる現場/);
+    assert.match(view,/<summary>閲覧できる現場<\/summary>.*<strong>提出期限<\/strong>/);
+    assert.match(view,/quote-calendar-scroll.*quote-calendar-legend.*薄緑.*灰色.*詳細/);
     assert.match(view,/quote-calendar-occupied/);
     assert.doesNotMatch(view,/<iframe|非表示の件名|data-quote-slot|draggable="true"|data-q="office-(?:edit|new)"/);
   }

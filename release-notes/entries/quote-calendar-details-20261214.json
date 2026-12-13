@@ -1,0 +1,19 @@
+{
+  "id": "top/quote-calendar-details-20261214",
+  "date": "2026-12-14",
+  "title": "見積用カレンダーで予定を押すと詳細が開きます",
+  "changes": [
+    "提出期限と見積作業を同じ薄緑で表示し、カレンダーの下に色の説明を追加しました。",
+    "日・週・月のどの表示でも、予定を押すと種類や日時、件名を確認できます。"
+  ],
+  "action": "予定を変更するときは、詳細を開いて「予定を編集」を押してください。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-calendar-move.test.cjs",
+    "tests/quote-property-cards.test.cjs",
+    "tests/quote-read-timing.test.cjs"
+  ]
+}
