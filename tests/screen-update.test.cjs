@@ -52,3 +52,46 @@ test('取得に失敗した場合は旧画面へ進まず、エラーと再試�
   assert.equal(state.retry.hidden,false);
   assert.match(state.status.textContent,/元の入力画面はそのまま/);
 });
+
+async function boot({event, busy=false, version='次', stored, edits=false, elapsed=200, offline=false}={}) {
+  const source=readFileSync('app/operations.js','utf8');
+  const start=source.indexOf('  function startScreenUpdates()');
+  const listeners=new Map(), button={hidden:true};
+  let reloads=0, checks=0, opened='';
+  const controller={postMessage(name,ports){
+    assert.equal(name,'aibo-screen-version');
+    ports[0].postMessage(version);
+  }};
+  const window={
+    addEventListener:(n,fn)=>listeners.set(n,fn), removeEventListener:n=>listeners.delete(n),
+    open:url=>{opened=url;}, navigator:{}, aiboPersonalCompanion:{hasEdits:()=>edits},
+  };
+  const workers={
+    controller,addEventListener:(n,fn)=>listeners.set(n,fn),
+    register:async()=>({update:async()=>{checks++;if(offline)throw Error('オフライン');}}),
+  };
+  vm.runInNewContext(source.slice(start,source.lastIndexOf('})();'))+'\nstartScreenUpdates();',{
+    window,navigator:{serviceWorker:workers},busy,performance:{now:()=>elapsed},
+    document:{readyState:'complete',querySelector:s=>s.startsWith('meta')?{content:'今'}:button},
+    sessionStorage:{getItem:()=>stored,setItem:(_,v)=>{stored=v;},removeItem:()=>{stored=null;}},
+    location:{reload:()=>reloads++},MessageChannel,clearTimeout,
+    setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
+  });
+  if(event)listeners.get(event)();
+  listeners.get('controllerchange')();
+  await until(()=>reloads>0 || !button.hidden || stored===null);
+  if(!button.hidden)button.onclick();
+  return {reloads,stored,checks,opened};
+}
+
+test('新しい版だけを起動時に一度適用し、同じ版のときは通信に失敗しても再読み込みしない',async()=>{
+  assert.deepEqual(await boot(),{reloads:1,stored:'次',checks:1,opened:''});
+  assert.deepEqual(await boot({version:'今',offline:true,stored:'今'}),{reloads:0,stored:null,checks:1,opened:''});
+});
+test('操作中・保存中・起動後・再読込済みの場合は手動更新のみ残す',async()=>{
+  for(const guard of [{event:'input'},{event:'pointerdown'},{event:'keydown'},{event:'submit'},{busy:true},{edits:true},{stored:'次'},{elapsed:20000}]){
+    const result=await boot(guard);
+    assert.equal(result.reloads,0);
+    assert.equal(result.opened,'./update.html');
+  }
+});
