@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="file-progress-columns-20261212"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-received-date-20261212"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1009,7 +1009,7 @@ function legacyQuotePage(ps,calendar){
   selected='';
   const rows=renderQuoteListRows(board,calendar);
   const stages=[...new Set(board.filter(p=>p.source==='見積').map(p=>caseVisualState(p).title))];
-  const add = typeof canUseQuoteEntryForm === 'function' && canUseQuoteEntryForm() ? '<button type="button" data-sales-quote-new class="primary">＋ 案件を追加</button>' : '';
+  const add = typeof canUseQuoteEntryForm === 'function' && canUseQuoteEntryForm() ? '<button type="button" data-sales-quote-new class="primary">新規受付へ戻る</button>' : '';
   return '<section id="quote-property-list"><div class="quote-top"><h2>見積物件（<span id="quote-property-count">'+rows.count+'件</span>）</h2>'+add+'</div>'+
     '<div class="quote-controls"><label>物件検索<input type="search" data-quote-list-filter="search" placeholder="受注先・現場・受付番号" value="'+escape(quoteListFilter.search)+'"></label>'+
     quoteOwnerSelect(board,'cad','CAD担当',data.quoteCadPeople)+quoteOwnerSelect(board,'sales','営業担当',data.salesPeople)+
@@ -3291,7 +3291,7 @@ function salesQuoteEntryPanel() {
   return '<section class="panel sales-quote-entry" aria-label="新しい見積の登録"><h2 class="quote-reception-heading">新規受付</h2>' +
     (!salesQuoteEntryOpen ? (d ? '<p class="entry-draft-note">入力途中の見積があります。'+escape(d.customer || '')+' '+escape(d.site || '')+'</p>' : '') + '<button type="button" data-sales-quote-new class="primary">'+(d ? '入力途中の見積を続ける' : '＋ 案件を追加')+'</button>' :
     '<form id="sales-quote-entry-form"'+(preview?' data-entry-preview':'')+'><p class="small">'+(preview?'画面確認用です。各欄の入力を試せます。':'登録すると、見積専用スプレッドシートの「見積」に1件追加されます。')+'</p>'+(role!=='営業'?'<label>担当営業（必須）<select name="salesAlias" required><option value="">選択してください</option>'+data.quoteEntrySalesPeople.map(p=>'<option value="'+escape(p.alias)+'" '+(p.alias===d.salesAlias?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>':'<p>担当営業：<strong>'+escape(preview ? data.adminPreview.name : data.user.name)+'</strong></p>')+
-    '<p class="entry-intro">受付日：' + escape(d.receivedDate) + '<br><span class="small">受注先・現場名・見積期限を入力してください。</span></p><div class="grid entry-main">' +
+    '<p class="entry-intro">受付日：<span data-quote-received-date>' + escape(d.receivedDate) + '</span><br><span class="small">受注先・現場名・見積期限を入力してください。</span></p><div class="grid entry-main">' +
     '<div>' + input('customer', '受注先名（必須）', 'text', 'required maxlength="150" autocomplete="off" placeholder="名前を入力、または候補から選択"') +
     '<div id="sales-quote-suggestions" aria-label="受注先の候補">'+quoteEntrySuggestions(d.customer)+'</div>' +
     '<p class="small">既存の受注先から選べます。新しい受注先は直接入力できます。</p></div>' +
@@ -3323,8 +3323,10 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('[data-sales-quote-new]') && canUseQuoteEntryForm()) {
     if (!salesQuoteDraft) { salesQuoteDraft = { requestId: crypto.randomUUID(), receivedDate: data.today }; salesQuoteCustomerConfirmed = ''; }
-    salesQuoteEntryOpen = true;
-    render();
+    if (!salesQuoteEntryOpen || !document.getElementById('sales-quote-entry-form')) {
+      salesQuoteEntryOpen = true;
+      render();
+    }
     document.querySelector('#sales-quote-entry-form [required]')?.focus();
   }
   if (e.target.closest('[data-sales-quote-cancel]')) { salesQuoteEntryOpen = false; render(); }
@@ -3343,19 +3345,24 @@ document.addEventListener('compositionend', e => {
     updateQuoteCustomerCheck();
   }
 });
-document.addEventListener('input', e => {
-  if (e.target.closest('#sales-quote-entry-form') && salesQuoteDraft) {
-    salesQuoteDraft[e.target.name] = e.target.value;
-    if (e.target.name === 'customer' && !e.isComposing) { salesQuoteCustomerConfirmed = ''; updateQuoteCustomerCheck(); }
+function updateSalesQuoteDraft(e) {
+  const form = e.target.closest('#sales-quote-entry-form');
+  if (!form || !salesQuoteDraft) return;
+  const {name, value} = e.target;
+  if (e.type === 'change' && salesQuoteDraft[name] === value) return;
+  salesQuoteDraft[name] = value;
+  if (name === 'receivedDate') {
+    form.querySelector('[data-quote-received-date]').textContent = value;
+    form.elements.deadline.min = value;
   }
-});
-document.addEventListener('change', e => {
-  if (e.target.closest('#sales-quote-entry-form') && salesQuoteDraft) {
-    if (salesQuoteDraft[e.target.name] === e.target.value) return;
-    salesQuoteDraft[e.target.name] = e.target.value;
-    if (e.target.name === 'customer' && !e.isComposing) { salesQuoteCustomerConfirmed = ''; updateQuoteCustomerCheck(); }
-  }
-});
+  if (name === 'customer' && !e.isComposing) { salesQuoteCustomerConfirmed = ''; updateQuoteCustomerCheck(); }
+}
+document.addEventListener('input', updateSalesQuoteDraft);
+document.addEventListener('change', updateSalesQuoteDraft);
+document.addEventListener('invalid', e => {
+  const section = e.target.closest('#sales-quote-entry-form details');
+  if (section) section.open = true;
+}, true);
 document.addEventListener('submit', e => {
   if (e.target.id !== 'sales-quote-entry-form') return;
   e.preventDefault(); e.stopImmediatePropagation();
