@@ -25,3 +25,17 @@ test('見積の注意と提出期限は共有一覧に含まれる物件だけ�
   assert.match(ctx.intakePlanNotice({ started: false }), /初回の確認待ち/);
   assert.match(ctx.intakePlanNotice({ paused: true }), /停止中/);
 });
+
+test('見積書提出の期限超過だけを外し、未提出・別の警告・提出期限一覧を保つ', () => {
+  const rows = [{id:'a',stage:'見積書提出',site:'提出済棟'}, {id:'b',stage:'図面提出',site:'進行棟'}];
+  const ctx = vm.createContext({data:{quoteBoard:{rows}},esc:String});
+  vm.runInContext(code,ctx);
+  const overdue = {id:'a',reason:'期限を過ぎています'};
+  const render = items => ctx.intakePlanNotice({started:true,items,deadlines:[{id:'a',day:'2026-12-10'}]});
+  assert.doesNotMatch(render([overdue]),/見積の日程確認|期限を過ぎています/);
+  assert.match(render([overdue]),/2026-12-10.*提出済棟/);
+  const notice = render([overdue,{...overdue,id:'b'},{id:'a',reason:'別の理由'}]);
+  assert.equal((notice.match(/期限を過ぎています/g)||[]).length,1);
+  assert.match(notice,/進行棟 — 日程調整が必要：期限を過ぎています/);
+  assert.match(notice,/提出済棟 — 日程調整が必要：別の理由/);
+});
