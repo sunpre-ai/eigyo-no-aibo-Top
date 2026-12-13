@@ -15,7 +15,7 @@ test('月表示は日本時間の日曜から前週を折りたたみ、展開�
     calendarMode: 'month', document: { addEventListener() {} }, localTime: () => '09:00',
     addDays: (d,n) => day(Date.parse(d+'T00:00:00+09:00')+n*86400000) });
   vm.runInContext(html.slice(html.indexOf('    const expandedPastWeeks'), html.indexOf('    function officeReaderGrid')), c);
-  const render = () => c.officeGrid([], '2026-12-01', '2027-01-01', [], false, [{day:'2026-12-07',site:'架空棟'}]);
+  const render = () => c.officeGrid([], '2026-12-01', '2027-01-01', [], false, [{allDay:true,day:'2026-12-07',title:'【提出期限】架空棟'}]);
   assert.doesNotMatch(render(), /data-quote-past-week="2026-12-06"/);
   now += 1000;
   assert.match(render(), /data-quote-past-week="2026-12-06"><summary>12\/06 ～ 12\/12 の予定[\s\S]*?架空棟[\s\S]*?<\/details>/);
@@ -45,6 +45,45 @@ test('同じ色の予定を開くと、提出期限と見積作業を区別で�
   assert.match(other, /data-quote-readonly-event.*&lt;研修>.*終日予定/);
   assert.doesNotMatch(east+west+other, /2026-12-15|<研修>|draggable|office-edit/);
   assert.match(work, /draggable="true".*23:00 西棟（在来）<\/summary>.*見積作業.*2026-12-14 23:00 ～ 2026-12-15 01:00.*office-edit/);
+});
+
+test('月は作業日の物件名に同日・別日の期限を集約し、同名の他社・期限だけ・月またぎを区別する', () => {
+  const p = {id:'p',customer:'㈱架空',site:'東棟',quoteDeadline:'2027-01-04',receiptNumber:'9001'};
+  const ctx = vm.createContext({...chipHelpers,data:{projects:[p]}});
+  vm.runInContext(chipSource,ctx);
+  const work = {title:'【見積作業】(株)架空 ／ 東棟',start:'2026-12-14T09:00:00+09:00',end:'2026-12-14T12:00:00+09:00'};
+  const own = {...work,id:'a',projectId:'p'};
+  const due = {title:'【提出期限】㈱架空 ／ 東棟（9001・提出済み）',allDay:true,day:'2026-12-16'};
+  const other = {...due,title:'【提出期限】別会社 ／ 東棟'};
+  const group = (entries,shared,caseEntries=[]) => ctx.officeMonthCases(entries,shared,[],{caseEntries},'2026-12-01','2027-01-01');
+  for(const day of ['2026-12-14','2026-12-16']){
+    const event = {...due,day};
+    for(const entry of [own,work]){
+      const cards = entry.id ? group([entry],[event,other]) : group([],[entry,event,other]);
+      assert.ok(cards.hidden.has(event) && !cards.hidden.has(other));
+      const html = ctx.officeChip(entry,!!entry.id,undefined,cards.labels.get(entry));
+      assert.match(html,/<summary>東棟<small>提出済み<\/small><\/summary>.*09:00 ～ 12:00.*提出期限/);
+      assert.ok(html.includes(day+'（9001・提出済み）'));
+      assert.equal(html.includes('office-edit'),!!entry.id);
+    }
+  }
+  assert.equal(group([own],[]).labels.get(own),'2027-01-04');
+  assert.equal(group([],[due]).hidden.size,0);
+  const previous = [{projectId:'p',start:'2026-11-30T09:00:00+09:00'}];
+  assert.equal(group([],[due],previous).hidden.size,0);
+  assert.equal(group([own],[{...due,title:due.title.replace('9001','9002')}]).hidden.size,0);
+  assert.equal(group([],[work,{...work},due]).hidden.size,0);
+  p.quoteDeadline = '2026-12-16';
+  assert.ok(group([],[due],previous).hidden.has(due));
+  const old = {...p,id:'other',quoteDeadline:'2026-11-30'};
+  ctx.data.projects.push(old);
+  assert.ok(group([],[work,due]).hidden.has(due));
+  assert.ok(group([own],[due]).hidden.has(due));
+  old.quoteDeadline = p.quoteDeadline;
+  assert.equal(group([],[work,due]).hidden.size,0);
+  old.quoteDeadline = '2026-12-06';
+  assert.ok(group([],[work,due],[own]).hidden.has(due));
+  assert.ok(group([own],[due]).hidden.has(due));
 });
 
 function fixture(rpc) {
@@ -104,6 +143,9 @@ test('保存確定時は予定枠・予定一覧・物件の時刻だけを書�
   assert.equal(range.textContent,'2026-12-05T09:00 ～ 2026-12-05T10:00');
   assert.equal(start.textContent,'2026-12-05T09:00');
   assert.equal(status.hidden,true);
+  chip.dataset = {monthDeadline:'2026-12-07'};
+  assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
+  assert.match(chip.innerHTML, /<summary>試験<\/summary>.*09:00 ～ 10:00.*提出期限.*2026-12-07.*office-edit/);
   f.context.model.enabled=true;
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),false);
 });
