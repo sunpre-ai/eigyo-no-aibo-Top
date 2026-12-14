@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-case-amount-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-new-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -2290,6 +2290,46 @@ document.addEventListener('click', async e => {
         '</select></label><label>' + label + '分<select name="' + name + 'Minute">' + officeClockOptions(60, value.slice(14,16)) +
         '</select></label></div></div>';
     }
+    function officeNewTimes(fields) {
+      const at = name => fields[name+'Day'].value + 'T' + fields[name+'Hour'].value + ':' + fields[name+'Minute'].value + ':00+09:00';
+      return {start:at('start'), end:at('end')};
+    }
+    function officeNewWarning(editor, submitting) {
+      const fields = editor.elements;
+      const {start,end} = officeNewTimes(fields);
+      const duration = Date.parse(end) - Date.parse(start);
+      const calendar = model?.tabCalendar;
+      let warning = '';
+      if (submitting && !fields.title.value.trim()) warning = '予定名を入力してください。';
+      else if (!Number.isFinite(duration) || duration <= 0 || duration > 86400000)
+        warning = '終了日時は開始日時より後、24時間以内にしてください。';
+      else if (!fields.overlap.checked && calendar && !calendar.error && loadedWindow === calendarWindow().join() &&
+          overlaps(calendar, '', start, end))
+        warning = '別の予定と重なります。日時を変更するか、重ねる場合は「重なりを確認して保存する」にチェックしてください。';
+      editor.querySelector('.quote-form-error').textContent = warning;
+      return warning;
+    }
+    function officeNewEditor(editor) {
+      const fields = editor.elements;
+      let endEdited = false;
+      editor.addEventListener('change', e => {
+        const name = e.target.name;
+        if (/^(start|end)(Day|Hour|Minute)$/.test(name)) {
+          fields.overlap.checked = false;
+          if (name.startsWith('end')) endEdited = true;
+          // 新規だけ、終了を手で変更するまでは開始の1時間後に合わせる。
+          const start = Date.parse(officeNewTimes(fields).start);
+          if (!endEdited && Number.isFinite(start)) {
+            const end = datetime(start + 3600000);
+            fields.endDay.value = end.slice(0,10);
+            fields.endHour.value = end.slice(11,13);
+            fields.endMinute.value = end.slice(14,16);
+          }
+        }
+        if (name !== 'title') officeNewWarning(editor, false);
+      });
+      officeNewWarning(editor, false);
+    }
     function officeForm(event, project, moved) {
       const day = range || data.today;
       const startAt = moved?.start || (event ? datetime(event.start) : day + 'T09:00');
@@ -2315,6 +2355,7 @@ document.addEventListener('click', async e => {
       editor.dataset.projectId = project?.id || event?.projectId || '';
       editor.dataset.etag = event?.etag || '';
       editor.dataset.requestId = crypto.randomUUID();
+      if (!event) officeNewEditor(editor);
     }
     let draggedEvent = null, movingId = '', lastMoveTiming = '';
     const canDrag = () => context === key() && tab === 'quotes' && !busy && !error && !model?.tabCalendar?.error && calendarEditing &&
@@ -3182,6 +3223,7 @@ document.addEventListener('click', async e => {
           action = formEl.dataset.action,
           id = formEl.dataset.id,
           q = row(id);
+        if (action === 'office-save' && !id && officeNewWarning(formEl, true)) return;
         busy = true;
         const submit = formEl.querySelector('[type=submit]');
         if (submit) submit.disabled = true;
@@ -3197,8 +3239,7 @@ document.addEventListener('click', async e => {
             const saved = await rpc('saveQuoteTabEvent', token, {
               id, etag: formEl.dataset.etag, requestId: formEl.dataset.requestId, title: values.title,
               projectId: formEl.dataset.projectId || '', originalTitle: formEl.dataset.originalTitle,
-              start: values.startDay + 'T' + values.startHour + ':' + values.startMinute + ':00+09:00',
-              end: values.endDay + 'T' + values.endHour + ':' + values.endMinute + ':00+09:00',
+              ...officeNewTimes(formEl.elements),
               allowOverlap: values.overlap === 'on',
             });
             if (scope !== key()) return;
@@ -3293,6 +3334,15 @@ document.addEventListener('click', async e => {
           dialog.close();
           await refresh();
         } catch (e) {
+          if (action === 'office-save' && !id && e.code === 'INVALID') {
+            formEl.querySelector('.quote-form-error').textContent = e.message;
+            return;
+          }
+          if (action === 'office-save' && !id && ['CONNECTION','RESULT_UNKNOWN','RESULT_PENDING','RESULT_CONFIRMED'].includes(e.code)) {
+            formEl.querySelector('.quote-form-error').textContent =
+              '重複を防ぐため、再登録の前に別タブでGoogleカレンダーを確認してください。' + e.message;
+            return;
+          }
           formEl.querySelector('.quote-form-error').textContent = e.message || String(e);
           if (typeof showAppError === 'function') showAppError(e, '見積の保存');
         } finally {
