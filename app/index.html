@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-name-auto-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-new-personal-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -747,7 +747,7 @@ function quoteCardLegend(){
   return '<div class="quote-card-legend" aria-label="見積物件の色と印の意味" role="group">'+
     '<span class="quote-stage-key"><strong>左の線</strong>'+quoteStages.map(stage=>
       '<span data-stage="'+escape(stage)+'">'+escape(stage)+'</span>').join('')+'</span>'+
-    '<span><span class="quote-new-badge">NEW</span> 本日受付</span>'+
+    '<span><span class="quote-new-badge">NEW</span> '+(quotePersonalReceipts()?'自分がまだ確認していない受付':'本日受付')+'</span>'+
     '<span><span class="case-update-dot">● 変更あり</span> 自分がまだ確認していない更新</span></div>';
 }
 function quoteTagRefresh(){
@@ -848,7 +848,18 @@ function canSetQuoteFloor(board, id) {
     typeof board.floorEdits[id] === 'string' && !board.trash?.[id]?.deleted &&
     !data.adminPreview && !data.readOnlyReview && !(typeof previewSelection !== 'undefined' && previewSelection);
 }
-function quotePropertyCards(quotes, calendar){
+function quotePersonalReceipts(){
+  return Array.isArray(data.quoteBoard?.unreadReceiptIds) && !data.adminPreview && !data.readOnlyReview &&
+    !(typeof previewSelection !== 'undefined' && previewSelection);
+}
+function quoteReceiptBadge(p,unread){
+  if(!unread)return quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'';
+  if(!unread.has(p.id))return '';
+  const date=quoteReceivedToday(p)?'本日':escape(p.receivedDate);
+  return '<div class="quote-receipt-unread"><span class="quote-new-badge">NEW</span><span class="quote-new-label">'+date+'受付</span>'+
+    '<button type="button" data-quote-read="'+escape(p.id)+'" aria-label="'+escape(p.site)+'の受付を確認しました">確認しました</button></div>';
+}
+function quotePropertyCards(quotes, calendar, unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null){
   const appointments=quoteAppointments(calendar);
   const singleStory = new Set(data.quoteBoard?.singleStoryIds || []);
   return quotes.map(p=>{
@@ -867,7 +878,7 @@ function quotePropertyCards(quotes, calendar){
     const floorStamp=singleStory.has(p.id)?'<span class="quote-floor-stamp">平屋</span>':'';
     const floorAction=p.outcome==='見積' && canSetQuoteFloor(data.quoteBoard,p.id)
       ? '<button type="button" data-quote-floor="'+escape(p.id)+'">'+(singleStory.has(p.id)?'平屋を解除':'平屋にする')+'</button>' : '';
-    return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+(quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'')+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+floorStamp+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
+    return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+quoteReceiptBadge(p,unread)+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+floorStamp+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
       '<dl><div><dt>受付番号</dt><dd>'+escape(p.receiptNumber || (data.quoteBoard?.pendingReceiptIds?.includes(p.id)?'採番待ち':'未登録'))+'</dd></div><div><dt>プラン番号</dt><dd>'+escape(version)+'</dd></div>'+
       '<div><dt>営業 ／ CAD</dt><dd>'+escape(p.sales || '未設定')+' ／ '+escape(p.cad || '未割当')+'</dd></div>'+
       '<div><dt>進捗</dt><dd>'+(p.outcome==='受注'?'受注 ／ ':'')+escape(caseVisualState(p).title)+'</dd></div>'+
@@ -925,8 +936,11 @@ function quoteReceivedToday(p){
     !p.archived && !p.cancelled && !p.sourceMissing;
 }
 function sortQuoteCards(rows,sort){
-  if(sort==='today')return rows.sort((a,b)=>Number(quoteReceivedToday(b))-Number(quoteReceivedToday(a))||
-    quoteSortDate(a.quoteDeadline,b.quoteDeadline));
+  if(sort==='today'){
+    const unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null;
+    const fresh=p=>unread?unread.has(p.id):quoteReceivedToday(p);
+    return rows.sort((a,b)=>Number(fresh(b))-Number(fresh(a))||quoteSortDate(a.quoteDeadline,b.quoteDeadline));
+  }
   if(sort==='newest'||sort==='oldest')
     return rows.sort((a,b)=>quoteSortDate(a.receivedDate,b.receivedDate,sort==='newest'));
   const rank=p=>({'高':0,'中':1,'低':2})[data.quoteBoard?.priorities?.[p.id]?.level] ?? 3;
@@ -1011,10 +1025,28 @@ function filteredQuoteCards(ps){
 }
 function renderQuoteListRows(ps,calendar){
   const rows=filteredQuoteCards(ps);
-  const fresh=rows.filter(quoteReceivedToday).length;
-  const notice=fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>本日受付 '+fresh+'件</div>':'';
-  return {count:rows.length,html:notice+(rows.length?quotePropertyCards(rows,calendar):'<p>該当する見積物件はありません。</p>')};
+  const unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null;
+  const fresh=rows.filter(p=>unread?unread.has(p.id):quoteReceivedToday(p)).length;
+  const notice=fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>'+(unread?'自分の未確認 '+fresh:'本日受付 '+fresh)+'件</div>':'';
+  return {count:rows.length,html:notice+(rows.length?quotePropertyCards(rows,calendar,unread):'<p>該当する見積物件はありません。</p>')};
 }
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('#quote-property-list [data-quote-read]');
+  if(!button || busy || button.disabled || !quotePersonalReceipts())return;
+  const board=data.quoteBoard, id=button.dataset.quoteRead, session=token;
+  if(!board.unreadReceiptIds.includes(id) || board.trash?.[id]?.deleted)return;
+  button.disabled=true;
+  try{
+    await task(async()=>{
+      const saved=await rpc('markQuoteReceiptRead',session,id);
+      if(token!==session || data?.quoteBoard!==board || !quotePersonalReceipts())return;
+      if(!saved?.read || saved.id!==id)throw Error('受付の確認を保存できませんでした。案件データを更新してください');
+      board.unreadReceiptIds=board.unreadReceiptIds.filter(key=>key!==id);
+      quoteTagRefresh();
+      message('この受付を確認しました。ほかの人のNEWは変わりません。');
+    },'受付の確認を保存しています',{keepView:true});
+  }finally{ button.disabled=false; }
+});
 document.addEventListener('change',async e=>{
   const input=e.target;
   if(!input.hasAttribute('data-quote-priority'))return;
@@ -1058,7 +1090,7 @@ function legacyQuotePage(ps,calendar){
     quoteOwnerSelect(board,'cad','CAD担当',data.quoteCadPeople)+quoteOwnerSelect(board,'sales','営業担当',data.salesPeople)+
     '<label>進捗<select data-quote-list-filter="stage"><option value="">すべての進捗</option>'+['CAD未割当',...stages].map(s=>'<option '+(quoteListFilter.stage===s?'selected':'')+'>'+escape(s)+'</option>').join('')+'</select></label>'+
     '<label>並べ替え<select data-quote-list-filter="sort">'+
-    [['today','本日受付を上に・期限順'],['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
+    [['today',quotePersonalReceipts()?'未確認を上に・期限順':'本日受付を上に・期限順'],['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
       '<option value="'+value+'" '+(quoteListFilter.sort===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
     '<label><input type="checkbox" data-quote-list-filter="orders" '+(quoteListFilter.orders?'checked':'')+'>受注済みも表示</label></div>'+
     '<div data-quote-schedule-warning>'+quoteScheduleWarning(calendar)+'</div>'+
