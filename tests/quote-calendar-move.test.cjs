@@ -190,6 +190,45 @@ test('移動先のクリックでは選択時と同じ予定・版のときだ�
   assert.deepEqual(moves,['work']);
 });
 
+function newOfficeForm() {
+  const f={title:{value:'架空の予定'},overlap:{checked:false}};
+  for(const name of ['start','end']){
+    f[name+'Day']={value:'2026-12-31'};
+    f[name+'Hour']={value:name==='start'?'09':'10'};
+    f[name+'Minute']={value:'00'};
+  }
+  const warning={};
+  let change;
+  const editor={elements:f,addEventListener:(event,fn)=>{if(event==='change')change=fn;},querySelector:()=>warning};
+  const calendar={entries:[{id:'ab01',start:'2026-12-31T09:00:00+09:00',end:'2026-12-31T12:00:00+09:00'}],
+    busy:[{start:'2026-12-31T14:00:00+09:00',end:'2026-12-31T15:00:00+09:00'}]};
+  const c=vm.createContext({model:{tabCalendar:calendar},loadedWindow:'a,b',calendarWindow:()=>['a','b'],
+    datetime:ms=>new Date(ms+9*3600000).toISOString().slice(0,16)});
+  vm.runInContext(html.slice(html.indexOf('    function officeNewTimes('),html.indexOf('    function officeForm('))+
+    source.slice(0,source.indexOf('    function applyMove(')),c);
+  c.officeNewEditor(editor);
+  return {f,warning,c,check:()=>c.officeNewWarning(editor,true),set:(name,value)=>{f[name].value=value;change({target:{name}});}};
+}
+test('新規予定の重なりを表示し、開始時刻の変更で確認を外して終了を翌年まで繰り上げる',()=>{
+  const {f,warning,set,check}=newOfficeForm();
+  assert.match(warning.textContent,/重なり/);
+  f.overlap.checked=true;assert.equal(check(),'');
+  set('startHour','14');assert.equal(f.overlap.checked,false);assert.match(check(),/重なり/);
+  set('startHour','12');assert.equal(check(),'');
+  set('startHour','23');set('startMinute','45');
+  assert.equal(f.endDay.value,'2027-01-01');assert.equal(f.endHour.value,'00');assert.equal(f.endMinute.value,'45');
+  assert.equal(check(),'');
+});
+test('手入力の終了は維持し、時刻の逆転と24時間超過を防ぐ。古い期間の予定は重複判定しない',()=>{
+  const {f,c,set,check}=newOfficeForm();
+  c.loadedWindow='old';assert.equal(check(),'');
+  set('endHour','11');set('startHour','12');
+  assert.equal(f.endHour.value,'11');assert.match(check(),/終了日時/);
+  set('endDay','2027-01-01');set('endHour','12');assert.equal(check(),'');
+  set('endMinute','01');assert.match(check(),/24時間/);
+  f.title.value=' ';assert.match(check(),/予定名/);
+});
+
 test('開始・終了時刻は分単位で選択し、登録済みの予定名を保存前に編集できる', () => {
   const start = html.indexOf('    function officeClockOptions(');
   const editor = {dataset:{},elements:{title:{}},querySelector:()=>null};
