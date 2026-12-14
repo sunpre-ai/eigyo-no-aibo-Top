@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-flat-print-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-flat-board-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -843,6 +843,11 @@ function updateQuoteCardSchedules(list, calendar){
   }
   list.querySelector('[data-quote-schedule-warning]').innerHTML=quoteScheduleWarning(calendar);
 }
+function canSetQuoteFloor(board, id) {
+  return !!board?.floorEdits && Object.hasOwn(board.floorEdits,id) &&
+    typeof board.floorEdits[id] === 'string' && !board.trash?.[id]?.deleted &&
+    !data.adminPreview && !data.readOnlyReview && !(typeof previewSelection !== 'undefined' && previewSelection);
+}
 function quotePropertyCards(quotes, calendar){
   const appointments=quoteAppointments(calendar);
   const singleStory = new Set(data.quoteBoard?.singleStoryIds || []);
@@ -860,6 +865,8 @@ function quotePropertyCards(quotes, calendar){
     const labels=quoteCardTags(p), painting=quoteTagMode==='apply' && quoteCanTag();
     const remark=data.quoteBoard?.remarks?.[p.id];
     const floorStamp=singleStory.has(p.id)?'<span class="quote-floor-stamp">平屋</span>':'';
+    const floorAction=p.outcome==='見積' && canSetQuoteFloor(data.quoteBoard,p.id)
+      ? '<button type="button" data-quote-floor="'+escape(p.id)+'">'+(singleStory.has(p.id)?'平屋を解除':'平屋にする')+'</button>' : '';
     return '<article class="quote-property" data-stage="'+escape(labels[0])+'"><header><div class="small">'+(quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'')+escape(p.customer)+'</div><h3>'+escape(p.site)+' '+floorStamp+caseActivityBadge(p)+'</h3>'+(shared?'<span class="pill">'+escape(p.cad)+'さん担当'+(teamControl || data.quoteBoard?.canPrioritize?'':'・閲覧用')+'</span>':'')+'</header>'+
       '<dl><div><dt>受付番号</dt><dd>'+escape(p.receiptNumber || (data.quoteBoard?.pendingReceiptIds?.includes(p.id)?'採番待ち':'未登録'))+'</dd></div><div><dt>プラン番号</dt><dd>'+escape(version)+'</dd></div>'+
       '<div><dt>営業 ／ CAD</dt><dd>'+escape(p.sales || '未設定')+' ／ '+escape(p.cad || '未割当')+'</dd></div>'+
@@ -870,6 +877,7 @@ function quotePropertyCards(quotes, calendar){
       '<div class="quote-card-labels">'+labels.map(t=>'<span>'+escape(t)+'</span>').join('')+'</div>'+
       (remark?'<p class="quote-card-remark"><strong>備考</strong> '+escape(remark)+'</p>':'')+
       (painting?'<button class="quote-tag-target" type="button" data-quote-tag-target="'+escape(p.id)+'" '+(!quoteBrush || quoteTagsSaving.has(p.id)?'disabled':'')+' aria-label="'+escape(p.site+'のタグを変更')+'">'+(quoteTagsSaving.has(p.id)?'保存中…':(labels.includes(quoteBrush)?'✓ ':'')+escape(quoteBrush||'タグを選択'))+'</button>':'')+
+      floorAction+
       (data.quoteBoard?.trash?.[p.id]?.canChange && !data.adminPreview && !data.readOnlyReview ? '<button type="button" data-quote-remove="'+escape(p.id)+'">削除済みに移す</button>' : '')+
       quoteReceiptCadPicker(p)+(shared && !teamControl ? '' :
       '<div class="row">'+quoteScheduleButtons(p,shared,events,calendar)+
@@ -968,6 +976,31 @@ document.addEventListener('click',async e=>{
     render();
     message(deleted?'削除済みに移しました':'見積一覧に戻しました');
   },deleted?'削除済みに移しています':'見積一覧に戻しています',{keepView:true});
+});
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('#quote-property-list [data-quote-floor]');
+  if(!button || busy || button.disabled)return;
+  const id=button.dataset.quoteFloor, board=data.quoteBoard;
+  if(!canSetQuoteFloor(board,id))return;
+  const p=quoteBoardProjects(visible()).find(row=>row.id===id && row.outcome==='見積');
+  if(!p)return;
+  const ids=new Set(board.singleStoryIds || []), enabled=!ids.has(id), expected=board.floorEdits[id];
+  const next=enabled?'平屋':'';
+  if(expected && !confirm(p.customer+' ／ '+p.site+'（'+(p.receiptNumber||'受付番号未登録')+'）\n階数の「'+expected+'」を'+(enabled?'「平屋」に変更':'解除して空欄に')+'しますか？\n受付票と再印刷にも反映されます。'))return;
+  button.disabled=true;
+  try {
+    await task(async()=>{
+      const saved=await rpc('setQuoteBoardSingleStory',token,id,enabled,expected);
+      if(data.quoteBoard!==board)return;
+      if(saved?.floor!==next)throw Error('階数の保存結果を確認できません。案件データを更新してください。');
+      board.floorEdits[id]=next;
+      if(enabled)ids.add(id);else ids.delete(id);
+      board.singleStoryIds=[...ids];
+      if(Object.hasOwn(p,'quoteFloor'))p.quoteFloor=next;
+      render();
+      message(enabled?'平屋に設定しました':'平屋を解除しました');
+    },'階数を保存しています',{keepView:true});
+  } finally { button.disabled=false; }
 });
 function filteredQuoteCards(ps){
   const text=quoteListFilter.search.trim().toLocaleLowerCase();
@@ -3379,7 +3412,7 @@ function quoteSiteSpacing(value) {
   return String(value || '').trim().replace(/^([\p{Script=Han}々]+)[ 　]+([\p{Script=Han}々]+)$/u, '$1 $2');
 }
 function quoteFlatFloor(value) {
-  return /^(?:平屋(?:建て?)?|1階建て?)$/.test(String(value || '').normalize('NFKC').trim());
+  return /^(?:平屋(?:建て?)?|1階建て?|1F)$/i.test(String(value || '').normalize('NFKC').trim());
 }
 function salesQuoteEntryPanel() {
   const context = JSON.stringify([token, data.user.alias, role, data.adminPreview?.alias || '', !!data.adminPreview, !!data.readOnlyReview]);

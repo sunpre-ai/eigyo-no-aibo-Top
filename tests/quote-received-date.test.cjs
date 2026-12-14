@@ -28,7 +28,7 @@ test('漢字の姓名に半角区切りの候補を用意し、姓だけの邸�
 });
 test('平屋スタンプは既存の階数に連動し、未選択や未確定では点灯しない',()=>{
   const {env}=setup();
-  for(const v of ['平屋','平屋建','平屋建て','１階建て','1階建']) assert.equal(env.quoteFlatFloor(v),true);
+  for(const v of ['平屋','平屋建','平屋建て','１階建て','1階建','1F','１Ｆ','1f']) assert.equal(env.quoteFlatFloor(v),true);
   for(const v of ['','2階建て','平屋か未定']) assert.equal(env.quoteFlatFloor(v),false);
   vm.runInContext("salesQuoteDraft.floor='平屋'",env);
   assert.match(env.salesQuoteEntryPanel(),/data-quote-flat aria-pressed="true"/);

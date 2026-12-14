@@ -1,0 +1,19 @@
+{
+  "id": "top/quote-flat-board-20261214",
+  "date": "2026-12-14",
+  "title": "見積の受付後も一覧から平屋を設定・解除できます",
+  "changes": [
+    "階数に「1F」と記載した物件にも、見積一覧と受付票で平屋の印が付きます。",
+    "変更できる担当者には、見積中の物件に「平屋にする」または「平屋を解除」が表示されます。新規受付の平屋ボタンも引き続き使えます。"
+  ],
+  "action": "既存の階数を変更するときは確認画面をお読みください。平屋を解除すると階数は空欄になります。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/workspace.css",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-property-cards.test.cjs",
+    "tests/quote-received-date.test.cjs"
+  ]
+}
