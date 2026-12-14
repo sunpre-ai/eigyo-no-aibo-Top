@@ -78,6 +78,7 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
     {...base,id:'2',receiptNumber:'0013'},{...base,id:'3',outcome:'受注'}];
   const cal={canEdit:true,caseEntries:[{id:'event-a',projectId:'1',title:'確認',start:'2027-02-01T09:00:00+09:00',end:'2027-02-01T10:00:00+09:00'}]};
   const view=sandbox.legacyQuotePage(cases,cal);
+  assert.match(view,/class="quote-tag-bar".*class="quote-card-legend".*id="quote-property-results"/);
   assert.equal((view.match(/class="quote-property"/g)||[]).length,2);
   assert.match(view,/受付番号<\/dt><dd>0012/);
   assert.match(view,/プラン番号<\/dt><dd>2/);
@@ -257,6 +258,14 @@ test('営業の画面確認は担当別に受付を試せて、通常の登録�
   assert.doesNotMatch(env.salesQuoteEntryPanel(),/前の入力|data-entry-preview|type="submit" disabled/);
 });
 
+test('見積一覧の凡例はカードと同じ3段階を使い、本日受付と未確認の更新を区別する',()=>{
+  const ctx=vm.createContext({escape:String,document:{addEventListener(){}}});
+  vm.runInContext(part,ctx);
+  const legend=ctx.quoteCardLegend();
+  assert.deepEqual([...legend.matchAll(/data-stage="([^"]+)"/g)].map(m=>m[1]),['進行中','積算待ち','見積もり完了']);
+  assert.match(legend,/NEW.*本日受付.*変更あり.*自分がまだ確認していない更新/);
+  assert.doesNotMatch(legend,/button|data-quote-filter-tag|data-case=/);
+});
 test('営業は既存タグで絞り込み、編集モードを引き継いでも付け替え操作を表示しない',()=>{
   const board={canPrioritize:true,canTag:false,tags:{}};
   const ctx=vm.createContext({role:'営業',data:{quoteBoard:board},escape:String,document:{addEventListener(){}}});

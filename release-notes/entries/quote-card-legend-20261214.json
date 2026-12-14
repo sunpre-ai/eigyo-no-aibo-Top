@@ -1,0 +1,18 @@
+{
+  "id": "top/quote-card-legend-20261214",
+  "date": "2026-12-14",
+  "title": "見積物件の一覧に色と印の説明を追加しました",
+  "changes": [
+    "絞り込みの下に、物件の左の線が示す「進行中」「積算待ち」「見積もり完了」の見本を並べました。",
+    "「NEW」は本日受付、「変更あり」は自分がまだ確認していない更新を表します。"
+  ],
+  "action": "物件の色や印の意味を一覧の上で確認できます。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/workspace.css",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}
