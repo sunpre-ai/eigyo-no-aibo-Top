@@ -1,0 +1,12 @@
+{
+  "id":"top/quote-new-personal-20261215",
+  "date":"2026-12-15",
+  "title":"見積の受付を一人ずつ確認できるようになりました",
+  "changes":[
+    "「確認しました」が表示される方は、12月15日受付分から自分が未確認の見積にNEWが付きます。未確認のままなら翌日も残ります。",
+    "確認してもほかの人のNEWや「変更あり」、物件の進捗は変わりません。ボタンがない方のNEWは従来どおり本日受付の印です。"
+  ],
+  "action":"見積用の一覧で受付内容を確認したら、その物件の「確認しました」を押してください。",
+  "requires":[],
+  "files":["app/index.html","app/workspace.css","app/service-worker.js","app/update.html","tests/quote-property-cards.test.cjs"]
+}

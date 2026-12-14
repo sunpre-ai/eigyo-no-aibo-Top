@@ -273,8 +273,50 @@ test('営業の画面確認は担当別に受付を試せて、通常の登録�
   assert.doesNotMatch(env.salesQuoteEntryPanel(),/前の入力|data-entry-preview|type="submit" disabled/);
 });
 
+test('本人の未確認受付だけを先頭表示し、件数・検索・更新印と区別する',()=>{
+  const today='2026-12-16', base={source:'見積',outcome:'見積',customer:'架空',cad:'甲',receivedDate:today};
+  const rows=[{...base,id:'seen',site:'本日確認済',quoteDeadline:today},
+    {...base,id:'new',site:'前日分',receivedDate:'2026-12-15',quoteDeadline:'2026-12-18'}];
+  const ctx=vm.createContext({data:{today,user:{alias:'甲'},quoteBoard:{unreadReceiptIds:['new']}},
+    role:'CAD',rows,document:{addEventListener(){}},escape:String,caseActivityBadge:()=>'変更あり',caseVisualState:()=>({title:'受付'})});
+  vm.runInContext(part,ctx);
+  const view=()=>ctx.renderQuoteListRows(rows,null).html;
+  assert.match(ctx.quoteCardLegend(),/自分がまだ確認していない受付/);
+  assert.match(view(),/自分の未確認 1件.*2026-12-15受付.*data-quote-read="new".*前日分.*本日確認済/);
+  assert.doesNotMatch(view(),/data-quote-read="seen"/);
+  vm.runInContext("quoteListFilter.search='本日'",ctx);
+  assert.doesNotMatch(view(),/NEW/);
+  vm.runInContext("quoteListFilter.search=''",ctx);
+  ctx.data.adminPreview=true;
+  assert.doesNotMatch(view(),/data-quote-read/);
+  ctx.data.adminPreview=false;
+  ctx.data.quoteBoard.unreadReceiptIds=[];
+  assert.doesNotMatch(view(),/NEW/);
+  assert.match(view(),/変更あり/);
+});
+test('受付確認は成功時だけ対象のNEWを外し、失敗と利用者切替では新しい一覧を変更しない',async()=>{
+  const clicks=[], refresh=[];
+  const ctx=vm.createContext({data:{quoteBoard:{unreadReceiptIds:['a','b']}},busy:false,token:'session',
+    document:{addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
+  vm.runInContext(part,ctx);
+  ctx.quoteTagRefresh=()=>refresh.push(true);
+  const click=clicks.find(fn=>String(fn).includes('[data-quote-read]'));
+  const button={dataset:{quoteRead:'a'}},event={target:{closest:()=>button}};
+  ctx.rpc=async()=>({read:true,id:'b'});
+  await assert.rejects(click(event),/保存できません/);
+  assert.equal(button.disabled,false);
+  assert.deepEqual(ctx.data.quoteBoard.unreadReceiptIds,['a','b']);
+  ctx.rpc=async(...args)=>{assert.deepEqual(args,['markQuoteReceiptRead','session','a']);return {id:'a',read:true}};
+  await click(event);
+  assert.deepEqual([...ctx.data.quoteBoard.unreadReceiptIds],['b']);
+  ctx.data.quoteBoard={unreadReceiptIds:['a']};
+  ctx.rpc=async()=>{ctx.token='other';ctx.data.quoteBoard={unreadReceiptIds:['a']};return {id:'a',read:true}};
+  await click(event);
+  assert.deepEqual(ctx.data.quoteBoard.unreadReceiptIds,['a']);
+  assert.equal(refresh.length,1);
+});
 test('見積一覧の凡例はカードと同じ3段階を使い、本日受付と未確認の更新を区別する',()=>{
-  const ctx=vm.createContext({escape:String,document:{addEventListener(){}}});
+  const ctx=vm.createContext({data:{},escape:String,document:{addEventListener(){}}});
   vm.runInContext(part,ctx);
   const legend=ctx.quoteCardLegend();
   assert.deepEqual([...legend.matchAll(/data-stage="([^"]+)"/g)].map(m=>m[1]),['進行中','積算待ち','見積もり完了']);
