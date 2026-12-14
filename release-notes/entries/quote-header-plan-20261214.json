@@ -1,0 +1,18 @@
+{
+  "id": "top/quote-header-plan-20261214",
+  "date": "2026-12-14",
+  "title": "見積用の見出しを図面と電卓のイラストに変更しました",
+  "changes": [
+    "見積用の緑の帯に、図面と鉛筆、電卓のイラストを配置しました。"
+  ],
+  "action": "見積受付や受付票の印刷はこれまでどおり操作できます。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/quote-plan.webp",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/workspace.css",
+    "tests/app-shell-cache.test.cjs"
+  ]
+}
