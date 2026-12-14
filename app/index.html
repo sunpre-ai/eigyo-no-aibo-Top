@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-flat-board-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-case-amount-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -4309,6 +4309,29 @@ function pwaProtectPreparedDetail(){
     form.insertAdjacentHTML('afterbegin','<aside class="warn"><p>先行表示のため、この金額欄はまだ入力できません。最新情報を確認すると入力できます。</p><button type="button" data-edit-prepared-detail>最新情報を確認して金額の入力を開始する</button></aside>');
     form.querySelector('[data-edit-prepared-detail]').onclick=async()=>{const expectedCase=selected;await pwaRefreshDashboard();if(selected===expectedCase&&!pwaLoadedView?.preparedDetail)openSalesDetailSection('money');};
   });
+  // 古い版には入力させず、最新の同じ案件に戻れたときだけ金額欄を開く。
+  const quoteForm=editable&&content.querySelector('form[data-quote-submit]');
+  if(quoteForm&&quoteForm.dataset.quoteSubmit===selected){
+    const key=pwaViewKey();
+    quoteForm.hidden=true;
+    quoteForm.insertAdjacentHTML('beforebegin','<div><p class="small">最新の見積を確認してから、提出日と金額を入力できます。</p><button type="button" class="primary" data-edit-prepared-detail>見積金額を入力する</button></div>');
+    const start=quoteForm.previousElementSibling.querySelector('[data-edit-prepared-detail]');
+    start.onclick=async()=>{
+      if(start.disabled||key!==pwaViewKey())return;
+      start.disabled=true;
+      try{
+        await pwaRefreshDashboard();
+        if(pwaLoadedView?.key!==key||pwaLoadedView.preparedDetail||pwaViewKey()!==key||
+           data.adminPreview||previewSelection||data.readOnlyReview)return;
+        const current=content.querySelector('form[data-quote-submit]');
+        if(!current||current.dataset.quoteSubmit!==selected||current.hidden)return;
+        const amount=current.elements.amount;
+        if(!amount||amount.disabled)return;
+        revealDetailTarget(amount).focus({preventScroll:true});
+        amount.scrollIntoView({block:'center'});
+      }finally{start.disabled=false;}
+    };
+  }
   content.querySelectorAll('input,select,textarea,button').forEach(control=>{
     if(!localForms.has(control.form)&&
       !control.matches('#pwa-edit-detail,[data-edit-prepared-detail],[data-back],[data-case-history]'))control.disabled=true;
