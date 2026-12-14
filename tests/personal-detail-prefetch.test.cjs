@@ -57,7 +57,7 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
     { selector: 'button[data-write]' }, { selector: '[data-edit-prepared-detail]' },
   ].map(control => ({ ...control, disabled: false, matches: selector => selector.split(',').includes(control.selector) }));
   const form = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelector: () => controls[5] };
-  const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelectorAll: selector => selector === 'form[data-negotiation]' ? [form] : controls };
+  const content = { insertAdjacentHTML(_at, html) { this.html = html; }, querySelector:()=>null, querySelectorAll: selector => selector === 'form[data-negotiation]' ? [form] : controls };
   let reads = 0, opened = '';
   const c = vm.createContext({
     pwaLoadedView: { preparedDetail: true }, data: {}, previewSelection: null, selected:'fixture-case',
@@ -72,6 +72,47 @@ test('控えの詳細は閲覧だけを有効にし、入力開始の押下で�
   await controls[5].onclick(); assert.equal(reads, 2); assert.equal(opened,'money');
   c.pwaLoadedView.preparedDetail = false; content.html = '';
   c.pwaProtectPreparedDetail(); assert.equal(content.html, '');
+});
+
+function quoteMoneyFixture(overrides={}) {
+  let focused=0;
+  const details={tagName:'DETAILS',open:false};
+  const amount={parentElement:details,focus(){focused++;},scrollIntoView(){}};
+  const button={disabled:false};
+  const prepared={dataset:{quoteSubmit:'q1'},previousElementSibling:{querySelector:()=>button},
+    insertAdjacentHTML(_pos,html){this.html=html;}};
+  const fresh={dataset:{quoteSubmit:'q1'},elements:{amount}};
+  let form=prepared;
+  const content={insertAdjacentHTML(){},querySelector:()=>form,querySelectorAll:()=>[]};
+  const c=vm.createContext({
+    pwaLoadedView:{preparedDetail:true,key:'q1'},selected:'q1',pwaViewKey:()=>c.selected,
+    data:overrides,previewSelection:null,$:id=>id==='content'?content:{},
+    pwaRefreshDashboard:async()=>{form=fresh;c.pwaLoadedView={key:'q1'};},
+  });
+  vm.runInContext(source.slice(source.indexOf('function pwaProtectPreparedDetail('),source.indexOf('function pwaScrollToDetail(')),c);
+  c.pwaProtectPreparedDetail();
+  return {c,prepared,fresh,amount,button,details,focused:()=>focused};
+}
+
+test('先行表示の見積では最新の同じ案件を取得してから提出欄を開き金額へ移動する',async()=>{
+  const f=quoteMoneyFixture();
+  assert.equal(f.prepared.hidden,true);
+  assert.match(f.prepared.html,/type="button".*見積金額を入力する/);
+  const first=f.button.onclick();
+  await f.button.onclick();
+  await first;
+  assert.equal(f.focused(),1);assert.equal(f.details.open,true);
+});
+
+test('閲覧専用・画面確認・読込失敗・別案件・担当変更では見積金額へ移動しない',async()=>{
+  for(const flags of [{readOnlyReview:true},{adminPreview:{}}])
+    assert.equal(quoteMoneyFixture(flags).button.onclick,undefined);
+  for(const change of [f=>{f.c.pwaRefreshDashboard=async()=>{};},f=>{f.fresh.dataset.quoteSubmit='q2';},f=>{f.amount.disabled=true;},f=>{f.c.pwaRefreshDashboard=async()=>{f.c.selected='other';};}]){
+    const f=quoteMoneyFixture();change(f);
+    await f.button.onclick();
+    assert.equal(f.focused(),0);assert.equal(f.details.open,false);
+    assert.equal(f.button.disabled,false);
+  }
 });
 
 test('別の本人・役割・未取得案件と古いAPIの応答には詳細キャッシュを使わない', () => {

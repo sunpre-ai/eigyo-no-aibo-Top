@@ -1,0 +1,11 @@
+{
+  "id": "top/quote-case-amount-20261214",
+  "date": "2026-12-14",
+  "title": "案件の見積金額欄から入力を始められるようになりました",
+  "changes": [
+    "前回の情報を表示しているときは「見積金額を入力する」が表示されます。押すと最新の見積を取得し、金額欄が開きます。"
+  ],
+  "action": "「案件」で担当物件を開き、「この見積を提出した日・金額を登録」で入力してください。提出日と金額を確認して「提出を登録する」を押すと保存されます。",
+  "requires": [],
+  "files": ["app/index.html", "app/service-worker.js", "app/update.html", "tests/personal-detail-prefetch.test.cjs"]
+}
