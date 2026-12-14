@@ -289,6 +289,15 @@
 .quote-board-heading{display:flex;align-items:center;justify-content:space-between;background:#254d40;color:white;border-radius:12px;padding:12px 20px}
 .quote-board-heading h2{margin:0;color:white}.quote-board-heading a{color:#f8e9cb}
 .quote-board-heading img{width:min(35%,144px);height:auto}
+.quote-calendar-chip .quote-chip-customer{display:block;font-weight:400;color:#285549;line-height:1.3;margin-top:2px}
+.quote-floor-stamp,.sales-quote-entry [data-quote-flat]{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;border:1px solid #276452;border-radius:7px;font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.08em}
+.quote-floor-stamp{padding:2px 7px;white-space:nowrap}
+.quote-floor-stamp,.sales-quote-entry [data-quote-flat][aria-pressed=true]{background:#215743;color:white}
+.sales-quote-entry [data-quote-flat]{margin-top:6px;padding:6px 14px;min-height:40px;color:#215743;background:white}
+.sales-quote-entry [data-quote-flat][aria-pressed=true]::before{content:"✓ ";margin-right:5px}
+.sales-quote-entry .quote-name-choices:not(:empty){display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.quote-name-choices .small{width:100%}
+.quote-name-choices button{padding:5px 9px;min-height:40px;font-size:14px}
 .quote-board-heading:has(.quote-receipt-actions){flex-wrap:wrap;gap:12px}
 .quote-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}
 .quote-receipt-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid #f8e9cb;border-radius:9px;font-size:15px;font-weight:700;text-decoration:none;background:transparent;color:#f8e9cb}
