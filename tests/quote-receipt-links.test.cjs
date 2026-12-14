@@ -27,6 +27,18 @@ test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字
   assert.match(page,/番号0.*&lt;試験>.*番号9/);
   assert.doesNotMatch(page,/非表示|<試験>|<button/);
 });
+test('受付票の現場名の右に、平屋が確定した物件だけ枠付きの印を出す',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
+  const rows=[true,undefined,false,'true'].map(singleStory=>({
+    number:'架空',received:'受付',customer:'試験',site:'同名邸',deadline:'1/8',singleStory
+  }));
+  const page=ctx.quoteReceiptDocument(rows,String);
+  assert.match(page,/<strong>同名邸<\/strong><span class="flat">平屋<\/span>/);
+  assert.equal(page.match(/class="flat"/g).length,1);
+  assert.match(page,/\.flat\{[^}]*border:[^}]*solid/);
+  assert.doesNotMatch(ctx.quoteReceiptDocument(rows.slice(1),String),/平屋/);
+});
 test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付票だけを保存なしで再印刷する',async()=>{
   const src=require('node:fs').readFileSync('app/quote-receipts.js','utf8');
   const inputs=[{},{}],all={},submit={},show={},back={},status={},heading={},frame={},calls=[];
