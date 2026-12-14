@@ -300,6 +300,8 @@
 .sales-quote-entry .quote-name-choices:not(:empty){display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .quote-name-choices .small{width:100%}
 .quote-name-choices button{padding:5px 9px;min-height:40px;font-size:14px}
+.quote-name-choices button[aria-pressed=true]{background:#215743;color:white}
+.quote-name-choices strong{word-spacing:.25em}
 .quote-board-heading:has(.quote-receipt-actions){flex-wrap:wrap;gap:12px}
 .quote-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}
 .quote-receipt-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid #f8e9cb;border-radius:9px;font-size:15px;font-weight:700;text-decoration:none;background:transparent;color:#f8e9cb}

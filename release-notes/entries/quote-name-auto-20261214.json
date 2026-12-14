@@ -1,0 +1,12 @@
+{
+  "id": "top/quote-name-auto-20261214",
+  "date": "2026-12-14",
+  "title": "見積の新規受付で姓と名の間に半角スペースが自動で入ります",
+  "changes": [
+    "現場名に漢字で姓名を続けて入力すると、判別できた場合は姓と名の間に半角スペースを入れて登録します。入力欄の下で登録時の表記を確認できます。",
+    "自分で入れた区切り位置はそのまま使います。登録済みの現場名は変わりません。"
+  ],
+  "action": "区切りが違うときだけ別の候補か「区切らない」を選んでください。",
+  "requires": [],
+  "files": ["app/index.html","app/workspace.css","app/service-worker.js","app/update.html","tests/quote-received-date.test.cjs"]
+}
