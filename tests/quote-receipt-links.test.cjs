@@ -26,6 +26,42 @@ test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字
   assert.match(page,/番号0.*&lt;試験>.*番号9/);
   assert.doesNotMatch(page,/非表示|<試験>|<button/);
 });
+test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付票だけを保存なしで再印刷する',async()=>{
+  const src=require('node:fs').readFileSync('app/quote-receipts.js','utf8');
+  const inputs=[{},{}],all={},submit={},show={},back={},status={},heading={},frame={},calls=[];
+  const body={
+    insertAdjacentHTML(_,html){this.innerHTML+=html;},
+    querySelector(q){return {'button':show,'[data-all]':all,'.primary':submit,'[role=status]':status,'iframe':frame}[q];},
+    querySelectorAll(q){return q==='input'?inputs:[back,submit];}
+  };
+  const dialog={open:true,showModal(){},setAttribute(){},querySelector(q){return {'.receipt-content':body,'button':{},'h2':heading}[q];}};
+  const document={querySelector(){},createElement:()=>dialog,body:{append(){}}};
+  const ctx=vm.createContext({window:{addEventListener(){}},document});
+  vm.runInContext(src,ctx);
+  const rows=['一棟目','二棟目'].map(site=>({number:'架空',site,customer:'架空',received:'本日',deadline:'1/8'}));
+  const rpc=async(method,session,options)=>{
+    calls.push(method);
+    return options?.printed ? {printed:true,total:2,offset:0,rows} : {rows:[],revision:'r'};
+  };
+  ctx.openQuoteReceipts('manage',()=>true,String,rpc,'test');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(body.innerHTML,/印刷済みを表示/);
+  await show.onclick();
+  assert.equal(submit.disabled,true);
+  inputs[1].checked=true;
+  inputs[1].onchange();
+  submit.onclick();
+  assert.match(frame.srcdoc,/二棟目/);
+  assert.doesNotMatch(frame.srcdoc,/一棟目/);
+  assert.doesNotMatch(body.innerHTML,/印刷済みにする/);
+  let printed=0;
+  frame.contentWindow={print(){printed++;}};
+  submit.onclick();
+  assert.equal(printed,1);
+  back.onclick();
+  assert.deepEqual(inputs.map(i=>i.checked),[false,true]);
+  assert.deepEqual(calls,['getQuoteReceiptPage','getQuoteReceiptPage']);
+});
 test('本人の見積見出しから印刷と管理を別タブに開く',()=>{
   const out=render();
   assert.match(out,/受付票を印刷/);
