@@ -91,6 +91,21 @@ test('同じ現場名でも案件IDで自分の予定を表示し、版、受付
   assert.match(shared,/data-quote-priority="1" data-rev="2"/);
   assert.match(shared,/value="高" selected/);
   assert.match(shared,/data-quote-priority="peer"/);
+  assert.doesNotMatch(shared,/data-quote-floor/);
+  sandbox.data.quoteBoard.floorEdits={'1':'1F',peer:''};
+  sandbox.data.quoteBoard.singleStoryIds=['1'];
+  const controls=sandbox.legacyQuotePage(cases,cal);
+  assert.match(controls,/data-quote-floor="1">平屋を解除/);
+  assert.match(controls,/data-quote-floor="peer">平屋にする/);
+  assert.doesNotMatch(controls,/data-quote-floor="2"/);
+  for(const flag of ['adminPreview','readOnlyReview']){
+    sandbox.data[flag]=true;
+    assert.equal(sandbox.canSetQuoteFloor(sandbox.data.quoteBoard,'1'),false);
+    delete sandbox.data[flag];
+  }
+  sandbox.previewSelection={alias:'other'};
+  assert.equal(sandbox.canSetQuoteFloor(sandbox.data.quoteBoard,'1'),false);
+  sandbox.previewSelection=null;
   assert.doesNotMatch(shared,/data-q="office-case"|data-case="peer"/);
   sandbox.data.quoteBoard.trash={'1':{deleted:true,rev:1,canChange:true,site:'削除した棟',number:'0012'},'2':{deleted:false,rev:0,canChange:true}};
   const trash=sandbox.legacyQuotePage(cases,cal);
