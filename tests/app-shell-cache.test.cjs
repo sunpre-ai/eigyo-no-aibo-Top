@@ -24,6 +24,9 @@ test('本番PWAの更新では古いHTTPキャッシュを使わず、画面資�
   await installed;
 
   assert.ok(requests.some((request) => request.url === scope + 'index.html'));
+  const illustration = index.match(/<header class="quote-board-heading">.*?<img src="\.\/([^"]+)"/)?.[1];
+  assert.ok(illustration && readFileSync('app/' + illustration).length > 0);
+  assert.ok(requests.some(request => request.url === scope + illustration));
   assert.ok(requests.every((request) => request.url.startsWith(scope) && request.cache === 'reload'));
   assert.equal(activated, 1);
   index = '<html>切り替え前の画面</html>';

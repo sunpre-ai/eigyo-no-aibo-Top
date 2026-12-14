@@ -280,7 +280,7 @@
 
 .quote-board-heading{display:flex;align-items:center;justify-content:space-between;background:#254d40;color:white;border-radius:12px;padding:12px 20px}
 .quote-board-heading h2{margin:0;color:white}.quote-board-heading a{color:#f8e9cb}
-.quote-board-heading img{width:min(35%,175px);height:auto}
+.quote-board-heading img{width:min(35%,144px);height:auto}
 .quote-board-heading:has(.quote-receipt-actions){flex-wrap:wrap;gap:12px}
 .quote-receipt-actions{display:flex;flex-wrap:wrap;gap:8px}
 .quote-receipt-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid #f8e9cb;border-radius:9px;font-size:15px;font-weight:700;text-decoration:none}
