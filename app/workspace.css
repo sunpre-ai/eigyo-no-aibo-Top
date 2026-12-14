@@ -301,6 +301,12 @@
 .quote-receipts select{display:block;width:100%;margin:6px 0 14px}
 .quote-receipts .row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .quote-receipts .row:last-child{margin-top:14px}
+.quote-receipts .receipt-selection{max-height:42dvh;overflow:auto;border:1px solid #ccded4;border-radius:8px;margin:0 0 14px}
+.quote-receipts .receipt-selection label{display:flex;align-items:center;gap:12px;margin:0;padding:10px;overflow-wrap:anywhere;cursor:pointer}
+.quote-receipts .receipt-selection label+label{border-top:1px solid #ccded4}
+.quote-receipts .receipt-selection label:has(:checked){background:#e1f3e9}
+.quote-receipts .receipt-selection input{flex:none;width:20px;height:20px;min-height:0;accent-color:#215743}
+.quote-receipts .receipt-selection small{display:block;color:#426457;margin-top:3px}
 @media(max-width:650px){
   .quote-receipt-actions{width:100%}
   .quote-receipt-actions :is(a,button){flex:1 0 auto;padding:0 8px;font-size:14px}
