@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-new-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-name-auto-20261214"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -3448,17 +3448,53 @@ function salesQuoteDeadline(days) {
   return date.toISOString().slice(0, 10);
 }
 // 漢字の物件名には人名以外もあるため、押された区切りだけを反映する。
-function quoteNameChoices(site) {
+const quoteLongSurnames = [
+  '勅使河原 長宗我部 佐々木 佐佐木 長谷川 五十嵐 小野寺 大久保 佐久間 小笠原 長谷部 久保田',
+  '宇佐美 小田切 大和田 小松原 大河内 小野田 一之瀬 小早川 阿久津 小田原 小野沢 小野澤',
+  '小野塚 小田島 宇都宮 東海林 日下部 長谷井 渡久地 八木田 小田川'
+].join(' ').split(' ');
+const quoteTwoCharSurnames = new Set([
+  '佐藤 鈴木 高橋 田中 伊藤 渡辺 渡邊 渡邉 山本 中村 小林 加藤 吉田 山田 山下 山口 松本',
+  '井上 木村 清水 斎藤 齋藤 斉藤 山崎 山﨑 池田 橋本 阿部 石川 前田 藤田 後藤 岡田 長谷',
+  '小川 村上 近藤 坂本 遠藤 青木 藤井 西村 福田 太田 三浦 岡本 松田 中川 中島 原田 小野',
+  '森田 森本 森山 森下 森川 森岡 森井 森谷 森野 森永 森崎 林田 林原 東山 原口 谷口 堀田',
+  '関口 西田 西山 西川 西岡 北村 南部 中山 北川 藤原 河野 竹内 石井 大野 丸山 内田 和田',
+  '中田 上田 高田 大西 武田 今井 宮本 柴田 横山 宮崎 酒井 工藤 上野 野村 田村 木下 大塚',
+  '久保 川口 中野 川上 小田 平田 石田 林野 森沢 東谷 関根 谷川 西本 西野 原野 東田 南原',
+  '松尾 松井 松下 服部 岡崎 高木 石原 横田 上村 松岡 川崎 田口 岩田 松村 渡部 大谷'
+].join(' ').split(' '));
+function quoteNameParts(site) {
   const text = String(site || '').trim();
   const base = text.replace(/(?:様邸|様|邸)$/, '');
-  if (!/^[\p{Script=Han}々]{3,6}$/u.test(base) || /(?:工事|建設|新築|施設|住宅|物件|倉庫|事務所|改修|店舗|集合住宅)$/.test(base)) return '';
+  if (!/^[\p{Script=Han}々]{3,6}$/u.test(base)) return null;
+  if (/工事|建設|新築|施設|住宅|物件|倉庫|事務所|改修|店舗|会社|工務|工場|商店|商事|本社|支店|病院|医院|学校|公園|計画|分譲|集合|駐車|増築|改築|様|邸|号棟|号地|共同|新設|商会|産業|工業|鉄工|建築|建材|製作|製造|不動産|公民館|保育|幼稚園|集会所|団地|賃貸|丁目|仮称|第[一二三四五六七八九十]/.test(base)) return null;
   const chars = Array.from(base), suffix = text.slice(base.length);
-  const choices = [2,1,3].filter(i => i < chars.length && chars.length-i <= 4)
-    .map(i => chars.slice(0,i).join('')+' '+chars.slice(i).join('')+suffix);
-  return '<span class="small">姓名の場合は区切りを選択</span>' + choices.map(value =>
-    '<button type="button" data-quote-split="'+escape(value)+'">'+escape(value)+'</button>').join('');
+  if (!suffix && /(?:東広島|西日本|東日本|駅前|地区|支所|営業所|加工所|作業所|作業場|現場|本店|別館|本館|棟|建屋|新居|新宅|御宅|自宅|貸家|借家|神社|市役所)$/.test(base)) return null;
+  // 長い姓を先に照合する。姓だけの可能性がある場合は手動候補に留める。
+  const long = quoteLongSurnames.find(surname => base.startsWith(surname));
+  const two = quoteTwoCharSurnames.has(chars[0]+chars[1]);
+  const one = /^[林森原東西南関谷堀辻岸星菅乾牧泉秦]/u.test(base);
+  const likelyName = two || (suffix && chars.length >= 4) || (chars.length >= 4 && /(?:太郎|次郎|一郎|二郎|三郎|花子|美咲|健太|翔太|健一|大輔|直樹|拓也|和也|真一|明子)$/u.test(base));
+  let split = 0;
+  if (long) split = long.length;
+  else if (one && !two && chars.length <= 4) split = 1;
+  else if (likelyName) split = 2;
+  const choices = [2,1,3,4].filter(i => i < chars.length && chars.length-i <= 4 && (i !== 4 || split === 4))
+    .map(i => ({i, value:chars.slice(0,i).join('')+' '+chars.slice(i).join('')+suffix}));
+  return {text,choices,automatic:choices.find(c => c.i === split)?.value};
 }
-function quoteSiteSpacing(value) {
+function quoteNameChoices(site,keep = false) {
+  const parts = quoteNameParts(site);
+  if (!parts) return '';
+  const {text,choices,automatic} = parts;
+  const preview = automatic && !keep ? automatic : text;
+  return '<span class="small">登録時の現場名　<strong>'+escape(preview)+'</strong></span>' +
+    choices.map(({value}) => '<button type="button" data-quote-split="'+escape(value)+'" aria-pressed="'+(preview === value)+'">'+escape(value)+'</button>').join('') +
+    (automatic ? '<button type="button" data-quote-keep aria-pressed="'+keep+'">区切らない</button>' : '');
+}
+function quoteSiteSpacing(value,keep = false) {
+  const automatic = !keep && quoteNameParts(value)?.automatic;
+  if (automatic) return automatic;
   return String(value || '').trim().replace(/^([\p{Script=Han}々]+)[ 　]+([\p{Script=Han}々]+)$/u, '$1 $2');
 }
 function quoteFlatFloor(value) {
@@ -3484,7 +3520,7 @@ function salesQuoteEntryPanel() {
     '<div id="sales-quote-suggestions" aria-label="受注先の候補">'+quoteEntrySuggestions(d.customer)+'</div>' +
     '<p class="small">既存の受注先から選べます。新しい受注先は直接入力できます。</p></div>' +
     '<div>' + input('site', '現場名（必須）', 'text', 'required maxlength="150" placeholder="例：山田 太郎邸"') +
-    '<div class="quote-name-choices" aria-live="polite">'+quoteNameChoices(d.site)+'</div>' +
+    '<div class="quote-name-choices" aria-live="polite">'+quoteNameChoices(d.site,d.keepSite === d.site)+'</div>' +
     '<button type="button" data-quote-flat aria-pressed="'+quoteFlatFloor(d.floor)+'">平屋</button></div>' +
     '<div>' + input('deadline', '見積期限（必須）', 'date', 'required min="'+escape(d.receivedDate)+'"') + '<div class="deadline-shortcuts" aria-label="本日からの見積期限の候補"><button type="button" data-sales-quote-days="1">明日</button><button type="button" data-sales-quote-days="3">3日後</button><button type="button" data-sales-quote-days="7">1週間後</button></div><p class="small">選んだ日付は変更できます。</p></div>' +
     (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
@@ -3520,7 +3556,7 @@ document.addEventListener('click', e => {
     document.querySelector('#sales-quote-entry-form [required]')?.focus();
   }
   if (e.target.closest('[data-sales-quote-cancel]')) { salesQuoteEntryOpen = false; render(); }
-  const option = e.target.closest('[data-quote-flat],[data-quote-split]');
+  const option = e.target.closest('[data-quote-flat],[data-quote-split],[data-quote-keep]');
   if (option && salesQuoteDraft && canUseQuoteEntryForm()) {
     const form = option.form;
     if (option.hasAttribute('data-quote-flat')) {
@@ -3529,6 +3565,11 @@ document.addEventListener('click', e => {
       if (!active && floor.value.trim() && !confirm('入力済みの階数を「平屋」に変更しますか？')) return;
       floor.value = active ? '' : '平屋';
       floor.dispatchEvent(new Event('input',{bubbles:true}));
+    } else if (option.hasAttribute('data-quote-keep')) {
+      const site = form.elements.site;
+      salesQuoteDraft.keepSite = site.value;
+      form.querySelector('.quote-name-choices').innerHTML = quoteNameChoices(site.value,true);
+      site.focus();
     } else {
       const site = form.elements.site;
       site.value = option.dataset.quoteSplit;
@@ -3559,7 +3600,10 @@ function updateSalesQuoteDraft(e) {
   const {name, value} = e.target;
   if (e.type === 'change' && salesQuoteDraft[name] === value) return;
   salesQuoteDraft[name] = value;
-  if (name === 'site') form.querySelector('.quote-name-choices').innerHTML = e.isComposing ? '' : quoteNameChoices(value);
+  if (name === 'site') {
+    if (salesQuoteDraft.keepSite !== value) delete salesQuoteDraft.keepSite;
+    form.querySelector('.quote-name-choices').innerHTML = e.isComposing ? '' : quoteNameChoices(value,salesQuoteDraft.keepSite === value);
+  }
   if (name === 'floor') form.querySelector('[data-quote-flat]').setAttribute('aria-pressed', String(quoteFlatFloor(value)));
   if (name === 'receivedDate') {
     form.querySelector('[data-quote-received-date]').textContent = value;
@@ -3578,8 +3622,8 @@ document.addEventListener('submit', e => {
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.target.hasAttribute('data-entry-preview') || !canCreateQuoteEntry() || !salesQuoteDraft) return;
   const input = Object.fromEntries(new FormData(e.target).entries());
-  input.site = quoteSiteSpacing(input.site);
   Object.assign(salesQuoteDraft, input);
+  input.site = quoteSiteSpacing(input.site,salesQuoteDraft.keepSite === input.site);
   if (similarQuoteCustomers(input.customer).length && salesQuoteCustomerConfirmed !== String(input.customer || '').trim()) {
     updateQuoteCustomerCheck(true);
     return;
