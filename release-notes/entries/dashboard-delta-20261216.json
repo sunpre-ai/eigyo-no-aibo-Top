@@ -1,0 +1,17 @@
+{
+  "id": "top/dashboard-delta-20261216",
+  "date": "2026-12-16",
+  "title": "案件データの更新で変更分を受け取るようにしました",
+  "changes": [
+    "ホーム・案件・見積用の同じ一覧を更新するとき、前回から変わった内容だけを受け取ります。",
+    "初回や差分を確認できないときは一覧全体を読み込みます。更新ボタンの使い方は変わりません。"
+  ],
+  "requires": [],
+  "files": [
+    "app/operations.js",
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/dashboard-delta.test.cjs"
+  ]
+}
