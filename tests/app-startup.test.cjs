@@ -25,7 +25,7 @@ async function fixture(startup, options = {}) {
   };
   vm.runInNewContext(clientSource, {
     window, navigator: {}, location: { search: '' }, URLSearchParams, AbortSignal, Event,
-    Date: class extends Date { static now() { return now; } },
+    Date: class extends Date { static now() { return now; } }, performance,
     document: { querySelector: id => id === '#pwa-startup' ? panel : { replaceChildren() {} } },
     sessionStorage: { setItem() { assert.fail('本番セッションや初期データを永続保存しない'); } },
     fetch: async (_url, request) => {
@@ -37,7 +37,7 @@ async function fixture(startup, options = {}) {
         ? { version: 3, ok: true, nonce: 'fixture-nonce', timings: { serviceMs: 5 } }
         : body.action === 'resumeDevice'
           ? { version: 3, ok: true, token: 'fixture-session', expiresAt: now + 10000, ...(options.readOnlyReview ? { readOnlyReview: true } : {}), ...(startup ? { startup } : {}), ...(options.nextChallenge ? { device: { id: 'fixture-device' }, nextChallenge: options.nextChallenge } : {}) }
-          : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {} } } };
+          : { version: 3, ok: true, value: { home: { marker: 'normal-home' }, cases: {}, ...(options.refreshTiming?{refreshTiming:{readMs:30}}:{}) } } };
     },
   });
   const api = window.aiboOperations;
@@ -50,6 +50,21 @@ async function fixture(startup, options = {}) {
   vm.runInContext(readSource, context);
   return { api, context, panel, requests, errors, savedChallenges, expire: () => { now += 20000; } };
 }
+
+test('案件更新は通信前・応答待ち・本文読込の数値だけを添え、読取を再送しない', async () => {
+  const f=await fixture(null,{refreshTiming:true});
+  const result=await f.api.invoke('getDashboardView',[f.api.token(),'home']);
+  assert.equal(f.requests.at(-1).measureDashboard,true);
+  const timing=result.refreshTiming.transport;
+  assert.deepEqual(Object.keys(timing).sort(),['attempts','bodyMs','clientBeforeMs','headersMs']);
+  assert.equal(timing.attempts,1);
+  for(const value of Object.values(timing))assert.ok(Number.isFinite(value)&&value>=0);
+  assert.equal(f.requests.filter(r=>r.method==='getDashboardView').length,1);
+  for(const role of ['管理者','CAD','営業']){
+    await f.api.invoke('getDashboardView',[f.api.token(),'home','','','',role]);
+    assert.equal(f.requests.at(-1).args[1],role==='管理者'?'home-visible-v1':'');
+  }
+});
 
 test('閲覧専用の表示では案内と入力制限を出し、月・日付の閲覧操作は残す', () => {
   const nodes = { 'admin-preview-banner': {}, notifications: { disabled: true } };

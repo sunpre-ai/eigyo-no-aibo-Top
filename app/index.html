@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="refresh-profile-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="api-refresh-priority-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -4608,7 +4608,15 @@ async function pwaRefreshCurrentList(){
   if(!['home','cases','notifications','detail'].includes(view.name)&&!pwaOverviewViews.has(view.name)&&!pwaIsOverviewSection(view))return;
   return pwaRefreshDashboard();
 }
+let pwaQuietReadPending=null,pwaQuietReadTimer=null;
+function pwaScheduleQuietRead(){
+  if(pwaQuietReadTimer!==null)return;
+  pwaQuietReadTimer=setTimeout(()=>{pwaQuietReadTimer=null;pwaReadPreparedQuietly();},1500);
+}
 function pwaReadPreparedQuietly(){
+  if(!token||!data)return;
+  if(dashboardLoadPromise||pwaListRefresh||busy){pwaScheduleQuietRead();return;}
+  if(pwaQuietReadPending){pwaScheduleQuietRead();return pwaQuietReadPending;}
   const pending=pendingQuoteDashboard();
   if(pending){
     quoteWaitCount++;
@@ -4618,10 +4626,20 @@ function pwaReadPreparedQuietly(){
     void pending.catch(()=>{if(token && scope===pwaDisplayScope() && !document.hidden)pwaReadPreparedQuietly();});
     return;
   }
-  window.aiboPersonalCompanion?.poll();
-  window.aiboNotebook?.poll();
-  if(!document.hidden)void window.aiboViewNotebookState?.sync();
-  void pwaReadSharedNotebook();
+  const scope=pwaDisplayScope();
+  // 裏側の取得を同時に発行せず、画面の更新が始まったら次の取得は完了後へ回す。
+  const steps=[()=>window.aiboPersonalCompanion?.poll(),()=>window.aiboNotebook?.poll(),
+    ()=>!document.hidden&&window.aiboViewNotebookState?.sync(),()=>pwaReadSharedNotebook()];
+  const job=(async()=>{
+    for(const step of steps){
+      if(!token||pwaDisplayScope()!==scope)return;
+      if(dashboardLoadPromise||pwaListRefresh||busy){pwaScheduleQuietRead();return;}
+      try{await step();}catch(_){/* 各取得先の既存のエラー表示を保ち、残りの確認を続ける。 */}
+    }
+  })();
+  pwaQuietReadPending=job;
+  void job.finally(()=>{if(pwaQuietReadPending===job)pwaQuietReadPending=null;});
+  return job;
 }
 function pwaClearPreparedLists(){
   pwaLists=null;pwaListOpenPending=false;pwaListAutoRead=null;pwaListAutoAt=0;pwaListRefresh=null;

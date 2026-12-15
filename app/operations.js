@@ -211,6 +211,7 @@
     try {
       if (clock) { clock.fetchStart = performance.now(); clock.sentAt = Date.now(); clock.attempts++; }
       const response = await fetch(config.endpoint, {
+        ...(body.method === 'getDashboardView' ? {priority:'high'} : {}),
         method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ version: 3, ...body }), signal: AbortSignal.timeout(body.action === 'rpc' && body.method === 'getQuoteWorkspace' ? 60000 : 30000),
@@ -335,11 +336,16 @@
       remember(null);
       return true;
     }
-    const clock = method === 'saveQuoteTabEvent' && parameters[0]?.measureMove === true ? { start: performance.now(), attempts: 0 } : null;
+    const clock = method === 'getDashboardView' || method === 'saveQuoteTabEvent' && parameters[0]?.measureMove === true ? { start: performance.now(), attempts: 0 } : null;
     const payload = { action: 'rpc', token: supplied, method, args: parameters };
     const finishQuote = window.aiboQuoteTimer?.(method, parameters);
     if (finishQuote) payload.measureQuote = true;
     if (method === 'getDashboardView') payload.measureDashboard = true;
+    if (method === 'getDashboardView' && parameters[0] === 'home' && parameters[1] === '' &&
+        !parameters[2] && !parameters[3] && parameters[4] === '管理者') {
+      payload.args = [...parameters];
+      payload.args[1] = 'home-visible-v1';
+    }
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
@@ -367,6 +373,11 @@
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }
       finishQuote?.(response._timing);
+      if (clock && method === 'getDashboardView' && response.value?.refreshTiming)
+        response.value.refreshTiming.transport = {
+          attempts: clock.attempts, clientBeforeMs: clock.fetchStart - clock.start,
+          headersMs: clock.headers - clock.fetchStart, bodyMs: clock.decoded - clock.headers,
+        };
       if (clock && response.value?.moveTiming) Object.assign(response.value.moveTiming, {
         attempts: clock.attempts, clientBeforeMs: clock.fetchStart - clock.start,
         fetchMs: clock.headers - clock.fetchStart, bodyMs: clock.decoded - clock.headers,
