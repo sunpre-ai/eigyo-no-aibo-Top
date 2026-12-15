@@ -13,10 +13,10 @@
   "files": [
     "app/configuration.js",
     "app/index.html",
+    "app/quote-order-link.js",
     "app/service-worker.js",
     "app/update.html",
-    "\"docs/\\350\\246\\213\\347\\251\\215\\343\\201\\250\\345\\217\\227\\346\\263\\250\\343\\201\\256\\347\\264\\220\\344\\273\\230\\343\\201\\221.md\"",
-    "app/quote-order-link.js",
+    "docs/見積と受注の紐付け.md",
     "tests/quote-order-link.test.cjs"
   ]
 }
