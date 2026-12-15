@@ -333,3 +333,9 @@
 .pwa-quote-mail-settings fieldset { display: grid; gap: .5rem; margin-block: .5rem; }
 .pwa-quote-mail-settings label { display: flex; align-items: center; gap: .5rem; }
 .pwa-quote-mail-settings input[type="checkbox"] { width: auto; min-height: auto; }
+
+.case-same{align-self:start;min-width:0;padding:12px 14px;border:1px solid #b0cbbf;border-radius:12px;background:#f7fbf9;overflow-wrap:anywhere}
+.case-same summary{cursor:pointer;color:#164b3c}
+.case-same-item{display:block;margin:8px 0;padding:5px 0;border-top:1px solid #d8e6e0;font-size:14px;line-height:1.55;color:#263d38}
+.case-same[open]{grid-column:1/-1}
+.case-same[open]>article,.case-same[open]>table{margin-top:10px}

@@ -10,7 +10,7 @@
   }
   function origin(p) {
     const q=p.quoteOrigin;
-    if(!q)return '';
+    if(!q || (typeof tab!=='undefined' && tab==='cases' && p.quoteOrderDetection && label(q.site)===label(p.site)))return '';
     return '<p class="read-only-note"><strong>見積時の物件名：'+esc(q.site)+'</strong>'+(q.receiptNumber?' ／ 受付№ '+esc(q.receiptNumber):'')+'<br><span class="small">現在の物件名：'+esc(p.site)+'。見積の履歴とCAD実績は元の記録を保持しています。</span></p>';
   }
   function status(text,error=false) {
@@ -87,6 +87,60 @@
     dialog.showModal();await read();
   }
   document.addEventListener('click',event=>{const button=event.target.closest('[data-quote-order-open]');if(button)void open(button.dataset.quoteOrderOpen);});
+  // 案件タブで閲覧できる同じ区分の行だけを比較する。保存・集計には使わない。
+  const label = value => String(value ?? '').normalize('NFKC').replace(/\s+/g,'');
+  function caseGroups(rows) {
+    if (typeof tab==='undefined' || tab!=='cases') return rows.map(p=>[p]);
+    const groups=new Map(), branches=new Map();
+    for (const p of rows) {
+      const customer=label(p.customer), site=label(p.site), sales=label(p.sales);
+      const key=customer && site && sales && p.id && !p.cancelled
+        ? JSON.stringify([p.outcome,sales,site,customer]) : Symbol();
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(p);
+      if (typeof key!=='string' || p.outcome!=='受注') continue;
+      // 支店表記は「会社名・○○支店」に限る。別支店や複数候補の推定はしない。
+      const base=customer.replace(/・[^・]+支店$/u,'');
+      if (!base) continue;
+      const family=JSON.stringify([sales,site,base]);
+      if (!branches.has(family)) branches.set(family,[]);
+      branches.get(family).push({key,p,branch:base!==customer});
+    }
+    for (const pair of branches.values()) {
+      if (pair.length!==2 || pair[0].branch===pair[1].branch) continue;
+      const quote=pair.find(x=>x.p.source==='見積')?.p;
+      const order=pair.find(x=>x.p.source==='データ')?.p;
+      if (!quote || !order || quote.linkedId || quote.quoteOrderDetection || order.quoteOrigin ||
+          order.quoteOrderDetection || pair.some(x=>x.p.archived || x.p.sourceMissing)) continue;
+      groups.get(pair[0].key).push(pair[1].p);
+      groups.delete(pair[1].key);
+    }
+    return [...groups.values()];
+  }
+
+  function caseGroup(items,render,tableHead='',salesCheck=false) {
+    if (items.length===1) return render(items[0]);
+    const first=items[0], branches=items.some(p=>label(p.customer)!==label(first.customer));
+    const list=items.map(p=>{
+      const tag=p.source==='見積' ? '見積 №'+(p.receiptNumber||'未登録') :
+        (p.sourceMissing || p.archived) ? '受注の控え' : '受注台帳';
+      const info=[tag,branches && p.customer,p.receivedDate && '受付 '+p.receivedDate,
+        p.outcome==='見積' && p.quoteDeadline && '期限 '+p.quoteDeadline,
+        p.erection && '上棟 '+p.erection,p.stage,p.cad && 'CAD '+p.cad,
+        salesCheck && (p.salesRecorded?'売上済':p.salesInputExempt?'入力免除':'売上未確認')].filter(Boolean);
+      return '<span class="case-same-item">'+esc(info.join(' ／ '))+
+        (p.activity?.unread?'<strong class="case-update-dot"> 変更あり</strong>':'')+'</span>';
+    }).join('');
+    const rows=items.map(p=>render(p)).join('');
+    const title=(branches?'':first.customer+' ／ ')+first.site;
+    const html='<details class="case-same"><summary><strong>'+esc(title)+'</strong>　'+
+      '<span class="pill">同名 '+items.length+'件</span>'+list+
+      '<span class="small">'+(branches?'支店表記が異なる未連携の記録です。':'別々の記録です。')+
+      '開いて各案件を確認</span></summary>'+
+      (tableHead?'<table class="overview-table">'+tableHead+'<tbody>'+rows+'</tbody></table>':rows)+'</details>';
+    return tableHead?'<tr><td colspan="6">'+html+'</td></tr>':html;
+  }
+
   function searchPanel(ps) {
     if(!ps.some(p=>p.quoteOrigin))return '';
     return '<section class="panel"><label>旧名・現在名で引継ぎ物件を探す<input type="search" data-quote-origin-search placeholder="見積時の名前、現在の物件名、受付番号"></label><div data-quote-origin-results aria-live="polite"></div></section>';
@@ -99,5 +153,5 @@
     const rows=visible().filter(p=>p.quoteOrigin && [p.customer,p.site,p.quoteOrigin.site,p.quoteOrigin.receiptNumber].join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(key));
     result.innerHTML=rows.length?rows.slice(0,30).map(p=>'<p>'+esc(p.customer+' ／ '+p.site)+'<br><small>見積時：'+esc(p.quoteOrigin.site)+'</small> <button type="button" data-case="'+esc(p.id)+'">案件を開く</button></p>').join(''):'該当する引継ぎ物件はありません。';
   });
-  window.aiboQuoteOrderLink=Object.freeze({panel,origin,searchPanel});
+  window.aiboQuoteOrderLink=Object.freeze({panel,origin,searchPanel,caseGroups,caseGroup});
 })();
