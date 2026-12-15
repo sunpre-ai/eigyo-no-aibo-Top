@@ -1,0 +1,10 @@
+{
+  "id": "top/refresh-profile-20261215",
+  "skipReason": "更新待ちの原因を調べる内部計測だけを追加し、業務の表示内容・保存・通知は変更しません。数値のみを一時的に画面要素へ保持します。",
+  "files": [
+    "app/index.html",
+    "app/operations.js",
+    "app/service-worker.js",
+    "app/update.html"
+  ]
+}

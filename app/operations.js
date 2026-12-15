@@ -339,6 +339,7 @@
     const payload = { action: 'rpc', token: supplied, method, args: parameters };
     const finishQuote = window.aiboQuoteTimer?.(method, parameters);
     if (finishQuote) payload.measureQuote = true;
+    if (method === 'getDashboardView') payload.measureDashboard = true;
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
