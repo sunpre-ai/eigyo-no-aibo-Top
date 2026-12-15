@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sos-draft-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="form-draft-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -5072,11 +5072,16 @@ function pwaCaseDraftProof(snapshot,view,current){
     !window.aiboViewNotebookState.draftAuthorized(current))return null;
   if(!snapshot.projects.length)return {caseId:view.caseId,current,denied:true};
   const [project]=snapshot.projects;
-  if(snapshot.projects.length!==1||project?.id!==view.caseId||project.source!=='データ'||
+  if(snapshot.projects.length!==1||project?.id!==view.caseId||!['データ','見積'].includes(project.source)||
     typeof project.outcome!=='string'||typeof project.sales!=='string'||typeof project.cad!=='string')return null;
-  if(project.archived||project.sourceMissing||project.cancelled||project.outcome!=='受注')return null;
+  if(project.archived||project.sourceMissing||project.cancelled||
+    (project.source==='見積'?project.outcome!=='見積'||project.linkedId:project.outcome!=='受注'))return null;
   return {caseId:view.caseId,current,
     denied:current.role!=='管理者'&&project[current.role==='営業'?'sales':'cad']!==snapshot.user.alias};
+}
+// name="id" の入力欄があるフォームでは form.id が要素を返すため、属性を読む。
+function pwaDraftFormId(form){
+  return form.getAttribute?.('id')??form.id;
 }
 function pwaFormDraft(form,requireAuthorization=true){
   if(form?.hasAttribute('data-entry-preview'))return null;
@@ -5084,15 +5089,21 @@ function pwaFormDraft(form,requireAuthorization=true){
   const current=window.aiboViewNotebookState?.authorized();
   const identity=Object.entries(form.dataset).find(([name,value])=>value&&
     !['savingNotebook','savingProgress'].includes(name));
-  if((requireAuthorization&&!current)||(!form.id&&!identity))return null;
-  const key='draft:'+JSON.stringify([tab,selected,form.id,identity]);
+  const id=pwaDraftFormId(form);
+  if((requireAuthorization&&!current)||(!id&&!identity))return null;
+  const key='draft:'+JSON.stringify([tab,selected,id,identity]);
+  const legacyKey=id&&typeof form.id==='object'?'draft:'+JSON.stringify([tab,selected,{},identity]):null;
   const fields=[...form.elements].filter(el=>el.name&&
     (el.tagName==='SELECT'||el.tagName==='TEXTAREA'||
       el.tagName==='INPUT'&&['text','number','date','time','checkbox','radio','url'].includes(el.type)));
-  const revision=JSON.stringify([...form.elements]
-    .filter(el=>el.type==='hidden'&&/^(?:version|revision|sheetState|sourceVersion|fingerprint|etag|expected\w*)$/.test(el.name))
-    .map(el=>[el.name,el.value]));
-  return {key,current,fields,revision};
+  const targets=[...form.elements]
+    .filter(el=>el.type==='hidden'&&(/^(?:version|revision|sheetState|sourceVersion|fingerprint|etag|expected\w*)$/.test(el.name)||
+      (el.value&&/^(?:id|month|caseId|customerKey|effortId|kind|alias|quoteVersion|stateToken)$/.test(el.name))))
+    .map(el=>[el.name,el.value]);
+  if(tab==='daily'&&dailyState?.draft)
+    targets.push(['日報',dailyState.draft.date,dailyState.draft.revision,dailyEditIndex]);
+  const revision=JSON.stringify(targets);
+  return {key,current,fields,revision,legacyKey};
 }
 function pwaRememberFormDraft(form){
   if(!form)return;
@@ -5104,57 +5115,125 @@ function pwaRememberFormDraft(form){
 }
 function pwaDraftFieldsMatch(saved,draft){
   return saved?.revision===draft.revision&&Array.isArray(saved.values)&&
-    JSON.stringify(saved.values.map(row=>row?.[0]))===JSON.stringify(draft.fields.map(el=>el.name));
+    saved.values.every(row=>Array.isArray(row))&&
+    JSON.stringify(saved.values.map(row=>row[0]))===JSON.stringify(draft.fields.map(el=>el.name));
 }
-// 新規SOSは案件詳細を開かない。本人の現行の役割と、現在選べる項目を照合して復元する。
-function pwaRecoverTroubleDraft(form,draft,book){
-  if(tab!=='troubles'||selected||form.id!=='trouble-form'||previewSelection||
-    data.adminPreview||data.readOnlyReview||!Array.isArray(data.troubles)||
-    pwaLoadedView?.name!=='troubles'||pwaLoadedView.key!==pwaViewKey()||
-    !['営業','CAD'].includes(role)||data.activeRole!==role||draft.current?.role!==role||
-    !data.user?.roles?.includes(role)||!book.draftAuthorized(draft.current)||
-    draft.fields.some(el=>el.matches(':disabled'))||
+// 表示中の本人・役割・画面を照合する。案件詳細はサーバーから取り直した担当情報も必須。
+function pwaDraftProofForForm(form,draft,book){
+  if(tab==='quotes'||previewSelection||!draft.current||pwaLoadedView?.key!==pwaViewKey()||
+    !book.draftAuthorized(draft.current)||
     ![...form.elements].some(el=>el.type==='submit'&&!el.matches(':disabled')))return null;
-  return book.recoverDraft(draft.key,draft.current,saved=>
-    pwaDraftFieldsMatch(saved,draft)&&draft.fields.every((el,i)=>{
-      const value=saved.values[i][1];
-      if(typeof value!=='string')return false;
-      if(el.tagName==='SELECT')return [...el.options].some(option=>option.value===value&&!option.disabled);
-      return el.name==='detail'&&value.length<=el.maxLength;
-    }));
+  if(selected){
+    const proof=pwaLoadedView.draftProof;
+    return proof&&!proof.denied&&proof.caseId===selected&&book.draftAuthorized(proof.current)
+      ?proof.current:null;
+  }
+  if(data.adminPreview||data.readOnlyReview||pwaLoadedView.name==='detail'||
+    !['営業','CAD','管理者'].includes(role)||data.activeRole!==role||draft.current.role!==role||
+    !data.user?.roles?.includes(role))return null;
+  if(form.id==='trouble-form'||form.dataset.troubleUpdate){
+    if(tab!=='troubles'||pwaLoadedView.name!=='troubles'||!Array.isArray(data.troubles))return null;
+    if(form.id==='trouble-form'&&role==='管理者')return null;
+    if(form.dataset.troubleUpdate){
+      const item=data.troubles.find(t=>t.id===form.dataset.troubleUpdate);
+      if(!item)return null;
+      if(form.elements.status.type==='hidden'&&(!item.own||item.status!=='解決済'))return null;
+    }
+  }
+  return draft.current;
+}
+function pwaDraftTargetsMatch(saved,draft){
+  if(!pwaDraftFieldsMatch(saved,draft))return false;
+  return draft.fields.every((el,i)=>{
+    const [,value,checked]=saved.values[i];
+    if(typeof value!=='string')return false;
+    if(el.tagName==='SELECT')return [...el.options].some(option=>option.value===value&&!option.disabled);
+    if(el.type==='checkbox'||el.type==='radio')return value===el.value&&typeof checked==='boolean';
+    return !(el.maxLength>=0&&value.length>el.maxLength);
+  });
+}
+function pwaConditionalDraftField(form,el){
+  return (['plan-form','availability-form'].includes(pwaDraftFormId(form))&&['returnTime','returnMode'].includes(el.name))||
+    !!(form.dataset.companion&&el.closest('[data-companion-fields]'));
+}
+function pwaDraftControls(form){
+  if(pwaDraftFormId(form)==='plan-form')planTravelToggle();
+  if(form.id==='availability-form')availabilityFormToggle();
+  if(form.id==='daily-entry-form')dailyCaseMode();
+  if(form.dataset.companion)companionFields(form);
+}
+// 相手先や版が変わって復元できない場合は、確認した入力欄だけを本人が切り替えられるようにする。
+function pwaOfferDraftRestart(form,draft,book){
+  if(!form.querySelector||form.querySelector('[data-draft-restart]'))return;
+  const panel=document.createElement('p');
+  panel.dataset.draftRestart='';
+  panel.className='small';
+  panel.textContent='入力欄や対象が変わったため、以前の下書きは反映していません。';
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent='以前の下書きを破棄して今の入力を使う';
+  button.onclick=()=>{
+    const next=pwaFormDraft(form);
+    if(!next||!form.isConnected||next.key!==draft.key||!book.hasHeldDraft(next.key)||
+      !book.draftAuthorized(draft.current)||!pwaDraftProofForForm(form,next,book)||
+      next.fields.some(el=>el.matches(':disabled')&&!pwaConditionalDraftField(form,el))){
+      message('最新情報を取得してから、もう一度確認してください。');return;
+    }
+    if(!confirm('この入力欄の以前の下書きだけを破棄します。今の入力は残ります。よろしいですか？'))return;
+    const values=next.fields.map(el=>[el.name,el.value,el.checked]);
+    book.remember(next.key,{revision:next.revision,values},Date.now(),next.current);
+    if(book.hasHeldDraft(next.key))return;
+    panel.remove();
+    pwaDirtyDraftForms.add(form);
+    pwaDraftRecheckNotice();
+    message('今の入力を下書きにしました。内容を確認してから保存してください。');
+  };
+  panel.append(' ',button);
+  form.prepend(panel);
 }
 function pwaRestoreFormDrafts(){
   const book=window.aiboViewNotebookState;
   if(!book?.authorized())return;
-  const proof=pwaLoadedView?.draftProof;
   for(const form of $('content').querySelectorAll('form')){
     if(pwaRestoredDraftForms.has(form))continue;
-    const editing=pwaDirtyDraftForms.has(form);
-    if(editing&&form.id!=='trouble-form')continue;
     const draft=pwaFormDraft(form);
     if(!draft||!draft.fields.length)continue;
+    const editing=pwaDirtyDraftForms.has(form);
     if(editing&&!book.hasHeldDraft(draft.key))continue;
     let saved=book.record(draft.key)?.value;
-    if(!saved&&form.id==='trouble-form'&&book.hasHeldDraft(draft.key))
-      saved=pwaRecoverTroubleDraft(form,draft,book);
+    if(!saved&&draft.legacyKey&&!book.hasHeldDraft(draft.key)&&pwaDraftProofForForm(form,draft,book)&&
+      !draft.fields.some(el=>el.matches(':disabled')&&!pwaConditionalDraftField(form,el))){
+      // 旧版の個人予定・共通予定が同じキーを使っていた。項目と版が一致した一方だけに戻す。
+      const matches=value=>pwaDraftTargetsMatch(value,draft);
+      const old=book.record(draft.legacyKey)?.value||book.recoverDraft(draft.legacyKey,draft.current,matches);
+      if(old&&matches(old)){
+        book.remember(draft.key,old,Date.now(),draft.current);
+        saved=book.record(draft.key)?.value;
+        if(saved)book.discard(draft.legacyKey,draft.current);
+      }
+    }
+    if(!saved&&book.hasHeldDraft(draft.key)){
+      const proof=pwaDraftProofForForm(form,draft,book);
+      if(!proof||draft.fields.some(el=>el.matches(':disabled')&&!pwaConditionalDraftField(form,el)))continue;
+      saved=book.recoverDraft(draft.key,proof,value=>pwaDraftTargetsMatch(value,draft));
+      if(!saved){pwaOfferDraftRestart(form,draft,book);continue;}
+      form.querySelector?.('[data-draft-restart]')?.remove();
+    }
     // 権限の再照合を待つ間に入力した内容を古い下書きで上書きしない。
     if(editing){
       if(saved&&book.draftAuthorized(draft.current))pwaRememberFormDraft(form);
       continue;
     }
-    if(!saved&&proof&&!proof.denied&&proof.caseId===selected&&pwaLoadedView.key===pwaViewKey()&&
-      !draft.fields.some(el=>el.matches(':disabled'))&&
-      [...form.elements].some(el=>el.type==='submit'&&!el.matches(':disabled')))
-      saved=book.recoverDraft(draft.key,proof.current,value=>pwaDraftFieldsMatch(value,draft));
-    if(!pwaDraftFieldsMatch(saved,draft))continue;
+    if(!pwaDraftTargetsMatch(saved,draft))continue;
     const baseline=draft.fields.map(el=>[el,el.value,el.checked]);
     pwaRestoredDraftForms.set(form,{draft,baseline});
     draft.fields.forEach((el,i)=>{
-      if(el.disabled)return;
+      if(el.disabled&&!pwaConditionalDraftField(form,el))return;
       const [,value,checked]=saved.values[i];
       if(el.type==='checkbox'||el.type==='radio')el.checked=checked;
       else el.value=value;
     });
+    pwaDraftControls(form);
   }
 }
 function pwaHideRestoredDrafts(){
@@ -5168,6 +5247,7 @@ function pwaHideRestoredDrafts(){
     }
     pwaRestoredDraftForms.delete(form);
     pwaDirtyDraftForms.delete(form);
+    pwaDraftControls(form);
     window.aiboPersonalCompanion?.savedForm(form);
   }
 }
@@ -5180,7 +5260,8 @@ function pwaDraftSubmitGuard(event){
   if(!blocked)return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  message('下書きの編集権限を確認できません。最新情報を取得してから保存してください。');
+  message(form.querySelector?.('[data-draft-restart]')?'以前の下書きと今の入力欄が一致しません。入力欄の案内を確認してください。':
+    '下書きの編集権限を確認できません。「最新情報を取得する」で再確認してください。');
 }
 function pwaDraftRecheckNotice(){
   const content=$('content'),book=window.aiboViewNotebookState;
@@ -5196,14 +5277,16 @@ function pwaDraftRecheckNotice(){
   const button=document.createElement('button');
   button.type='button';button.textContent='最新情報を取得する';
   button.onclick=async()=>{
-    const form=$('trouble-form');
-    if(tab==='troubles'&&form&&book.hasHeldDraft(pwaFormDraft(form,false)?.key)){
-      await book.sync(true);
-      if(form.isConnected&&book.hasHeldDraft(pwaFormDraft(form,false)?.key))
-        message('SOSの下書きをまだ復元できません。通信状態と関連案件を確認してください。');
-      return;
+    const key=pwaViewKey();
+    await book.sync(true);
+    if(pwaViewKey()!==key||!panel.isConnected)return;
+    if(!book.draftAuthorized(book.authorized())){
+      message('まだ編集権限を確認できません。通信状態を確認して再度お試しください。');return;
     }
-    return pwaRefreshDashboard();
+    if(selected&&!book.draftAuthorized(pwaLoadedView?.draftProof?.current))return pwaRefreshDashboard();
+    pwaRestoreFormDrafts();
+    pwaDraftRecheckNotice();
+    if(panel.isConnected)message('下書きを復元できない項目があります。入力欄の案内を確認してください。');
   };
   panel.append(' ',button);
   content.prepend(panel);
@@ -5384,7 +5467,8 @@ window.aiboViewNotebookState=window.aiboViewNotebook.create({
 window.addEventListener('aibo-session-expired',()=>{void window.aiboViewNotebookState.forget();});
 window.addEventListener('aibo-business-saved',()=>window.aiboViewNotebookState.discardLookups());
 document.addEventListener('input',event=>pwaRememberFormDraft(event.target.form));
-document.addEventListener('submit',pwaDraftSubmitGuard,true);
+// 個別のフォームが送信を処理する前に、保留中の下書きを確認する。
+window.addEventListener('submit',pwaDraftSubmitGuard,true);
 if(token)openPwaDashboard();else showPwaLogin();
 </script>
 </body></html>
