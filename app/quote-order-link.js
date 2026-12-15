@@ -55,13 +55,34 @@
       event.preventDefault();const pair=selectedPair();
       if(!pair||pending||token!==session||!mayEdit()||!dialog.querySelector('[name=confirmed]').checked)return;
       pending=true;for(const control of dialog.querySelectorAll('button,select,input'))control.disabled=true;status('紐付けを保存しています…');
+      let savedResult=null;
+      const savedSession=session,savedAnchor=anchor,savedVersion=readVersion;
+      const current=()=>dialog.open&&token===savedSession&&session===savedSession&&anchor===savedAnchor&&readVersion===savedVersion;
       try {
         const result=await rpc('saveQuoteOrderLink',session,pair.quote.id,pair.order.id,pair.revision);
         if(!result?.saved||result.orderId!==pair.order.id)throw Error('保存結果を確認できませんでした。候補を読み直してください。');
-        status(result.sheetPending?'紐付けは保存済みです。見積シートへの反映が保留されています。候補を読み直して再反映できます。':'紐付けを保存しました。担当営業とCADのお知らせに反映します。');
-        if(token===session){selected=result.orderId;tab='cases';await load();}
-      } catch(error) { status(error.message+' 保存状況を確認してから再試行してください。',true); }
-      finally {pending=false;for(const control of dialog.querySelectorAll('button,select,input'))control.disabled=false;dialog.querySelector('[name=confirmed]').checked=false;}
+        savedResult=result;
+        if(!current())return;
+        // 保存の確定と表示の読直しを分け、読直し中も閉じられるようにする。
+        pending=false;
+        dialog.querySelector('[data-link-close]').disabled=false;
+        dialog.querySelector('[name=confirmed]').checked=false;
+        dialog.querySelector('[data-link-save]').textContent='保存済み';
+        status(result.sheetPending?'紐付けは保存済みです。見積シートへの反映が保留されています。案件表示を更新中です。閉じても保存は取り消されません。':'紐付けは保存済みです。案件表示を更新中です。待たずに閉じられます。');
+        selected=result.orderId;tab='cases';await load();
+        if(current())status(result.sheetPending?'紐付けは保存済みです。見積シートへの反映が保留されています。「候補を読み直す」から再反映できます。':'紐付けを保存し、案件表示も更新しました。担当営業とCADのお知らせに反映します。');
+      } catch(error) {
+        if(current())status(savedResult?'紐付けは保存済みです。案件表示の更新に失敗しました。「案件データを更新」で確認してください。再保存は不要です。':error.message+' 保存状況を確認してから再試行してください。',true);
+      }
+      finally {
+        if(current()){
+          pending=false;
+          for(const control of dialog.querySelectorAll('button,select,input'))control.disabled=!!savedResult&&!savedResult.sheetPending;
+          dialog.querySelector('[data-link-close]').disabled=false;
+          dialog.querySelector('[data-link-reload]').disabled=!!savedResult&&!savedResult.sheetPending;
+          dialog.querySelector('[name=confirmed]').checked=false;
+        }
+      }
     };
     dialog.showModal();await read();
   }
