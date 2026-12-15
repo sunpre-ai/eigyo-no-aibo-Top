@@ -247,3 +247,63 @@ test('案件の入力欄は本人の完全な編集画面の照合後だけ復�
   assert.equal(newField.value,'');
   assert.equal(c.pwaCaseDraftProof(snapshot,view,current),null);
 });
+
+async function heldTrouble(){
+  const f=fixture();
+  await f.book.sync();
+  const select=(name,value)=>({name,value,tagName:'SELECT',options:[{value}],matches:()=>false});
+  const detail={name:'detail',tagName:'TEXTAREA',maxLength:500,value:'相談メモ',matches:()=>false};
+  const linked=select('caseId','');
+  const form={id:'trouble-form',dataset:{},elements:[select('category','その他'),select('urgency','急ぎ'),linked,detail,
+    {type:'submit',matches:()=>false}],matches:()=>false,hasAttribute:()=>false,closest:()=>true};
+  const root={querySelectorAll:()=>[form]};
+  const c=vm.createContext({
+    window:{aiboViewNotebookState:f.book},tab:'troubles',role:'CAD',selected:'',previewSelection:null,
+    data:{user:{roles:['CAD']},troubles:[],activeRole:'CAD'},pwaLoadedView:{name:'troubles',key:'current'},
+    pwaViewKey:()=>'current',$:()=>root,message(){},
+  });
+  const html=readFileSync('app/index.html','utf8');
+  vm.runInContext(html.slice(html.indexOf('const pwaRestoredDraftForms='),
+    html.indexOf('function pwaDraftRecheckNotice(')),c);
+  c.pwaRememberFormDraft({...form});
+  f.setPermission('changed');await f.book.sync(true);
+  detail.value='';
+  const guard=()=>{
+    const event={target:form,blocked:false,preventDefault(){this.blocked=true},stopImmediatePropagation(){}};
+    c.pwaDraftSubmitGuard(event);
+    return event.blocked;
+  };
+  assert.equal(guard(),true);
+  return {f,c,detail,linked,form,guard};
+}
+test('保留した新規SOSは本人の投稿画面で復元でき、再入力済みの本文は上書きしない',async()=>{
+  for(const editing of [false,true]){
+    const {c,detail,form,guard}=await heldTrouble();
+    if(editing){detail.value='新しい本文';c.pwaRememberFormDraft(form)}
+    c.pwaRestoreFormDrafts();
+    assert.equal(detail.value,editing?'新しい本文':'相談メモ');
+    assert.equal(guard(),false);
+  }
+});
+test('SOSの役割・画面・選択肢・編集可否を確認できないときは保留を維持する',async()=>{
+  for(const change of [x=>x.c.data.readOnlyReview=true,x=>x.c.previewSelection={},
+    x=>x.c.data.adminPreview={},x=>x.c.data.user.roles=[],x=>x.c.role='営業',
+    x=>x.c.pwaLoadedView.key='prev',x=>x.linked.options=[],x=>x.detail.matches=()=>true,
+    x=>x.form.elements.at(-1).matches=()=>true]){
+    const x=await heldTrouble();change(x);
+    x.c.pwaRestoreFormDrafts();
+    assert.equal(x.detail.value,'');
+    assert.equal(x.guard(),true);
+  }
+});
+test('通信断中はSOSの復元を保留し、再確認後にだけ本人の下書きを戻す',async()=>{
+  const {f,c,guard,detail}=await heldTrouble();
+  f.setInvalid('offline');await f.book.sync(true);c.pwaRestoreFormDrafts();
+  assert.equal(guard(),true);
+  assert.equal(detail.value,'');
+  f.setInvalid('');await f.book.sync(true);c.pwaRestoreFormDrafts();
+  assert.equal(detail.value,'相談メモ');
+  assert.equal(guard(),false);
+  f.switchUser('two-CAD');await f.book.sync(true);
+  assert.equal(f.book.record('draft:["troubles","","trouble-form",null]'),null);
+});
