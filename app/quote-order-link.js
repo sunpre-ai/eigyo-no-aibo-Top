@@ -1,0 +1,77 @@
+/* 見積・受注の候補表示と確認。画面を開いたり選択しただけでは保存しない。 */
+(() => {
+  let dialog, options, session, anchor, pending = false, readVersion = 0;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mayEdit = () => !data?.adminPreview && !data?.readOnlyReview && ['営業','管理者'].includes(role);
+  function panel(p) {
+    if (!mayEdit() || p.archived || p.sourceMissing || p.cancelled || p.outcome==='失注' ||
+      (role==='営業' && p.sales!==data.user.alias)) return '';
+    return '<section class="panel"><h3>見積と受注の紐付け</h3><p class="small">物件名が変わった場合も、元の見積を残して受注物件と結び付けます。</p><button type="button" data-quote-order-open="'+esc(p.id)+'">'+(p.quoteOrigin?'紐付け内容を確認する':'見積と受注を紐付ける')+'</button></section>';
+  }
+  function origin(p) {
+    const q=p.quoteOrigin;
+    if(!q)return '';
+    return '<p class="read-only-note"><strong>見積時の物件名：'+esc(q.site)+'</strong>'+(q.receiptNumber?' ／ 受付№ '+esc(q.receiptNumber):'')+'<br><span class="small">現在の物件名：'+esc(p.site)+'。見積の履歴とCAD実績は元の記録を保持しています。</span></p>';
+  }
+  function status(text,error=false) {
+    const element=dialog.querySelector('[data-link-status]');element.textContent=text;
+    element.style.color=error?'#a5231c':'';element.setAttribute('role',error?'alert':'status');
+  }
+  function selectedPair() { return options?.pairs[Number(dialog.querySelector('[name=pair]')?.value)]; }
+  function selection() {
+    const pair=selectedPair(), preview=dialog.querySelector('[data-link-preview]'),save=dialog.querySelector('[data-link-save]');
+    dialog.querySelector('[name=confirmed]').checked=false;
+    preview.innerHTML=pair?'<dl><dt>見積時の物件名</dt><dd>'+esc(pair.quote.site)+'</dd><dt>受注後の正式な物件名</dt><dd>'+esc(pair.order.site)+'</dd><dt>受注先</dt><dd>'+esc(pair.order.customer)+'</dd><dt>見積受付№</dt><dd>'+esc(pair.quote.receiptNumber||'未登録')+'</dd><dt>受注の担当</dt><dd>営業 '+esc(pair.order.sales)+' ／ CAD '+esc(pair.order.cad)+'</dd></dl>':'';
+    save.disabled=!pair || pending;save.textContent=pair?.linked?'紐付けを確認して再反映する':'確認して紐付けを保存する';
+  }
+  async function read() {
+    const ticket=++readVersion, requestedAnchor=anchor;
+    dialog.querySelector('[data-link-save]').disabled=true;
+    status('候補を確認しています…');
+    try {
+      const result=await rpc('getQuoteOrderLinkOptions',session,anchor);
+      if(!dialog.open || token!==session || requestedAnchor!==anchor || ticket!==readVersion)return;
+      options=result;
+      const select=dialog.querySelector('[name=pair]');
+      select.innerHTML='<option value="">対象を選んでください</option>'+result.pairs.map((p,i)=>'<option value="'+i+'">'+esc((result.context.source==='見積'?p.order:p.quote).customer+' ／ '+(result.context.source==='見積'?p.order:p.quote).site)+(p.linked?'（紐付け済み）':'')+'</option>').join('');
+      status(result.pairs.length?'対象を選んで、変更前後の名前を確認してください。':'候補がありません。受注物件を「データ」タブに登録し、受注先と営業担当を確認してから読み直してください。');selection();
+    } catch(error) {if(dialog.open)status(error.message,true);}
+  }
+  async function open(id) {
+    if(!mayEdit())return;
+    if(!dialog) { dialog=document.createElement('dialog');dialog.id='quote-order-link-dialog';dialog.style.cssText='width:min(620px,calc(100vw - 40px));max-height:85vh;overflow:auto;border:1px solid #79a69c;border-radius:16px;padding:20px;box-sizing:border-box';document.body.append(dialog); }
+    options=null;session=token;anchor=id;pending=false;
+    dialog.innerHTML='<h2>見積と受注を紐付ける</h2><p>受注物件は従来どおり「データ」タブへ登録してから選びます。見積の旧名・履歴・図面・CAD実績を残します。</p><p data-link-status role="status" aria-live="polite"></p><form data-quote-order-link><label>紐付ける物件<select name="pair" required style="width:100%"><option value="">読み込み中</option></select></label><div data-link-preview></div><label style="display:flex;gap:8px"><input type="checkbox" name="confirmed" required style="width:auto">同じ物件であることを確認しました</label><p class="small">担当営業とCADへ旧名・正式名を知らせます。見積金額・値決め金額・売上金額は変更しません。</p><div class="row"><button class="primary" data-link-save disabled>確認して紐付けを保存する</button><button type="button" data-link-reload>候補を読み直す</button><button type="button" data-link-close>閉じる</button></div></form>';
+    dialog.querySelector('[name=pair]').addEventListener('change',selection);
+    dialog.querySelector('[data-link-close]').onclick=()=>{if(!pending)dialog.close();};
+    dialog.querySelector('[data-link-reload]').onclick=()=>{if(!pending)void read();};
+    dialog.addEventListener('cancel',event=>{if(pending)event.preventDefault();},{once:true});
+    dialog.querySelector('form').onsubmit=async event=>{
+      event.preventDefault();const pair=selectedPair();
+      if(!pair||pending||token!==session||!mayEdit()||!dialog.querySelector('[name=confirmed]').checked)return;
+      pending=true;for(const control of dialog.querySelectorAll('button,select,input'))control.disabled=true;status('紐付けを保存しています…');
+      try {
+        const result=await rpc('saveQuoteOrderLink',session,pair.quote.id,pair.order.id,pair.revision);
+        if(!result?.saved||result.orderId!==pair.order.id)throw Error('保存結果を確認できませんでした。候補を読み直してください。');
+        status(result.sheetPending?'紐付けは保存済みです。見積シートへの反映が保留されています。候補を読み直して再反映できます。':'紐付けを保存しました。担当営業とCADのお知らせに反映します。');
+        if(token===session){selected=result.orderId;tab='cases';await load();}
+      } catch(error) { status(error.message+' 保存状況を確認してから再試行してください。',true); }
+      finally {pending=false;for(const control of dialog.querySelectorAll('button,select,input'))control.disabled=false;dialog.querySelector('[name=confirmed]').checked=false;}
+    };
+    dialog.showModal();await read();
+  }
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-quote-order-open]');if(button)void open(button.dataset.quoteOrderOpen);});
+  function searchPanel(ps) {
+    if(!ps.some(p=>p.quoteOrigin))return '';
+    return '<section class="panel"><label>旧名・現在名で引継ぎ物件を探す<input type="search" data-quote-origin-search placeholder="見積時の名前、現在の物件名、受付番号"></label><div data-quote-origin-results aria-live="polite"></div></section>';
+  }
+  document.addEventListener('input',event=>{
+    if(!event.target.matches('[data-quote-origin-search]'))return;
+    const key=event.target.value.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    const result=event.target.closest('section').querySelector('[data-quote-origin-results]');
+    if(!key){result.innerHTML='';return;}
+    const rows=visible().filter(p=>p.quoteOrigin && [p.customer,p.site,p.quoteOrigin.site,p.quoteOrigin.receiptNumber].join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g,'').includes(key));
+    result.innerHTML=rows.length?rows.slice(0,30).map(p=>'<p>'+esc(p.customer+' ／ '+p.site)+'<br><small>見積時：'+esc(p.quoteOrigin.site)+'</small> <button type="button" data-case="'+esc(p.id)+'">案件を開く</button></p>').join(''):'該当する引継ぎ物件はありません。';
+  });
+  window.aiboQuoteOrderLink=Object.freeze({panel,origin,searchPanel});
+})();
