@@ -59,6 +59,17 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-app-number-20261215",
+      "date": "2026-12-15",
+      "title": "見積を登録すると4桁の受付番号が自動で付きます",
+      "changes": [
+        "新規受付の番号は登録後のメッセージと見積一覧で確認できます。",
+        "これまでの受付番号は変わりません。"
+      ],
+      "action": "今後の受付は「営業の相棒」の見積用から行ってください。受付Excelへの入力は不要です。",
+      "requires": []
+    },
+    {
       "id": "top/quote-cad-filter-label-20261209",
       "date": "2026-12-09",
       "title": "見積のCAD担当の絞り込みに氏名を表示します",

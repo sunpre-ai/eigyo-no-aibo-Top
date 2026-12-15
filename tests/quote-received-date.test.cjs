@@ -14,6 +14,17 @@ function setup() {
   assert.match(env.salesQuoteEntryPanel(),/data-quote-received-date>2026-12-14</);
   return {handlers,env};
 }
+test('アプリ採番時は受付日の変更だけ残し、旧APIの手入力・Excel採番表示も維持する',()=>{
+  const {env}=setup();
+  assert.match(env.salesQuoteEntryPanel(),/name="receiptNumber"/);
+  env.data.quoteBoard={autoReceiptNumbers:true};
+  const panel=env.salesQuoteEntryPanel();
+  assert.match(panel,/受付番号は登録時に自動で発行します/);
+  assert.match(panel,/受付日を変更する/);
+  assert.doesNotMatch(panel,/受付番号を変更|name="receiptNumber"|Excel/);
+  env.data.quoteBoard={excelReceiptNumbers:true};
+  assert.match(env.salesQuoteEntryPanel(),/受付番号はExcel/);
+});
 test('漢字の姓名に半角区切りの候補を用意し、姓だけの邸名や記号入りの現場はそのままにする',()=>{
   const {env}=setup();
   for(const name of ['山田 太郎邸','林 明子様邸','長谷川 健','佐々木 太郎']) {
