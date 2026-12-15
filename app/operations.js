@@ -33,6 +33,29 @@
   };
   const errorFor = (code, detail) => Object.assign(Error([detail, messages[code] || '操作を完了できませんでした。'].filter(Boolean).join(' ')), { code });
   const status = value => { const line = document.querySelector('#pwa-operation-status'); if (line) line.textContent = value; };
+  // 比較元はこのタブのメモリだけに置き、画面に渡すデータと分ける。
+  let dashboardBase = null;
+  function restoreDashboard(value, prior) {
+    const {patch, dashboardRevision, refreshTiming, base, ...fields} = value;
+    if (!patch) return fields;
+    if (!prior || base !== prior.revision) throw errorFor('CONNECTION');
+    const original = JSON.parse(prior.json);
+    if (patch.unchanged) return original;
+    const result = {...patch.changed};
+    for (const key of patch.same) {
+      if (!Object.hasOwn(original, key)) throw errorFor('CONNECTION');
+      result[key] = original[key];
+    }
+    for (const [key, rows] of Object.entries(patch.lists)) {
+      result[key] = rows.map(item => {
+        if (Array.isArray(item) && item.length === 1) return item[0];
+        if (!Number.isInteger(item) || !Array.isArray(original[key]) || item < 0 || item >= original[key].length)
+          throw errorFor('CONNECTION');
+        return original[key][item];
+      });
+    }
+    return result;
+  }
   let session;
   let startupSnapshot = null;
   let dashboardLoaded = false;
@@ -41,6 +64,7 @@
   }
   const pending = new Map();
   const remember = value => {
+    dashboardBase = null;
     startupSnapshot = null;
     session = value;
     dashboardLoaded = false;
@@ -346,6 +370,13 @@
       payload.args = [...parameters];
       payload.args[1] = 'home-visible-v1';
     }
+    const delta = method === 'getDashboardView' && ['home','cases','quotes'].includes(parameters[0]);
+    const scope = delta ? JSON.stringify(payload.args) : '';
+    const prior = delta && dashboardBase?.scope === scope ? dashboardBase : null;
+    if (delta) {
+      payload.deltaVersion = 1;
+      if (prior) payload.deltaBase = prior.revision;
+    }
     const write = !reads.has(method);
     if (write && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
@@ -372,6 +403,22 @@
         if (showWriteStatus) status(response.value?.saved === true ? '保存しました。' : '処理結果を確認しました。');
       }
       if (method === 'getDashboard') { dashboardLoaded = true; status('最新情報を取得しました。'); }
+      if (delta && response.value?.dashboardRevision) {
+        if (supplied !== token()) throw errorFor('SESSION_EXPIRED');
+        const value = response.value;
+        let fields;
+        try {
+          fields = restoreDashboard(value, prior);
+        } catch (_) {
+          dashboardBase = null;
+          response = await call({action:'rpc', token:supplied, method, args:payload.args, measureDashboard:true}, clock);
+          if (supplied !== token()) throw errorFor('SESSION_EXPIRED');
+        }
+        if (fields) {
+          dashboardBase = {scope, revision:value.dashboardRevision, json:JSON.stringify(fields)};
+          response.value = {...fields, refreshTiming:value.refreshTiming};
+        }
+      }
       finishQuote?.(response._timing);
       if (clock && method === 'getDashboardView' && response.value?.refreshTiming)
         response.value.refreshTiming.transport = {
