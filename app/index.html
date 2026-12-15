@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-merge-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-app-number-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -3550,12 +3550,13 @@ function salesQuoteEntryPanel() {
     salesQuoteEntryOpen=true;
   }
   const d = salesQuoteDraft;
+  const automatic = !!data.quoteBoard?.autoReceiptNumbers;
   const input = (name, label, type = 'text', attrs = '') => '<label>' + label +
     '<input name="' + name + '" type="' + type + '" value="' + escape(d?.[name] ?? '') + '" ' + attrs + '></label>';
   return '<section class="panel sales-quote-entry" aria-label="新しい見積の登録"><h2 class="quote-reception-heading">新規受付</h2>' +
     (!salesQuoteEntryOpen ? (d ? '<p class="entry-draft-note">入力途中の見積があります。'+escape(d.customer || '')+' '+escape(d.site || '')+'</p>' : '') + '<button type="button" data-sales-quote-new class="primary">'+(d ? '入力途中の見積を続ける' : '＋ 案件を追加')+'</button>' :
     '<form id="sales-quote-entry-form"'+(preview?' data-entry-preview':'')+'><p class="small">'+(preview?'画面確認用です。各欄の入力を試せます。':'登録すると、見積専用スプレッドシートの「見積」に1件追加されます。')+'</p>'+(role!=='営業'?'<label>担当営業（必須）<select name="salesAlias" required><option value="">選択してください</option>'+data.quoteEntrySalesPeople.map(p=>'<option value="'+escape(p.alias)+'" '+(p.alias===d.salesAlias?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>':'<p>担当営業：<strong>'+escape(preview ? data.adminPreview.name : data.user.name)+'</strong></p>')+
-    '<p class="entry-intro">受付日：<span data-quote-received-date>' + escape(d.receivedDate) + '</span><br><span class="small">受注先・現場名・見積期限を入力してください。</span></p><div class="grid entry-main">' +
+    '<p class="entry-intro">受付日：<span data-quote-received-date>' + escape(d.receivedDate) + '</span><br><span class="small">受注先・現場名・見積期限を入力してください。' + (automatic ? '<br>受付番号は登録時に自動で発行します。' : '') + '</span></p><div class="grid entry-main">' +
     '<div>' + input('customer', '受注先名（必須）', 'text', 'required maxlength="150" autocomplete="off" placeholder="名前を入力、または候補から選択"') +
     '<div id="sales-quote-suggestions" aria-label="受注先の候補">'+quoteEntrySuggestions(d.customer)+'</div>' +
     '<p class="small">既存の受注先から選べます。新しい受注先は直接入力できます。</p></div>' +
@@ -3571,7 +3572,7 @@ function salesQuoteEntryPanel() {
     input('shipping', '第一出荷予定日', 'date') + input('erection', '上棟予定日', 'date') +
     (role === 'CAD' ? '' : input('amount', '見積金額（円・未定なら空欄）', 'number', 'min="0" max="1000000000000" step="1"')) +
     '</div>' +
-    '<p class="small">見積金額は担当営業と管理者が確認でき、CAD画面には表示されません。</p></details><details class="entry-options"><summary>' + (data.quoteBoard?.excelReceiptNumbers ? '受付日を変更する' : '受付日・受付番号を変更する') + '</summary><div class="grid">' + input('receivedDate', '受付日', 'date', 'required max="' + data.today + '"') + (data.quoteBoard?.excelReceiptNumbers ? '<p>受付番号はExcelで採番後に表示されます。</p>' : input('receiptNumber', '受付№（未定なら空欄）', 'text', 'maxlength="40"')) + '</div></details><div class="entry-actions"><button class="primary" type="submit" '+(preview?'disabled':'')+'>見積を登録する</button><button type="button" data-sales-quote-cancel>あとで続ける</button></div><p class="small">「あとで続ける」で閉じても、この画面を開いている間は入力内容を保持します。ページを再読み込みすると消えるため、入力中はそのままお使いください。</p></form>') + '</section>';
+    '<p class="small">見積金額は担当営業と管理者が確認でき、CAD画面には表示されません。</p></details><details class="entry-options"><summary>' + (automatic || data.quoteBoard?.excelReceiptNumbers ? '受付日を変更する' : '受付日・受付番号を変更する') + '</summary><div class="grid">' + input('receivedDate', '受付日', 'date', 'required max="' + data.today + '"') + (automatic ? '' : data.quoteBoard?.excelReceiptNumbers ? '<p>受付番号はExcelで採番後に表示されます。</p>' : input('receiptNumber', '受付№（未定なら空欄）', 'text', 'maxlength="40"')) + '</div></details><div class="entry-actions"><button class="primary" type="submit" '+(preview?'disabled':'')+'>見積を登録する</button><button type="button" data-sales-quote-cancel>あとで続ける</button></div><p class="small">「あとで続ける」で閉じても、この画面を開いている間は入力内容を保持します。ページを再読み込みすると消えるため、入力中はそのままお使いください。</p></form>') + '</section>';
 }
 document.addEventListener('click', e => {
   const customerChoice = e.target.closest('[data-sales-quote-customer-choice]');
@@ -3679,7 +3680,7 @@ document.addEventListener('submit', e => {
     salesQuoteDraft = null; salesQuoteEntryOpen = false; selected = ''; tab = 'quotes';
     render();
     try { await load(); }
-    catch (error) { throw Error('見積は保存済みです。一覧の更新に失敗しました。「案件データを更新」で確認してください。' + error.message); }
+    catch (error) { throw Error('見積は保存済みです。' + (result.receiptNumber ? '受付番号は ' + result.receiptNumber + ' です。' : '') + '一覧の更新に失敗しました。「案件データを更新」で確認してください。' + error.message); }
     message('✓ ' + result.message);
   }, '見積を登録しています');
 }, true);
