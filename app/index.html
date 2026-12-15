@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-new-personal-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-calendar-merge-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1896,13 +1896,17 @@ document.addEventListener('click', async e => {
       const links = data?.quoteBoard?.receiptLinks;
       if (!links?.alias || links.alias !== data.user?.alias || data.adminPreview || data.readOnlyReview ||
           (typeof previewSelection !== 'undefined' && previewSelection)) return '';
-      if (links.inApp === true) return '<div class="quote-receipt-actions">' +
-        '<button type="button" data-receipts="print">受付票を印刷</button>' +
-        '<button type="button" data-receipts="manage">受付票を管理</button></div>';
       const book = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)\/edit\?gid=(\d+)#gid=\2$/.exec(links.manage);
-      if (!book || typeof links.print !== 'string' ||
-          !links.print.startsWith('https://docs.google.com/spreadsheets/d/'+book[1]+'/export?format=pdf&gid='+book[2]+'&')) return '';
+      const valid = book && typeof links.print === 'string' &&
+          links.print.startsWith('https://docs.google.com/spreadsheets/d/'+book[1]+'/export?format=pdf&gid='+book[2]+'&');
       const link = (url, label) => '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+label+'（別タブ）">'+label+'</a>';
+      if (links.inApp === true) {
+        // 本人向けの受付票リンクと同じ台帳の「見積」を開く。共有権限はGoogle側で確認する。
+        const ledger = valid ? link('https://docs.google.com/spreadsheets/d/'+book[1]+'/edit?gid=783715277#gid=783715277','管理台帳を開く') : '';
+        return '<div class="quote-receipt-actions"><button type="button" data-receipts="print">受付票を印刷</button>' +
+          '<button type="button" data-receipts="manage">受付票を管理</button>'+ledger+'</div>';
+      }
+      if (!valid) return '';
       return '<div class="quote-receipt-actions">'+link(links.print,'受付票を印刷')+link(links.manage,'受付票を管理')+'</div>';
     }
     function paint(html) {
@@ -2078,10 +2082,11 @@ document.addEventListener('click', async e => {
     function officeChipBody(event, editable, time, monthDeadline) {
       const title = event.title || (event.allDay ? '終日予定' : '予定');
       const tag = /^【(提出期限|見積作業)】\s*/.exec(title);
-      const kind = tag?.[1] || (event.allDay ? '終日予定' : event.projectId ? '見積作業' : '予定');
+      const work = event.projectId || monthDeadline !== undefined;
+      const kind = tag?.[1] || (event.allDay ? '終日予定' : work ? '見積作業' : '予定');
       const name = tag ? title.slice(tag[0].length) : title;
-      const parts = tag || event.projectId ? /^(.+?)\s+／\s+(.+)$/.exec(name) : null;
-      const site = tag ? (parts?.[2] || name).replace(/\s*（\d{4}(・提出済み)?）$/, '') : parts?.[2] || name;
+      const parts = tag || work ? /^(.+?)\s*[／/]\s*(.+)$/.exec(name) : null;
+      const site = tag || work ? (parts?.[2] || name).replace(/\s*（\d{4}(・提出済み)?）$/, '') : name;
       const customer = parts ? '<small class="quote-chip-customer">' + esc(parts[1]) + '</small>' : '';
       const startTime = event.allDay ? '' : localTime(event.start);
       const summary = (event.allDay || monthDeadline !== undefined ? '' : (time || startTime) + ' ') + (site || title);
@@ -2105,7 +2110,8 @@ document.addEventListener('click', async e => {
       const names = new Map(), byDay = new Map(), byTime = new Map();
       const work = new Map(), due = new Map(), labels = new Map(), hidden = new Set();
       const unique = (map, key, value) => map.set(key, map.has(key) && map.get(key) !== value ? null : value);
-      const caseName = name => name.normalize('NFKC').trim();
+      // Googleカレンダーで手入力された「工務店／現場名」の空白と異体字は照合時だけ揃える。
+      const caseName = name => name.normalize('NFKC').replace(/\s+/g,'').replace(/麵/g,'麺').replace('/',' / ');
       const projectName = p => p?.customer && p.site ? caseName(p.customer + ' ／ ' + p.site) : '';
       const plan = new Map((calendar?.intakePlan?.deadlines || []).map(d=>[d.id,d.day]));
       for (const p of projects.values()) {
@@ -2130,14 +2136,16 @@ document.addEventListener('click', async e => {
       }
       for (const event of [...entries, ...sharedEvents, ...deadlines]) {
         const match = /^【(見積作業|提出期限)】\s*(.+?)(（\d{4}(?:・提出済み)?）)?$/.exec(event.title || '');
-        const isWork = !event.allDay && (event.projectId || match?.[1] === '見積作業');
+        const plain = !match && !event.allDay && !event.projectId && /^[^【／/]+[／/][^／/]+$/.test(event.title || '');
+        const isWork = !event.allDay && (event.projectId || match?.[1] === '見積作業' || plain);
         if (!isWork && !(event.allDay && match?.[1] === '提出期限')) continue;
-        const name = match && caseName(match[2]);
+        const name = plain ? caseName(event.title) : match && caseName(match[2]);
         const day = isWork ? '' : event.day || localDate(event.start);
         const related = isWork ? byTime.get(Date.parse(event.start) + name) : byDay.get(day + name);
         const id = event.projectId || related || names.get(name);
         const project = projects.get(id);
-        if (isWork) labels.set(event, plan.get(id) || project?.quoteDeadline || '');
+        if (plain && !id) continue;
+        if (isWork && !plain) labels.set(event, plan.get(id) || project?.quoteDeadline || '');
         if (!id && (!name?.includes(' / ') || names.has(name))) continue;
         const key = id || 'name:' + name;
         if (isWork) unique(work, key, event);

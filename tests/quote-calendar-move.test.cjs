@@ -86,6 +86,30 @@ test('月は作業日の物件名に同日・別日の期限を集約し、同�
   assert.ok(group([own],[due]).hidden.has(due));
 });
 
+test('手入力の工務店／現場名は、特定できた作業日だけに提出期限をまとめる',()=>{
+  const project={id:'q',customer:'架空ﾎｰﾑ㈱',site:'試験 太郎邸',quoteDeadline:'2026-12-16'};
+  const ctx=vm.createContext({...chipHelpers,data:{projects:[project]}});
+  vm.runInContext(chipSource,ctx);
+  const work={title:'架空ホーム(株)／試験太郎邸',start:'2026-12-15T09:00:00+09:00',end:'2026-12-15T12:00:00+09:00'};
+  const due={title:'【提出期限】架空ﾎｰﾑ㈱／試験 太郎邸',day:'2026-12-16',allDay:true};
+  const group=(...shared)=>ctx.officeMonthCases([],shared,[],{},'2026-12-01','2027-01-01');
+  for(const title of [work.title,'架空ﾎｰﾑ㈱ / 試験　太郎邸']){
+    const item={...work,title};
+    const cards=group(due,item);
+    assert.ok(cards.hidden.has(due));
+    const html=ctx.officeChip(item,false,undefined,cards.labels.get(item));
+    assert.match(html,/<summary>試験.*太郎邸<small class="quote-chip-customer">架空.*見積作業.*09:00 ～ 12:00.*提出期限.*2026-12-16/);
+    assert.doesNotMatch(html,/09:00 .*太郎邸<small|office-edit/);
+    assert.match(ctx.officeChip(item),/<summary>09:00 架空/);
+  }
+  assert.equal(group(work).labels.size,0);
+  assert.equal(group(due,{...work,title:'別会社／試験太郎邸'}).hidden.size,0);
+  assert.equal(group(due,{...work,title:'試験太郎邸'}).hidden.size,0);
+  assert.equal(group(due,work,{...work}).hidden.size,0);
+  ctx.data.projects.push({...project,id:'other',site:'試験太郎邸'});
+  assert.equal(group(due,work).hidden.size,0);
+});
+
 function fixture(rpc) {
   const entry = { id: 'event', etag: 'v1', title: '試験', projectId: 'case',
     start: '2026-12-05T09:00:00+09:00', end: '2026-12-05T10:00:00+09:00' };

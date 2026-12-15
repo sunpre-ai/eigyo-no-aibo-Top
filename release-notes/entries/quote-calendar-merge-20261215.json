@@ -1,0 +1,12 @@
+{
+  "id":"top/quote-calendar-merge-20261215",
+  "date":"2026-12-15",
+  "title":"見積用の月表示で作業と提出期限をまとめ、管理台帳への入口を追加しました",
+  "changes":[
+    "工務店名と現場名で特定できる手入力の作業予定も、月表示では作業日にまとめます。物件を開くと作業時間と提出期限が分かります。",
+    "アプリ内で受付票を管理する方には「管理台帳を開く」が表示されます。受付票の印刷と整理はこれまでどおり使えます。"
+  ],
+  "action":"管理台帳を開くときは、台帳が共有されているGoogleアカウントを使ってください。",
+  "requires":[],
+  "files":["app/index.html","app/service-worker.js","app/update.html","tests/quote-calendar-move.test.cjs","tests/quote-receipt-links.test.cjs"]
+}

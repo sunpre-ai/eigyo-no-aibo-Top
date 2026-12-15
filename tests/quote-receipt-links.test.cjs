@@ -15,6 +15,19 @@ test('専用の受付票は本人だけにアプリ内ボタンを出し、代�
   for(const extra of [{user:{alias:'b'}},{adminPreview:{}},{readOnlyReview:true}]) assert.equal(render(app,extra),'');
   assert.equal(render(app,{},{}),'');
 });
+test('本人用のアプリ内印刷を残して同じ管理台帳の見積を開く。リンク不整合時は印刷だけ残す',()=>{
+  const app={...links,inApp:true};
+  const out=render(app);
+  assert.match(out,/data-receipts="print".*data-receipts="manage".*管理台帳を開く/);
+  assert.ok(out.includes('href="'+base+'edit?gid=783715277#gid=783715277" target="_blank" rel="noopener noreferrer"'));
+  assert.doesNotMatch(render(app,{adminPreview:true}),/href/);
+  assert.doesNotMatch(render(app,{user:{alias:'b'}}),/href/);
+  for(const bad of [{manage:'javascript:alert(1)'},{print:links.print.replace('test_book','other')}]){
+    const html=render({...app,...bad});
+    assert.doesNotMatch(html,/href/);
+    assert.match(html,/受付票を管理/);
+  }
+});
 test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字の安全性を維持する',()=>{
   const src=require('node:fs').readFileSync('app/quote-receipts.js','utf8');
   const ctx=vm.createContext({});
