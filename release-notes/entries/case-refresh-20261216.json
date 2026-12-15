@@ -1,0 +1,16 @@
+{
+  "id": "top/case-refresh-20261216",
+  "date": "2026-12-16",
+  "title": "案件一覧で表示中の区分に合わせて読み込みます",
+  "changes": [
+    "見積・失注の一覧を更新するときは、工場の加工状況の取得を省きます。",
+    "受注・上棟済に切り替えたときに加工状況を読み込みます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/case-refresh.test.cjs"
+  ]
+}
