@@ -1,0 +1,19 @@
+{
+  "id": "top/quote-link-save-20261215",
+  "date": "2026-12-15",
+  "title": "紐付け保存後は表示更新を待たずに閉じられます",
+  "changes": [
+    "紐付けの保存が確定した時点で「保存済み」と表示し、案件表示の更新を待たずに画面を閉じられるようにしました。",
+    "保存後の表示更新に失敗した場合も、再保存が必要かどうか分かる案内にしました。"
+  ],
+  "requires": [
+    "gas/quote-order-link-20261215"
+  ],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/quote-order-link.js",
+    "tests/quote-order-link-save.test.cjs"
+  ]
+}
