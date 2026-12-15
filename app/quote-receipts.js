@@ -11,14 +11,14 @@ function quoteReceiptDocument(rows, esc) {
   @page{size:A4 portrait;margin:29mm 18mm 19mm}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Meiryo",sans-serif;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));color:#101010}
-  article{min-width:0;padding:5px 9px;line-height:1.25;overflow-wrap:anywhere;break-inside:avoid;font-weight:bold;border:1px solid #555}
+  article{min-width:0;padding:5px 9px;line-height:1.25;overflow-wrap:anywhere;break-inside:avoid;font-weight:bold;border:.5pt dashed #888}
   div{display:flex;justify-content:space-between;gap:4px;align-items:center}
   b{font-size:1.25em}small{color:#008246}strong{display:block;margin:4px 0}
   span{color:#0065af}time{color:#d00;white-space:nowrap}
   .site{justify-content:flex-start;gap:.5em}
   .site strong{min-width:0}
   .flat{flex:none;border:1.5pt solid currentColor;padding:.1em .35em;color:#101010;line-height:1.15;font-size:.9em;white-space:nowrap}
-  @media screen{body{font-size:14px;background:#edf3ef;gap:8px;padding:8px}article{background:white;border-radius:6px;padding:12px}}
+  @media screen{body{font-size:14px;background:#edf3ef;gap:8px;padding:8px}article{background:white;padding:12px}}
   @media screen and (max-width:540px){body{grid-template-columns:1fr}}
   @media print{body{font-size:12pt;grid-auto-rows:135pt;print-color-adjust:exact}article{padding:2mm 3mm;margin:0 1mm 4mm}div{min-height:22.5pt}strong{margin:0}}
 </style><body>${tickets}</body></html>`;
