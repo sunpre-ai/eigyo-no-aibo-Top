@@ -17,7 +17,12 @@
     const element=dialog.querySelector('[data-link-status]');element.textContent=text;
     element.style.color=error?'#a5231c':'';element.setAttribute('role',error?'alert':'status');
   }
-  function selectedPair() { return options?.pairs[Number(dialog.querySelector('[name=pair]')?.value)]; }
+  function selectedPair() {
+    const value=dialog.querySelector('[name=pair]')?.value;
+    if(value==null || value==='')return undefined;
+    const index=Number(value);
+    return Number.isInteger(index)&&index>=0?options?.pairs[index]:undefined;
+  }
   function selection() {
     const pair=selectedPair(), preview=dialog.querySelector('[data-link-preview]'),save=dialog.querySelector('[data-link-save]');
     dialog.querySelector('[name=confirmed]').checked=false;
