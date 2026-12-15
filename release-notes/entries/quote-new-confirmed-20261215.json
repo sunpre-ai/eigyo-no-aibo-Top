@@ -1,0 +1,12 @@
+{
+  "id": "top/quote-new-confirmed-20261215",
+  "date": "2026-12-15",
+  "title": "見積用で確認した受付にNEWが再表示される問題を修正しました",
+  "changes": [
+    "別のタブから戻ったときや画面を開き直したときも、自分が確認した受付にはNEWが付きません。",
+    "ほかの人の未確認の受付は、その人が確認するまで翌日以降も残ります。"
+  ],
+  "action": "すでに確認した受付は、もう一度押す必要はありません。",
+  "requires": [],
+  "files": ["app/index.html", "app/service-worker.js", "app/update.html", "tests/quote-property-cards.test.cjs"]
+}
