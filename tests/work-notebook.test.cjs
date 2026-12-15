@@ -9,7 +9,7 @@ vm.runInNewContext(readFileSync('app/work-notebook.js', 'utf8'), { window, crypt
 
 function fixture(onChange, kinds = ['caseProgress', 'caseSchedule'], progressAvailable) {
   let context = { scope: 'first' };
-  const rows = new Map(), receipts = new Map(), sent = [];
+  const rows = new Map(), receipts = new Map(), sent = [], applied = [];
   let deliver;
   const accepted = new Promise(resolve => { deliver = resolve; });
   const notebook = window.aiboWorkNotebook.create({
@@ -32,8 +32,9 @@ function fixture(onChange, kinds = ['caseProgress', 'caseSchedule'], progressAva
       return { id: operation.id, state: '受付済', ...response };
     },
     onChange,
+    onApplied: (actor, kind) => applied.push([actor.scope,kind]),
   });
-  return { notebook, rows, receipts, sent, deliver, switchUser: next => { context = { scope: next }; } };
+  return { notebook, rows, receipts, sent, deliver, applied, switchUser: next => { context = { scope: next }; } };
 }
 
 const queued = { caseId: 'fictional-case', kind: 'caseProgress', args: ['CAD', '図面作成中'], before: {} };
@@ -60,6 +61,20 @@ test('進捗の受付が有効な接続先では、旧画面向けの種類一�
   assert.equal(f.notebook.pending(queued.caseId, 'caseProgress', 'CAD').caseLabel, '架空案件');
   f.deliver();
   await finishAsync();
+});
+
+test('予定確認は端末保存や受付だけで確定せず、本人の反映結果が届いてから一覧を更新する',async()=>{
+  const f=fixture(undefined,['planReview']);
+  await f.notebook.poll(true);
+  assert.equal(await f.notebook.enqueue({...queued,kind:'planReview',args:['A|plan','r','2026-12-15']}),true);
+  f.deliver();
+  await finishAsync();
+  assert.deepEqual(f.applied,[]);
+  const id=f.sent[0];
+  f.receipts.set(id,{id,state:'反映済',finishedAt:150});
+  await f.notebook.poll(true);
+  await f.notebook.poll(true);
+  assert.deepEqual(f.applied,[['first','planReview']]);
 });
 
 test('サーバー応答を待つ前に端末へ保存し、古い控えが残る間も自分の入力を表示できる', async () => {

@@ -137,6 +137,8 @@
             const receipt = await options.accept(context, operation);
             if (receipt?.id !== operation.id || !receipt.state)
               throw Error('作業ノートの受付結果を確認できませんでした');
+            if (receipt.state === '反映済' && sync()?.scope === expected)
+              options.onApplied?.(context, operation.kind);
             await changeReceipt(operation, receipt.state === '確認済' ? null :
               { state: receipt.state, reason: receipt.reason }, expected);
           } catch (error) {
@@ -177,6 +179,8 @@
           for (const receipt of status.operations || []) {
             const operation = operations.find(item => item.id === receipt.id);
             if (!operation) continue;
+            if (receipt.state === '反映済' && operation.state !== '反映済')
+              options.onApplied?.(context, operation.kind);
             if (receipt.state === '差し替え済' || receipt.state === '確認済' ||
                 receipt.state === '反映済' && receipt.finishedAt <= preparedAt) {
               await changeReceipt(operation, null, expected);
