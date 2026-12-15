@@ -25,6 +25,24 @@ test('月表示は日本時間の日曜から前週を折りたたみ、展開�
 });
 
 const chipSource = html.slice(html.indexOf('    function officeChipBody('), html.indexOf('    function officeGrid('));
+test('カレンダーの進捗は見積物件に限定し、同名や受付番号違いでは誤って付けない',()=>{
+  const p={id:'p',source:'見積',outcome:'見積',customer:'試験',site:'南棟',quoteDeadline:'2026-12-16',receiptNumber:'9001'};
+  const data={projects:[p],quoteBoard:{tags:{}}};
+  const c=vm.createContext({data});
+  vm.runInContext(chipSource,c);
+  const due={title:'【提出期限】試験 ／ 南棟（9001）',day:p.quoteDeadline,allDay:true};
+  const work={title:'試験／南棟',start:'2026-12-14T09:00:00+09:00'};
+  const id=event=>c.officeMonthCases([],[event],[],{},'2026-12-01','2027-01-01').workIds.get(event);
+  assert.equal(id(due),'p');
+  assert.equal(id(work),'p');
+  assert.equal(id({...due,title:due.title.replace('9001','9002')}),undefined);
+  assert.equal(id({...work,title:'会議'}),undefined);
+  data.projects.push({...p,id:'p2',receiptNumber:'9002'});
+  assert.equal(id(work),undefined);
+  assert.equal(id({...work,projectId:'p'}),'p');
+  data.quoteBoard.trash={p:{deleted:true}};
+  assert.equal(id({...work,projectId:'p'}),undefined);
+});
 const chipHelpers = {
   esc: s => s.replaceAll('<', '&lt;'), localTime: d => d.slice(11,16),
   localDate: d => new Date(new Date(d).getTime() + 9*3600000).toISOString().slice(0,10),

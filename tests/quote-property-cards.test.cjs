@@ -4,6 +4,30 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/index.html','utf8');
 const part = html.slice(html.indexOf('function quoteReceiptCadSettings('),html.indexOf('function renderPage()'));
+test('作業進捗は排他的な共有タグとして保存し、他のタグと工程を保持する',async()=>{
+  const board={tags:{p:{stage:'進行中',labels:['図面待ち'],rev:4}},canTag:true};
+  const saves=[];
+  const ctx=vm.createContext({data:{quoteBoard:board},role:'CAD',busy:false,token:'test',
+    document:{addEventListener(){},querySelectorAll:()=>[]},message(){},
+    rpc:async (method,token,id,next,rev)=>{saves.push([method,id,rev]);return {...next,rev:rev+1};}});
+  vm.runInContext(part,ctx);
+  ctx.quoteTagRefresh=()=>{};
+  for(const v of ['伏図のみ完了','積算完了','']){
+    await ctx.quoteApplyTag('p',null,v);
+    assert.equal(ctx.quoteWorkLabel('p'),v);
+    assert.equal(board.tags.p.stage,'進行中');
+    assert.deepEqual([...board.tags.p.labels],['図面待ち',v].filter(Boolean));
+  }
+  assert.deepEqual(saves,[4,5,6].map(n=>['saveQuoteBoardTags','p',n]));
+  ctx.rpc=async()=>{throw Error('競合')};
+  await ctx.quoteApplyTag('p',null,'積算完了');
+  assert.equal(ctx.quoteWorkLabel('p'),'');
+  assert.match(ctx.quoteWorkControls('p'),/data-work-progress/);
+  ctx.role='営業';
+  assert.equal(ctx.quoteWorkControls('p'),'');
+  ctx.role='CAD';ctx.data.adminPreview=true;
+  assert.equal(ctx.quoteWorkControls('p'),'');
+});
 test('担当者の画面確認ではカレンダーを移動でき、予定の変更操作は通さない',()=>{
   const source=html.slice(html.indexOf('function quotePreviewNavigation('));
   const context=vm.createContext({});
