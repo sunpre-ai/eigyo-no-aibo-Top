@@ -16,9 +16,38 @@ test('指定の管理者はCADのまま本人と他の担当者のSOSに対応�
     assert.match(page,/CAD画面のまま全員/);
     assert.match(page,/data-trouble-update="HELP-test".*対応状況<select name="status">/);
     assert.ok(page.includes('<option selected>'+status+'</option>'));
-    assert.match(page,/name="response" required.*対応を記録・共有/);
+    assert.match(page,/今回の対応内容.*name="response" maxlength="500".*対応を記録・共有/);
+    assert.equal(page.includes('解決済に変更するときは省略可'),status!=='解決済');
     assert.doesNotMatch(page,/再相談する/);
   }
+});
+function input(before,status,value,tagName='SELECT'){
+  const ctx=vm.createContext({data:{troubles:[{id:'a',status:'解決済'},{id:'b',status:before}]}});
+  vm.runInContext(source,ctx);
+  let hint='',shown='';
+  const field={value,setCustomValidity:s=>hint=s,reportValidity:()=>{shown=hint}};
+  const result=ctx.troubleUpdateInput({dataset:{troubleUpdate:'b'},elements:{status:{value:status,tagName},response:field}});
+  assert.equal(hint,'');
+  return {result,shown};
+}
+test('未対応・対応中から解決済に変更する際だけ、空欄や空白でも履歴を記録できる',()=>{
+  for(const before of ['未対応','対応中']) for(const note of ['', '　 ', '\n']){
+    const {result,shown}=input(before,'解決済',note);
+    assert.equal(result.status,'解決済');
+    assert.equal(result.response,'解決済（補足なし）');
+    assert.equal(shown,'');
+  }
+  assert.match(input('解決済','解決済','').shown,/すでに解決済/);
+});
+test('入力した内容は保持し、ほかの状態や再相談の空欄は保存前に欄を案内する',()=>{
+  for(const status of ['未対応','対応中','解決済']){
+    assert.equal(input('未対応',status,' 修正を確認\n済み ').result.response,'修正を確認\n済み');
+  }
+  for(const status of ['未対応','対応中']){
+    const {result,shown}=input('未対応',status,'　 ');
+    assert.equal(result,null);assert.match(shown,/今回の対応内容/);
+  }
+  assert.match(input('解決済','未対応','　','INPUT').shown,/再相談の理由/);
 });
 test('他のCAD・別の管理者のCAD表示・営業には対応欄を増やさない',()=>{
   for(const user of [{...leader,roles:['CAD']},{...leader,cadLeader:false},{...leader,name:'別担当'},{...leader,alias:'他'}]){
