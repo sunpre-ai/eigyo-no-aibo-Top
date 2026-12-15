@@ -339,6 +339,29 @@ test('受付確認は成功時だけ対象のNEWを外し、失敗と利用者�
   assert.deepEqual(ctx.data.quoteBoard.unreadReceiptIds,['a']);
   assert.equal(refresh.length,1);
 });
+test('確認内容は本人の古い一覧にも反映し、別人・別ログインには引き継がない',async()=>{
+  const clicks=[],board=()=>({unreadReceiptIds:['a','b']});
+  const ctx=vm.createContext({data:{user:{alias:'甲'},quoteBoard:board()},busy:false,token:'s',
+    document:{addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
+  vm.runInContext(part,ctx);
+  ctx.quoteTagRefresh=()=>{};
+  const click=clicks.find(fn=>String(fn).includes('[data-quote-read]'));
+  const rows=[{id:'a'},{id:'b'}],notice=()=>ctx.quoteListNotice(rows);
+  const event={target:{closest:()=>({dataset:{quoteRead:'a'}})}};
+  let saves=0;
+  ctx.rpc=async()=>{saves++;ctx.data.quoteBoard=board();return {id:'a',read:true}};
+  await click(event);
+  assert.match(notice(),/未確認 1件/);
+  ctx.data.quoteBoard=board();
+  assert.match(notice(),/未確認 1件/);
+  await click(event);
+  assert.equal(saves,1);
+  ctx.data.user.alias='乙';
+  assert.match(notice(),/未確認 2件/);
+  ctx.data.user.alias='甲';
+  ctx.token='new';
+  assert.match(notice(),/未確認 2件/);
+});
 test('見積一覧の凡例はカードと同じ3段階を使い、本日受付と未確認の更新を区別する',()=>{
   const ctx=vm.createContext({data:{},escape:String,document:{addEventListener(){}}});
   vm.runInContext(part,ctx);

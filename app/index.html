@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="form-draft-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-new-confirmed-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -919,6 +919,19 @@ function quotePersonalReceipts(){
   return Array.isArray(data.quoteBoard?.unreadReceiptIds) && !data.adminPreview && !data.readOnlyReview &&
     !(typeof previewSelection !== 'undefined' && previewSelection);
 }
+// 保存より前に取得した一覧を復元しても、同じ本人が確認済みの受付を未確認に戻さない。
+let quoteReadMemory=null;
+function quoteReadOwner(){
+  return JSON.stringify([typeof token==='undefined'?'':token,data.user?.alias,data.user?.name]);
+}
+function quoteUnreadReceipts(){
+  if(!quotePersonalReceipts())return null;
+  const unread=new Set(data.quoteBoard.unreadReceiptIds);
+  if(quoteReadMemory?.owner===quoteReadOwner()){
+    for(const id of quoteReadMemory.ids)unread.delete(id);
+  }
+  return unread;
+}
 function quoteReceiptBadge(p,unread){
   if(!unread)return quoteReceivedToday(p)?'<span class="quote-new-badge">NEW</span><span class="quote-new-label">本日受付</span>':'';
   if(!unread.has(p.id))return '';
@@ -926,7 +939,7 @@ function quoteReceiptBadge(p,unread){
   return '<div class="quote-receipt-unread"><span class="quote-new-badge">NEW</span><span class="quote-new-label">'+date+'受付</span>'+
     '<button type="button" data-quote-read="'+escape(p.id)+'" aria-label="'+escape(p.site)+'の受付を確認しました">確認しました</button></div>';
 }
-function quotePropertyCards(quotes, calendar, unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null){
+function quotePropertyCards(quotes, calendar, unread=quoteUnreadReceipts()){
   const appointments=quoteAppointments(calendar);
   const singleStory = new Set(data.quoteBoard?.singleStoryIds || []);
   return quotes.map(p=>{
@@ -1004,7 +1017,7 @@ function quoteReceivedToday(p){
 }
 function sortQuoteCards(rows,sort){
   if(sort==='today'){
-    const unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null;
+    const unread=quoteUnreadReceipts();
     const fresh=p=>unread?unread.has(p.id):quoteReceivedToday(p);
     return rows.sort((a,b)=>Number(fresh(b))-Number(fresh(a))||quoteSortDate(a.quoteDeadline,b.quoteDeadline));
   }
@@ -1090,28 +1103,31 @@ function filteredQuoteCards(ps){
     (!quoteListFilter.stage || (quoteListFilter.stage==='CAD未割当' ? !p.cad : caseVisualState(p).title===quoteListFilter.stage)));
   return sortQuoteCards(rows,quoteListFilter.sort);
 }
-function quoteListNotice(rows,unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null){
+function quoteListNotice(rows,unread=quoteUnreadReceipts()){
   const fresh=rows.filter(p=>unread?unread.has(p.id):quoteReceivedToday(p)).length;
   return fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>'+(unread?'自分の未確認 '+fresh:'本日受付 '+fresh)+'件</div>':'';
 }
 function renderQuoteListRows(ps,calendar){
   const rows=filteredQuoteCards(ps);
-  const unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null;
+  const unread=quoteUnreadReceipts();
   const notice=quoteListNotice(rows,unread);
   return {count:rows.length,html:notice+(rows.length?quotePropertyCards(rows,calendar,unread):'<p>該当する見積物件はありません。</p>')};
 }
 document.addEventListener('click',async e=>{
   const button=e.target.closest('#quote-property-list [data-quote-read]');
   if(!button || busy || button.disabled || !quotePersonalReceipts())return;
-  const board=data.quoteBoard, id=button.dataset.quoteRead, session=token;
-  if(!board.unreadReceiptIds.includes(id) || board.trash?.[id]?.deleted)return;
+  const id=button.dataset.quoteRead, session=token, owner=quoteReadOwner();
+  if(!quoteUnreadReceipts().has(id) || data.quoteBoard.trash?.[id]?.deleted)return;
   button.disabled=true;
   try{
     await task(async()=>{
       const saved=await rpc('markQuoteReceiptRead',session,id);
-      if(token!==session || data?.quoteBoard!==board || !quotePersonalReceipts())return;
+      if(token!==session || !data || quoteReadOwner()!==owner)return;
       if(!saved?.read || saved.id!==id)throw Error('受付の確認を保存できませんでした。案件データを更新してください');
-      board.unreadReceiptIds=board.unreadReceiptIds.filter(key=>key!==id);
+      if(quoteReadMemory?.owner!==owner)quoteReadMemory={owner,ids:new Set()};
+      quoteReadMemory.ids.add(id);
+      if(!quotePersonalReceipts())return;
+      data.quoteBoard.unreadReceiptIds=[...quoteUnreadReceipts()];
       quoteTagRefresh();
       message('この受付を確認しました。ほかの人のNEWは変わりません。');
     },'受付の確認を保存しています',{keepView:true});
