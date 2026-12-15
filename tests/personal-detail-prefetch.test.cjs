@@ -39,6 +39,28 @@ function fixture() {
   return { c, effects, events, nodes, reply };
 }
 
+test('確認後は関係する一覧だけ古い控えを使わず、別の利用者と確認後の新着は妨げない',()=>{
+  const {c}=fixture();
+  const record={value:{projects:[]},at:20};
+  c.window.aiboViewNotebookState={record:()=>record};
+  const get=name=>c.pwaListRecord({name});
+  assert.equal(get('cases'),record);
+  c.pwaConfirmationSaved('markCaseActivityRead','token-a',21);
+  for(const name of ['home','cases','overview','quotes'])assert.equal(get(name),null);
+  assert.equal(get('schedule'),record);
+  c.pwaConfirmationSaved('confirmSalesEveningPlans','other',22);
+  assert.equal(get('schedule'),record);
+  c.pwaConfirmationSaved('confirmSalesEveningPlans','token-a',22);
+  assert.equal(get('schedule'),null);
+  c.pwaLists.cases=record;
+  assert.equal(get('cases'),null);
+  c.token='token-b';
+  assert.equal(get('cases'),record);
+  c.token='token-a';
+  record.at=23;
+  assert.equal(get('cases'),record);
+  assert.equal(get('schedule'),record);
+});
 test('本人の準備済み詳細は初回・別案件・開き直しも通信せず描画に進む', () => {
   const f = fixture(); f.c.pwaPrimePersonalViews(f.reply());
   for (const id of ['A', 'B', 'A']) {

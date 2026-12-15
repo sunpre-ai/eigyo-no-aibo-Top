@@ -57,6 +57,20 @@ function fixture() {
   };
 }
 
+test('同じ権限・同じ版の再起動でも確認前の端末一覧は再取得し、無関係な画面は再利用する',async()=>{
+  const f=fixture(), rows=new Map();
+  for(const [name,value] of Object.entries({cases:{projects:[{activity:{unread:1}}]},details:{reports:[['r']]},
+    prevention:{prevention:{}},troubles:{troubles:[{id:'x'}]},daily:{name:'再利用'}})){
+    const key='dashboard:'+name;
+    rows.set(key,{scope:'one-CAD',name:key,permissions:'permission-first',
+      record:{value,at:100,revision:'revision-permission-first'}});
+  }
+  f.rows.set('one-CAD',rows);
+  await f.book.sync();
+  for(const name of ['cases','details','prevention','troubles'])
+    assert.equal(f.book.record('dashboard:'+name).value.name,name);
+  assert.equal(f.book.record('dashboard:daily').value.name,'再利用');
+});
 test('印刷先は同じログイン中の見積一覧だけで使い端末に保存しない', async () => {
   const f=fixture();
   await f.book.sync();

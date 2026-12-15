@@ -181,6 +181,8 @@
               // 旧版の控えは受付票の利用可否が未確認。本人の先読みで取り直す。
               if (board?.receiptLinks || (board?.canPrioritize && !Object.hasOwn(board,'receiptLinks'))) continue;
             }
+            // 端末の一覧は前回の確認操作より古い場合がある。下書きとは分けて本人の先読みで照合する。
+            if (entry.name.startsWith('dashboard:') && needsReadCheck(entry.record.value)) continue;
             if (entry.permissions === stamp.permissions) records[entry.name] = entry.record;
           }
           permissions = stamp.permissions;
@@ -248,6 +250,16 @@
       } finally {
         if (checking === job) checking = undefined;
       }
+    }
+
+    function needsReadCheck(value) {
+      return value?.projects?.some(p => p.activity?.unread) ||
+        value?.reports?.some(r => r[7] !== '営業確認済み') ||
+        value?.questions?.some(r => r[7] !== '解決済') ||
+        value?.quoteBoard?.unreadReceiptIds?.length || value?.notifications?.unread ||
+        value?.schedulePriority?.items?.length || value?.importantNotices?.some(n => n.pending) ||
+        value?.adminDigest?.items?.length || value?.salesCompanion || value?.salesEveningCheck ||
+        value?.prevention || value?.troubles?.length || value?.orderCancellations?.length;
     }
 
     function record(name) {
