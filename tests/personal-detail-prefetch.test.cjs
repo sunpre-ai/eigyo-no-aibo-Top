@@ -61,6 +61,46 @@ test('確認後は関係する一覧だけ古い控えを使わず、別の利�
   assert.equal(get('cases'),record);
   assert.equal(get('schedule'),record);
 });
+test('確認対象を含まない一覧は再利用し、新しい変更の可能性がある一覧だけを読み直す',()=>{
+  const {c}=fixture();
+  const record={value:{projects:[{id:'A',activity:{unread:1}},{id:'B'}]},at:20};
+  c.window.aiboViewNotebookState={record:()=>record};
+  const get=name=>c.pwaListRecord({name});
+  c.pwaConfirmationSaved('markCaseActivityRead','token-a',21,'B',{unreadTokens:[]});
+  assert.equal(get('quotes'),record);
+  assert.equal(get('cases'),record);
+  c.pwaConfirmationSaved('markCaseActivityRead','token-a',22,'A',{unreadTokens:[]});
+  assert.equal(get('cases'),null);
+  record.at=23;
+  assert.equal(get('cases').value.projects[0].activity.unread,1);
+  record.at=20;
+  record.value.quoteBoard={rows:[{id:'A',activity:{unread:1}}]};
+  record.value.projects=[];
+  assert.equal(get('quotes'),null);
+});
+test('確認依頼・図面は保存できたIDだけ差し替え、集計・別の本人・失敗・遅い控えを区別する',()=>{
+  const {c}=fixture();
+  const record={value:{user:{name:'架空営業'},reports:[['r'],['another']],questions:[['q']]},at:10};
+  c.window.aiboViewNotebookState={record:()=>record};
+  const get=name=>c.pwaListRecord({name});
+  c.pwaConfirmationSaved('acknowledgeReport','token-a',11,'r',true);
+  c.pwaConfirmationSaved('resolveQuestion','token-a',12,'q',true);
+  for(const name of ['cases','questions','quotes','cad-team','overview-process']){
+    const v=get(name).value;
+    assert.equal(v.reports[0][7],'営業確認済み');
+    assert.equal(v.reports[1][7],undefined);
+    assert.equal(v.questions[0][7],'解決済');
+  }
+  assert.equal(get('overview-plans'),null);
+  assert.equal(get('home'),null);
+  assert.equal(record.value.reports[0][7],undefined);
+  c.token='other';
+  assert.equal(get('cases'),record);
+  c.token='token-a';
+  c.pwaConfirmationSaved('resolveQuestion','token-a',13,'other',false);
+  c.pwaConfirmationSaved('acknowledgeReport','token-a',14,'r',true);
+  assert.equal(get('cases'),null,'別の更新に必要な再取得を打ち消さない');
+});
 test('本人の準備済み詳細は初回・別案件・開き直しも通信せず描画に進む', () => {
   const f = fixture(); f.c.pwaPrimePersonalViews(f.reply());
   for (const id of ['A', 'B', 'A']) {

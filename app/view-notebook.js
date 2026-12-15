@@ -218,6 +218,15 @@
           // ほかの画面の集計と分け、案件詳細を先に使えるようにする。
           const group = missing.slice(i, i + (missing[i] === 'details' ? 1 : 4));
           i += group.length;
+          // 詳細と見積の先読みを遅らせず、新しいGASが同梱可能とした後続画面だけをまとめる。
+          if (Array.isArray(stamp.extraViews) && !group.includes('details') && !group.includes('quotes')) {
+            while (i < missing.length && group.length < 6) {
+              const next = group.filter(name => !stamp.extraViews.includes(name)).length < 4
+                ? i : missing.findIndex((name, index) => index >= i && stamp.extraViews.includes(name));
+              if (next < 0 || ['details', 'quotes'].includes(missing[next])) break;
+              group.push(...missing.splice(next, 1));
+            }
+          }
           status(group[0] === 'details' ? 'details' : 'views');
           const page = await options.fetch(start, group);
           if (!valid()) return;
