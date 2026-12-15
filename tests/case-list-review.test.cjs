@@ -30,11 +30,29 @@ test('支店表記を含む受注は未連携の一組だけ比較し、紐付�
   const api=setup(),q={...a,outcome:'受注'},o={...b,outcome:'受注',source:'データ',customer:a.customer+'・西支店'};
   const groups=api.caseGroups([o,q]);
   assert.equal(groups.length,1);
-  assert.match(api.caseGroup(groups[0],show),/西支店.*未連携/);
+  for(const rows of [[o,q],[q,o]]){
+    const group=api.caseGroups(rows)[0];
+    for(const head of ['', '<thead></thead>']){
+      const html=api.caseGroup(group,show,head);
+      assert.match(html,/西支店 ／ 架空町 1号地.*見積と受注（未連携）.*受注台帳.*変更あり.*見積 №1001/);
+      assert.doesNotMatch(html,/同名 2件/);
+      assert.match(html,/data-case="b".*data-case="a"/);
+    }
+  }
   assert.equal(q.linkedId,undefined);
   for(const d of [{quoteOrigin:{id:'x'}},{source:'見積'},{sales:'乙'},{archived:true},{customer:'別会社・西支店'}])
     assert.equal(api.caseGroups([q,{...o,...d}]).length,2);
   assert.equal(api.caseGroups([q,o,{...o,id:'y',customer:a.customer+'・東支店'}]).length,3);
+});
+test('見積は指定された一覧名でまとめ、各受付の元の受注先・IDを保つ',()=>{
+  const api=setup(), name='架空建設㈱・西オフィス';
+  const quote={...a,caseCustomer:name},office={...b,customer:name};
+  const groups=api.caseGroups([quote,office,item('c',{customer:'架空建設㈱・東オフィス'})]);
+  assert.equal(groups.length,2);
+  const html=api.caseGroup(groups[0],show);
+  assert.match(html,/西オフィス.*同名 2件.*data-case="a".*data-case="b"/);
+  assert.doesNotMatch(html,/未連携/);
+  assert.equal(quote.customer,a.customer);
 });
 test('同名の控えと現行記録の売上状態を別々に表示し、特殊文字を無害化する',()=>{
   const api=setup(),o=item('o',{site:'<棟>',outcome:'受注',source:'データ'}),p={...o,id:'p',archived:true,salesRecorded:true};
