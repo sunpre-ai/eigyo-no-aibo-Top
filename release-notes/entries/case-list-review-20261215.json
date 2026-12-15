@@ -1,0 +1,18 @@
+{
+  "id": "top/case-list-review-20261215",
+  "date": "2026-12-15",
+  "title": "案件一覧で同名の物件を見比べられるようにしました",
+  "changes": [
+    "受注先・現場名・営業担当が同じ案件をまとめて表示します。受付番号や日付を比べてから、開いて各案件を確認できます。",
+    "受注先の支店表記だけが異なる見積と受注は、候補が1組の場合に未連携と表示します。記録や集計件数は変わりません。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/workspace.css",
+    "app/quote-order-link.js",
+    "tests/case-list-review.test.cjs"
+  ]
+}
