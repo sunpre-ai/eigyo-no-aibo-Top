@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="case-customer-display-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="case-refresh-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -4288,9 +4288,10 @@ async function pwaReadDashboard(view, expectedToken){
     if(lists?.home&&lists?.cases)return {snapshot:lists.home,lists};
   }
   const [snapshot,daily]=await Promise.all([
-    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?'受注':view.name==='quotes'&&!selected?(window.aiboQuoteBaseline?'quote-cards-baseline':window.aiboQuotePreviousCards?'quote-cards-v1':'quote-cards-v2'):view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
+    rpc('getDashboardView',expectedToken,view.name==='overview'?'home':view.name,view.name==='cases'?pwaCaseRequestBucket(view):view.name==='quotes'&&!selected?(window.aiboQuoteBaseline?'quote-cards-baseline':window.aiboQuotePreviousCards?'quote-cards-v1':'quote-cards-v2'):view.caseId,previewSelection?.alias||'',previewSelection?.role||''),
     view.name==='daily'&&!dailyState?pwaNotebookRead('getDailyReport',expectedToken,data.today):null
   ]);
+  if(view.name==='cases' && ['見積','失注'].includes(pwaCaseRequestBucket(view)))snapshot.caseFactoryDeferred=true;
   return {snapshot,daily};
 }
 function pwaAcceptDashboard(snapshot,view,daily,started,lists,notebookScope){
@@ -4496,8 +4497,14 @@ function pwaStorePreparedLists(lists,scope){
     delete pwaLists.overview;
   }
 }
+function pwaCaseRequestBucket(view){
+  return ['見積','失注','上棟済'].includes(view.caseId)?view.caseId:'受注';
+}
 function pwaListRecord(view,scope=pwaDisplayScope()){
   const record=pwaCachedListRecord(view,scope),after=pwaConfirmationTime(view);
+  // 加工状況を省いた控えで受注・上棟済の画面を開かない。
+  if(view.name==='cases' && record?.value?.caseFactoryDeferred &&
+    !['見積','失注'].includes(pwaCaseRequestBucket(view)))return null;
   return after!==undefined && !(record?.at>after)?pwaConfirmedList(record,view,scope):record;
 }
 // 確認済みの行だけを表示用に差し替える。担当や下書きを含む元の控えは変更しない。
