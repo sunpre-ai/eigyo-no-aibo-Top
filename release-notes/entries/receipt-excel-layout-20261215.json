@@ -1,0 +1,17 @@
+{
+  "id": "top/receipt-excel-layout-20261215",
+  "date": "2026-12-15",
+  "title": "見積受付票の印刷書式を従来の用紙に合わせました",
+  "changes": [
+    "受付票の印刷と再印刷で、受付番号の大きさ、文字の色、日付の位置を従来の用紙に合わせました。",
+    "A4縦に左右2列、上下5段の黒い実線を印刷します。平屋の印も引き続き表示します。"
+  ],
+  "requires": [],
+  "files": [
+    "app/quote-receipts.js",
+    "app/service-worker.js",
+    "app/index.html",
+    "tests/quote-receipt-links.test.cjs",
+    "app/update.html"
+  ]
+}

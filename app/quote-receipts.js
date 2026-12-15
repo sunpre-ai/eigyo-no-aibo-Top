@@ -1,27 +1,53 @@
 // 受付票専用の印刷文書。管理用の操作や一覧を印刷に含めない。
 function quoteReceiptDocument(rows, esc) {
-  const tickets = rows.map(row =>
-    '<article><div><b>' + esc(row.number) + '</b><small>' + esc(row.received) + '</small></div>' +
-    '<div class="site"><strong>' + esc(row.site) + '</strong>' +
-    (row.singleStory === true ? '<span class="flat">平屋</span>' : '') +
-    '</div><div><span>' + esc(row.customer) +
-    '</span><time>' + esc(row.deadline) + '</time></div></article>').join('');
+  // Excelの受付日欄と同じく、月日が2桁のときだけ文字を小さくする。
+  const dateSize = value => {
+    const n = String(value).trim().length;
+    return n >= 11 ? 'long' : n === 10 ? 'medium' : '';
+  };
+  const blanks = '<section class="empty" aria-hidden="true"></section>'.repeat(Math.max(0,10 - rows.length));
+  const tickets = rows.map(row => {
+    // 長い名称のときだけ、現場名と受注先名を票に収める。
+    const length = String(row.site).length + String(row.customer).length;
+    const size = length > 170 ? 'dense' : length > 95 ? 'compact' : length > 60 ? 'small' : '';
+    return '<article><div><b>' + esc(row.number) + '</b><small class="' + dateSize(row.received) + '">' +
+      esc(row.received) + '</small></div><div class="site ' + size + '"><strong>' + esc(row.site) + '</strong>' +
+      (row.singleStory === true ? '<span class="flat">平屋</span>' : '') +
+      '</div><div class="' + size + '"><span>' + esc(row.customer) +
+      '</span><time>' + esc(row.deadline) + '</time></div></article>';
+  }).join('');
   return `<!doctype html><html lang="ja"><meta charset="utf-8"><title>見積受付票</title>
 <style>
   @page{size:A4 portrait;margin:29mm 18mm 19mm}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Meiryo",sans-serif;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));color:#101010}
-  article{min-width:0;padding:5px 9px;line-height:1.25;overflow-wrap:anywhere;break-inside:avoid;font-weight:bold;border:.5pt dashed #888}
-  div{display:flex;justify-content:space-between;gap:4px;align-items:center}
-  b{font-size:1.25em}small{color:#008246}strong{display:block;margin:4px 0}
-  span{color:#0065af}time{color:#d00;white-space:nowrap}
-  .site{justify-content:flex-start;gap:.5em}
-  .site strong{min-width:0}
-  .flat{flex:none;border:1.5pt solid currentColor;padding:.1em .35em;color:#101010;line-height:1.15;font-size:.9em;white-space:nowrap}
-  @media screen{body{font-size:14px;background:#edf3ef;gap:8px;padding:8px}article{background:white;padding:12px}}
-  @media screen and (max-width:540px){body{grid-template-columns:1fr}}
-  @media print{body{font-size:12pt;grid-auto-rows:135pt;print-color-adjust:exact}article{padding:2mm 3mm;margin:0 1mm 4mm}div{min-height:22.5pt}strong{margin:0}}
-</style><body>${tickets}</body></html>`;
+  body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:bold 12pt/1.2 "Yu Gothic","游ゴシック",Meiryo,sans-serif;color:#000}
+  article,.empty{min-width:0;border:.75pt solid #000}
+  div{display:grid;grid-template-columns:minmax(0,1fr) 64pt;min-height:22.08pt;align-items:center}
+  b{font-size:18pt}
+  b,strong,span{min-width:0;overflow-wrap:anywhere}
+  b,span,.site{padding-left:11.5pt}
+  b{padding-left:12pt}
+  small,time{text-align:center;font-size:11pt;color:#f00}
+  small{color:#00b050}
+  .medium{font-size:10pt}
+  .long{font-size:9pt}
+  span{color:#0070c0}
+  .small{font-size:10pt}
+  .compact{font-size:8pt}
+  .dense{font-size:6.25pt}
+  .site{display:flex;gap:.5em;padding-right:3pt}
+  .flat{flex:none;border:1.5pt solid currentColor;padding:.05em .3em;color:#000;line-height:1.15;font-size:.9em;white-space:nowrap}
+  @media screen{body{background:#edf3ef;gap:8px;padding:8px}article{background:white;min-height:132.5pt}.empty{display:none}}
+  @media screen and (max-width:680px){body{grid-template-columns:1fr}}
+  @media screen and (max-width:340px){b{font-size:15pt}b,span,.site{padding-left:4pt}}
+  /* ExcelのA4出力を実測。6行で1票、隣り合う票の罫線は1本だけにする。 */
+  @media print{
+    body{position:relative;left:-.75pt;width:483.75pt;margin:0 auto;grid-auto-rows:132.5pt;print-color-adjust:exact}
+    article,.empty{border-right:0;border-bottom:0;break-inside:avoid}
+    :nth-child(even):is(article,.empty){border-right:.75pt solid #000}
+    :nth-last-child(-n+2):is(article,.empty){border-bottom:.75pt solid #000}
+  }
+</style><body>${tickets}${blanks}</body></html>`;
 }
 
 function openQuoteReceipts(mode, current, esc, rpc, session) {

@@ -35,9 +35,13 @@ test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字
   const rows=Array.from({length:10},(_,i)=>({number:'番号'+i,site:'<試験>',received:'本日',customer:'架空',deadline:'1/8',other:'非表示'}));
   const page=ctx.quoteReceiptDocument(rows,s=>s.replaceAll('<','&lt;'));
   assert.match(page,/@page\{size:A4 portrait/);
-  assert.match(page,/article\{[^}]*border:\.5pt dashed/);
-  assert.doesNotMatch(page,/article\{[^}]*border:[^}]*solid/);
-  assert.match(page,/grid-auto-rows:135pt/);
+  assert.match(page,/border:\.75pt solid #000/);
+  assert.doesNotMatch(page,/dashed/);
+  assert.match(page,/width:483\.75pt/);
+  assert.match(page,/grid-auto-rows:132\.5pt/);
+  assert.match(page,/font:bold 12pt[^;]*Yu Gothic/);
+  assert.match(page,/b\{font-size:18pt/);
+  assert.doesNotMatch(page,/class="empty"/);
   assert.equal((page.match(/<article>/g)||[]).length,10);
   assert.match(page,/番号0.*&lt;試験>.*番号9/);
   assert.doesNotMatch(page,/非表示|<試験>|<button/);
@@ -80,6 +84,8 @@ test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付�
   inputs[1].onchange();
   submit.onclick();
   assert.match(frame.srcdoc,/二棟目/);
+  assert.equal((frame.srcdoc.match(/class="empty"/g)||[]).length,9);
+  assert.equal((frame.srcdoc.match(/<article>/g)||[]).length,1);
   assert.doesNotMatch(frame.srcdoc,/一棟目/);
   assert.doesNotMatch(body.innerHTML,/印刷済みにする/);
   let printed=0;
