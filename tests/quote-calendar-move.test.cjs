@@ -296,3 +296,31 @@ test('開始・終了時刻は分単位で選択し、登録済みの予定名�
   assert.match(body,/\[office-pick\]/);
   assert.doesNotMatch(body,/\[office-delete\]/);
 });
+
+test('同じ日の見積は期限順、平屋と本人の未確認は進捗表示と共存する', () => {
+  const day='2026-12-16';
+  const projects=['遅い','早い','当日'].map((site,i)=>({
+    id:'id'+i,source:'見積',outcome:'見積',customer:'架空社',site,
+    quoteDeadline:['2027-01-08','2026-12-17',day][i]
+  }));
+  const c=vm.createContext({
+    data:{projects,quoteBoard:{tags:{},singleStoryIds:['id1'],unreadReceiptIds:['id1']}},
+    quoteUnreadReceipts:()=>new Set(['id1']), quoteWorkLabel:()=> '積算完了',quoteWorkControls:()=>'',
+    localDate:t=>new Date(t).toISOString().slice(0,10),localTime:t=>t.slice(11,16),esc:String,
+    calendarMode:'month',document:{addEventListener(){}},weekdays:['日','月','火','水','木','金','土'],
+    addDays:(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)
+  });
+  vm.runInContext(html.slice(html.indexOf('    function officeSlot('),html.indexOf('    function officeReaderGrid')),c);
+  const entries=projects.slice(0,2).map((p,i)=>({title:'【見積作業】架空社 ／ '+p.site,projectId:p.id,
+    start:day+'T'+(i?'13':'09')+':00:00Z',end:day+'T15:00:00Z'}));
+  const due={day,projectId:'id2',title:'【提出期限】架空社 ／ 当日',allDay:true};
+  const render=()=>c.officeGrid(entries,day,'2026-12-17',[],false,[due],[],{});
+  const month=render();
+  assert.deepEqual([...month.matchAll(/data-work-id="(.*?)"/g)].map(m=>m[1]),['id2','id1','id0']);
+  assert.match(month,/data-work-id="id1" data-work-state="積算完了"[^>]*><summary>早い.*?平屋.*?NEW.*?data-quote-read="id1"/);
+  assert.equal((month.match(/data-quote-read="/g)||[]).length,1);
+  c.calendarMode='week';
+  assert.match(render(),/09:00 遅い.*13:00 早い/);
+  c.quoteUnreadReceipts=()=>null;
+  assert.doesNotMatch(render(),/data-receipt-mark|>NEW</);
+});

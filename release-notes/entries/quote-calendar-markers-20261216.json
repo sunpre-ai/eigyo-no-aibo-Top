@@ -1,0 +1,19 @@
+{
+  "id": "top/quote-calendar-markers-20261216",
+  "date": "2026-12-16",
+  "title": "見積カレンダーで期限順・平屋・未確認の受付が分かります",
+  "changes": [
+    "月表示では、同じ日の見積物件を見積期限の早い順に表示します。作業日時は変わりません。",
+    "平屋の物件には紫の「平屋」が付き、作業進捗の色もそのまま見られます。",
+    "受付を個別に確認できる方には、見積一覧と共通の「NEW」が表示されます。"
+  ],
+  "action": "物件を開いて「確認しました」を押すと、自分の一覧とカレンダーからその物件のNEWが消えます。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-calendar-move.test.cjs",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}

@@ -321,17 +321,23 @@ test('本人の未確認受付だけを先頭表示し、件数・検索・更�
 test('受付確認は成功時だけ対象のNEWを外し、失敗と利用者切替では新しい一覧を変更しない',async()=>{
   const clicks=[], refresh=[];
   const ctx=vm.createContext({data:{quoteBoard:{unreadReceiptIds:['a','b']}},busy:false,token:'session',
-    document:{addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
+    document:{querySelectorAll:()=>[],addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
   vm.runInContext(part,ctx);
   ctx.quoteTagRefresh=()=>refresh.push(true);
   const click=clicks.find(fn=>String(fn).includes('[data-quote-read]'));
-  const button={dataset:{quoteRead:'a'}},event={target:{closest:()=>button}};
+  const removed=[];
+  ctx.document.querySelectorAll=()=>['a','a','b'].map(workId=>({
+    closest:()=>({dataset:{workId}}),remove:()=>removed.push(workId)
+  }));
+  const button={dataset:{quoteRead:'a'}},event={target:{closest:selector=>selector.includes('#quote-office-calendar')?button:null}};
   ctx.rpc=async()=>({read:true,id:'b'});
   await assert.rejects(click(event),/保存できません/);
   assert.equal(button.disabled,false);
+  assert.deepEqual(removed,[]);
   assert.deepEqual(ctx.data.quoteBoard.unreadReceiptIds,['a','b']);
   ctx.rpc=async(...args)=>{assert.deepEqual(args,['markQuoteReceiptRead','session','a']);return {id:'a',read:true}};
   await click(event);
+  assert.deepEqual(removed,['a','a']);
   assert.deepEqual([...ctx.data.quoteBoard.unreadReceiptIds],['b']);
   ctx.data.quoteBoard={unreadReceiptIds:['a']};
   ctx.rpc=async()=>{ctx.token='other';ctx.data.quoteBoard={unreadReceiptIds:['a']};return {id:'a',read:true}};
@@ -342,7 +348,7 @@ test('受付確認は成功時だけ対象のNEWを外し、失敗と利用者�
 test('確認内容は本人の古い一覧にも反映し、別人・別ログインには引き継がない',async()=>{
   const clicks=[],board=()=>({unreadReceiptIds:['a','b']});
   const ctx=vm.createContext({data:{user:{alias:'甲'},quoteBoard:board()},busy:false,token:'s',
-    document:{addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
+    document:{querySelectorAll:()=>[],addEventListener(type,fn){if(type==='click')clicks.push(fn)}},task:fn=>fn(),message:()=>{}});
   vm.runInContext(part,ctx);
   ctx.quoteTagRefresh=()=>{};
   const click=clicks.find(fn=>String(fn).includes('[data-quote-read]'));
