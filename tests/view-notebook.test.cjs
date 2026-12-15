@@ -6,7 +6,7 @@ const { readFileSync } = require('node:fs');
 const window = {};
 vm.runInNewContext(readFileSync('app/view-notebook.js', 'utf8'), { window, structuredClone });
 
-function fixture() {
+function fixture(views,extraViews) {
   const rows = new Map(), calls = [];
   let captured;
   let active = { scope: 'one-CAD', session: 'current-login', role: 'CAD' };
@@ -29,14 +29,14 @@ function fixture() {
   };
   const book = window.aiboViewNotebook.create({
     context: () => active,
-    views: () => ['details', 'cases', 'daily', 'prevention', 'troubles'],
+    views: () => views || ['details', 'cases', 'daily', 'prevention', 'troubles'],
     async fetch(actor, wanted) {
       calls.push(wanted);
       if (captured) await captured.promise;
       if (invalid==='offline') throw Error('通信不可');
       if (invalid==='partial' && !wanted.length) return { role: actor.role, available: true, permissions: permission };
       return { role: actor.role, available: true, permissions: permission, revision: 'revision-' + permission,
-        syncedAt: now, today: '2026-12-08',
+        extraViews, syncedAt: now, today: '2026-12-08',
         views: Object.fromEntries(wanted.map(name => [name, { today: '2026-12-08', name }])) };
     },
     storage: store,
@@ -79,6 +79,25 @@ test('印刷先は同じログイン中の見積一覧だけで使い端末に�
   assert.equal(f.book.record(name).value.quoteBoard.receiptLinks.alias,'a');
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(f.rows.get('one-CAD').has(name),false);
+});
+
+test('詳細と見積の優先順を維持し、対応済みGASの後続画面だけ通信をまとめる',async()=>{
+  const views=['details','quotes','cases','questions','notifications','home','overview-process',
+    'overview-history','overview-plans','overview-metrics','cancellations','prevention','troubles',
+    'schedule','daily','performance','prospects'];
+  const extras=['cancellations','prevention','troubles','prospects','cad-monthly','performance'];
+  for(const allowed of [undefined,extras]){
+    const f=fixture(views,allowed);
+    await f.book.sync();
+    const groups=f.calls.slice(1).map(g=>[...g]);
+    assert.deepEqual(groups.slice(0,2),[['details'],views.slice(1,5)]);
+    assert.equal(groups.length,allowed?4:5);
+    assert.deepEqual(groups.flat().sort(),[...views].sort());
+    for(const g of groups){
+      assert.ok(g.length<=(allowed?6:4));
+      assert.ok(g.filter(n=>!extras.includes(n)).length<=4);
+    }
+  }
 });
 
 test('ログイン後の同期だけで、まだ開いていない画面を一括で準備する', async () => {

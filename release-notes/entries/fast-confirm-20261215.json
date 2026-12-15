@@ -1,0 +1,12 @@
+{
+  "id": "top/fast-confirm-20261215",
+  "date": "2026-12-15",
+  "title": "確認後にほかのタブへ戻るときの再読み込みを減らしました",
+  "changes": [
+    "確認依頼と図面完了報告は、保存できた項目だけを一覧に反映します。変更が残っているか判断できない場合は最新情報を取り直します。",
+    "案件詳細と見積用を優先し、後続の画面をまとめて先読みします。"
+  ],
+  "action": "確認の操作はこれまでどおりです。",
+  "requires": [],
+  "files": ["app/index.html", "app/view-notebook.js", "app/service-worker.js", "app/update.html", "tests/view-notebook.test.cjs", "tests/personal-detail-prefetch.test.cjs"]
+}
