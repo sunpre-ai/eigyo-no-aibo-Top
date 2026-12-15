@@ -46,7 +46,7 @@ function fixture() {
   return {
     book, rows, calls, changed: () => changed,
     switchUser: scope => { active = { ...active, scope, session: 'next-login' }; },
-    switchRole: scope => { active = { ...active, scope, role: scope.endsWith('CAD') ? 'CAD' : '営業' }; },
+    switchRole: (scope, role = scope.endsWith('CAD') ? 'CAD' : '営業') => { active = { ...active, scope, role }; },
     setInvalid: value => { invalid = value; },
     setPermission: next => { permission = next; now += 60_000; },
     delay() {
@@ -306,4 +306,102 @@ test('通信断中はSOSの復元を保留し、再確認後にだけ本人の�
   assert.equal(guard(),false);
   f.switchUser('two-CAD');await f.book.sync(true);
   assert.equal(f.book.record('draft:["troubles","","trouble-form",null]'),null);
+});
+
+async function heldForm(tab,role,id,dataset={},extra=[]){
+  const f=fixture();
+  if(role!=='CAD')f.switchRole('one-'+role,role);
+  await f.book.sync();
+  const field={name:'note',tagName:'TEXTAREA',value:'本人の入力',maxLength:500,matches:()=>false};
+  const submit={type:'submit',matches:()=>false};
+  const form={id,dataset,elements:[field,...extra,submit],matches:()=>false,hasAttribute:()=>false,closest:()=>true};
+  const root={querySelectorAll:()=>[form]};
+  const c=vm.createContext({window:{aiboViewNotebookState:f.book},tab,role,selected:'',previewSelection:null,
+    data:{user:{alias:'担',roles:[role]},activeRole:role,projects:[]},dailyState:{draft:{date:'2026-12-15',revision:1}},
+    dailyEditIndex:-1,pwaLoadedView:{name:tab,key:'current'},pwaViewKey:()=>'current',$:()=>root,message(){}});
+  const html=readFileSync('app/index.html','utf8');
+  vm.runInContext(html.slice(html.indexOf('const pwaRestoredDraftForms='),html.indexOf('function pwaDraftRecheckNotice(')),c);
+  c.pwaRememberFormDraft({...form});
+  f.setPermission('changed');await f.book.sync(true);
+  field.value='';
+  const blocked=()=>{
+    const e={target:form,preventDefault(){this.blocked=true},stopImmediatePropagation(){}};
+    c.pwaDraftSubmitGuard(e);
+    return !!e.blocked;
+  };
+  assert.equal(blocked(),true);
+  return {f,c,field,form,blocked};
+}
+test('案件以外の各画面は本人の権限の再照合後だけ下書きから送信を再開する',async()=>{
+  for(const args of [['prospects','営業','prospect-form'],['daily','営業','daily-summary-form'],
+    ['questions','営業','',{answer:'Q'}],['cad-monthly','CAD','cad-effort-form'],
+    ['schedule','管理者','team-event-form'],['prevention','管理者','',{preventionPublish:'M'}]]){
+    const {c,field,blocked}=await heldForm(...args);
+    c.pwaRestoreFormDrafts();
+    assert.equal(field.value,'本人の入力',args.join('/'));
+    assert.equal(blocked(),false);
+  }
+});
+test('SOSの再相談は本人の解決済の相談だけを復元する',async()=>{
+  for(const own of [true,false]){
+    const {c,form,field,blocked}=await heldForm('troubles','CAD','',{troubleUpdate:'T'});
+    form.elements.status={type:'hidden'};
+    c.data.troubles=[{id:'T',status:'解決済',own}];
+    c.pwaRestoreFormDrafts();
+    assert.equal(field.value,own?'本人の入力':'');
+    assert.equal(blocked(),!own);
+  }
+});
+test('別の日報、違う宛先、古い版、古い画面、通信断では下書きを転記しない',async()=>{
+  for(const change of ['date','recipient','version','view','offline']){
+    const recipient={name:'recipient',tagName:'INPUT',type:'checkbox',value:'A',checked:true,matches:()=>false};
+    const version={name:'version',type:'hidden',value:'1'};
+    const {f,c,field,blocked}=await heldForm('daily','営業','daily-send-form',{},[recipient,version]);
+    if(change==='date')c.dailyState.draft.date='2026-12-16';
+    if(change==='recipient')recipient.value='B';
+    if(change==='version')version.value='2';
+    if(change==='view')c.pwaLoadedView.key='previous';
+    if(change==='offline'){f.setInvalid('offline');await f.book.sync(true)}
+    c.pwaRestoreFormDrafts();
+    assert.equal(field.value,'');
+    assert.equal(blocked(),true);
+  }
+});
+test('案件タブの進行中の見積も最新の担当と編集画面の確認が必要',async()=>{
+  const {f,c}=await heldForm('cases','CAD','question-form');
+  const view={name:'detail',caseId:'Q'};
+  const p={id:'Q',source:'見積',outcome:'見積',sales:'営',cad:'担'};
+  const proof=project=>c.pwaCaseDraftProof({...c.data,projects:[project],projectRowsUnavailable:false,
+    questions:[],reports:[],customerMistakeHistory:[],siteVisits:[]},view,f.book.authorized());
+  assert.equal(proof(p).denied,false);
+  assert.equal(proof({...p,cad:'別'}).denied,true);
+  assert.equal(proof({...p,linkedId:'別件'}),null);
+  assert.equal(proof({...p,archived:true}),null);
+});
+test('idという名前の入力欄があっても個人予定と共通予定の下書きを分け、旧版から一致した欄だけを復元する',async()=>{
+  const {c,f,form,field}=await heldForm('schedule','営業',{});
+  c.planTravelToggle=()=>{};
+  form.getAttribute=()=> 'plan-form';
+  const plan=c.pwaFormDraft(form);
+  const team=c.pwaFormDraft({...form,getAttribute:()=> 'team-event-form'});
+  assert.notEqual(plan.key,team.key);
+  assert.equal(plan.legacyKey,team.legacyKey);
+  assert.equal(f.book.hasHeldDraft(plan.legacyKey),true);
+  field.name='title';
+  c.pwaRestoreFormDrafts();
+  assert.equal(field.value,'');
+  assert.equal(f.book.hasHeldDraft(plan.legacyKey),true);
+  field.name='note';
+  c.pwaRestoreFormDrafts();
+  assert.equal(field.value,'本人の入力');
+  assert.equal(f.book.record(plan.key).value.values[0][1],'本人の入力');
+  assert.equal(f.book.record(team.key),null);
+});
+test('権限を再確認する間に別の入力を始めた場合は、新しい入力を残す',async()=>{
+  const {c,field,form,blocked}=await heldForm('questions','営業','',{answer:'Q'});
+  field.value='再入力した回答';
+  c.pwaRememberFormDraft(form);
+  c.pwaRestoreFormDrafts();
+  assert.equal(field.value,'再入力した回答');
+  assert.equal(blocked(),false);
 });
