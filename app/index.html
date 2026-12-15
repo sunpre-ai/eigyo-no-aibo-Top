@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sos-resolve-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-assignment-fast-20261215"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1090,11 +1090,14 @@ function filteredQuoteCards(ps){
     (!quoteListFilter.stage || (quoteListFilter.stage==='CAD未割当' ? !p.cad : caseVisualState(p).title===quoteListFilter.stage)));
   return sortQuoteCards(rows,quoteListFilter.sort);
 }
+function quoteListNotice(rows,unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null){
+  const fresh=rows.filter(p=>unread?unread.has(p.id):quoteReceivedToday(p)).length;
+  return fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>'+(unread?'自分の未確認 '+fresh:'本日受付 '+fresh)+'件</div>':'';
+}
 function renderQuoteListRows(ps,calendar){
   const rows=filteredQuoteCards(ps);
   const unread=quotePersonalReceipts()?new Set(data.quoteBoard.unreadReceiptIds):null;
-  const fresh=rows.filter(p=>unread?unread.has(p.id):quoteReceivedToday(p)).length;
-  const notice=fresh?'<div class="quote-new-summary"><span class="quote-new-badge">NEW</span>'+(unread?'自分の未確認 '+fresh:'本日受付 '+fresh)+'件</div>':'';
+  const notice=quoteListNotice(rows,unread);
   return {count:rows.length,html:notice+(rows.length?quotePropertyCards(rows,calendar,unread):'<p>該当する見積物件はありません。</p>')};
 }
 document.addEventListener('click',async e=>{
@@ -1176,9 +1179,100 @@ document.addEventListener('submit',e=>{
  const f=e.target;if(!f.matches('form[data-quote-cad-exclusion]')||data?.adminPreview)return;
  e.preventDefault();e.stopImmediatePropagation();task(async()=>{const v=f.elements;await rpc('setQuoteCadExclusion',token,f.dataset.quoteCadExclusion,{excluded:v.excluded.value==='true',reason:v.reason.value,confirm:v.confirm.checked},Number(v.version.value),v.stateToken.value);await load();message('この見積版の実績対象設定を保存しました');});
 },true);
+// 担当英字の保存だけは、ほかの物件や受付フォームを描き直さない。
+let quoteAssignmentRevision=0;
+window.addEventListener('aibo-business-saved',()=>{quoteAssignmentRevision++;});
+function applyQuoteCadAssignment(form,id,cad){
+  const results=$('quote-property-results');
+  const card=form.closest('.quote-property');
+  const matches=[...data.projects,...(data.quoteBoard?.rows||[])].filter(p=>p.id===id);
+  if(!matches.length || !card || !results?.contains(card))return false;
+  for(const p of matches)p.cad=cad;
+  if(data.quoteCadAssignmentRequests)
+    data.quoteCadAssignmentRequests=data.quoteCadAssignmentRequests.filter(p=>p.id!==id);
+  const board=quoteBoardProjects(visible());
+  const updated=board.find(p=>p.id===id);
+  if(updated && filteredQuoteCards([updated]).length){
+    const expanded=card.querySelector('details[open]');
+    card.outerHTML=quotePropertyCards([updated],quoteListCalendar);
+    if(expanded){
+      const detail=Array.from(results.querySelectorAll('[data-quote-card-details]'))
+        .find(box=>box.dataset.quoteCardDetails===id);
+      if(detail)detail.open=true;
+    }
+  }else{
+    card.remove();
+    const rows=filteredQuoteCards(board);
+    $('quote-property-count').textContent=rows.length+'件';
+    results.querySelector('.quote-new-summary')?.remove();
+    if(!rows.length)results.innerHTML='<p>該当する見積物件はありません。</p>';
+    else results.insertAdjacentHTML('afterbegin',quoteListNotice(rows));
+  }
+  const picker=$('quote-property-list').querySelector('[data-quote-list-filter="cad"]');
+  if(picker)picker.closest('label').outerHTML=quoteOwnerSelect(board,'cad','CAD担当',data.quoteCadPeople);
+  return true;
+}
+async function refreshQuoteAssignments(id,cad){
+  const session=token,owner=data,key=pwaViewKey(),read=pwaDashboardRead;
+  const revision=++quoteAssignmentRevision;
+  const current=()=>revision===quoteAssignmentRevision && read===pwaDashboardRead &&
+    session===token && owner===data && key===pwaViewKey() && !busy && !quoteTagsSaving.size;
+  try{
+    const {snapshot}=await pwaReadDashboard({name:'quotes',caseId:''},session);
+    if(!current())return;
+    const results=$('quote-property-results');
+    if(!results)return;
+    if(!snapshot?.quoteBoard || snapshot.projectRowsUnavailable || !Array.isArray(snapshot.projects) ||
+        snapshot.user?.alias!==owner.user.alias || snapshot.activeRole!==role ||
+        snapshot.adminPreview || snapshot.readOnlyReview)throw Error();
+    const row=[...snapshot.projects,...(snapshot.quoteBoard.rows||[])].find(p=>p.id===id);
+    if(!row || row.cad!==cad)throw Error();
+    // 別の物件で選択中の担当や確認中の詳細を、後着の一覧で消さない。
+    if(results.contains(document.activeElement) || results.querySelector('details[open]') ||
+        Array.from(results.querySelectorAll('[data-quote-assignment]')).some(f=>
+          f.elements.cad.value!==JSON.parse(f.elements.expected.value).cad))return;
+    data.projects=snapshot.projects;
+    data.quoteBoard=snapshot.quoteBoard;
+    data.quoteAssignmentPeople=snapshot.quoteAssignmentPeople;
+    data.quoteCadAssignmentRequests=snapshot.quoteCadAssignmentRequests;
+    const rows=renderQuoteListRows(quoteBoardProjects(visible()),quoteListCalendar);
+    if(results.innerHTML!==rows.html)results.innerHTML=rows.html;
+    $('quote-property-count').textContent=rows.count+'件';
+  }catch{
+    if(current())message('担当は保存済みです。一覧の最新状態を確認できませんでした。「案件データを更新」で確認してください。');
+  }
+}
 document.addEventListener('submit',e=>{
- const f=e.target;if(!f.matches('form[data-quote-assignment]')||data?.adminPreview)return;
- e.preventDefault();e.stopImmediatePropagation();task(async()=>{const v=f.elements,cadOnly=f.hasAttribute('data-quote-cad-assignment');const code=v.cad.selectedOptions[0]?.dataset.cadCode;if(cadOnly && code)await rpc('saveQuoteCadAssignment',token,f.dataset.quoteAssignment,{cad:v.cad.value,code},JSON.parse(v.expected.value));else if(cadOnly)await rpc('saveQuoteCadAssignment',token,f.dataset.quoteAssignment,{cad:v.cad.value},JSON.parse(v.expected.value));else await rpc('saveQuoteAssignment',token,f.dataset.quoteAssignment,{sales:v.sales.value,cad:v.cad.value},JSON.parse(v.expected.value));await load();message(cadOnly?'CAD担当を決定し、担当者へ見積依頼を通知しました':'営業・CAD担当を管理台帳に保存しました');});
+  const f=e.target;
+  if(!f.matches('form[data-quote-assignment]')||data?.adminPreview)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const v=f.elements,cadOnly=f.hasAttribute('data-quote-cad-assignment');
+  const code=v.cad.selectedOptions[0]?.dataset.cadCode;
+  const fast=cadOnly && !!code && tab==='quotes' && !selected && !!f.closest('#quote-property-results');
+  const session=token,owner=data,key=pwaViewKey(),id=f.dataset.quoteAssignment,cad=v.cad.value;
+  task(async()=>{
+    const expected=JSON.parse(v.expected.value);
+    let result;
+    if(cadOnly && code)result=await rpc('saveQuoteCadAssignment',session,id,{cad,code},expected);
+    else if(cadOnly)await rpc('saveQuoteCadAssignment',token,f.dataset.quoteAssignment,{cad:v.cad.value},expected);
+    else await rpc('saveQuoteAssignment',token,id,{sales:v.sales.value,cad},expected);
+    if(fast){
+      if(token!==session || data!==owner || key!==pwaViewKey())return;
+      if(!result?.saved || (result.changed && result.cad!==cad))
+        throw Error('担当の保存結果を確認できません。「案件データを更新」で確認してください。');
+      try{
+        if(!applyQuoteCadAssignment(f,id,cad))throw Error();
+        message('CAD担当を保存しました');
+      }catch{
+        message('担当は保存済みです。表示が変わらない場合は「案件データを更新」で確認してください。');
+      }
+      void refreshQuoteAssignments(id,cad);
+      return;
+    }
+    await load();
+    message(cadOnly?'CAD担当を決定し、担当者へ見積依頼を通知しました':'営業・CAD担当を管理台帳に保存しました');
+  },'担当を保存しています',{keepView:fast});
 },true);
 document.addEventListener('submit',e=>{if(data?.adminPreview&&!['daily-date-form','cad-month-form','sales-month-form'].includes(e.target.id)){e.preventDefault();e.stopImmediatePropagation();message('担当者画面は閲覧専用です。');}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-evening-check')){task(async()=>{await rpc('confirmSalesEveningPlans',token,data.salesEveningCheck.fingerprint);await load();message('✓ 今日の変更と明日の予定を確認しました');});return}if(b.hasAttribute('data-evening-edit')){const editor=document.querySelector('.availability-editor');if(editor){editor.open=true;const f=$('availability-form');f.elements.date.value=availabilityTomorrow();availabilityEditorState={alias:data.user.alias,date:availabilityTomorrow(),open:true};availabilityFormFill(false);applyPreviewReadOnly();editor.scrollIntoView({block:'start'});}return}if(b.dataset.tab==='daily'&&!window.aiboOperations.productionRead){pwaOpenDaily();return}if(b.dataset.tab==='daily'||b.hasAttribute('data-daily-edit')||b.hasAttribute('data-daily-delete')||b.hasAttribute('data-daily-clear')||b.dataset.dailyReport){task(()=>dailyClick(b));return}if(b.dataset.tab){tab=b.dataset.tab;selected='';render();if(tab==='home'||tab==='quotes'||tab==='updates'){$('content').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}} if(b.dataset.filter){filter=b.dataset.filter;render()}if(b.dataset.progressFilter){progressFilter=b.dataset.progressFilter;render()}if(b.dataset.case){selected=b.dataset.case;render()}if(b.hasAttribute('data-back')){selected='';render()}if(b.dataset.postpone){selected=b.dataset.postpone;render();pwaScrollToDetail('postpone-panel')}if(b.hasAttribute('data-new-prospect')){const f=$('prospect-form');f.reset();for(const key of ['id','company','area','lastContact','nextAction','due','note'])f.elements[key].value='';}if(b.dataset.editProspect){const p=(data.prospects||[]).find(p=>p.id===b.dataset.editProspect);if(p){const f=$('prospect-form');for(const key of ['id','company','area','stage','lastContact','nextAction','due','note'])f.elements[key].value=p[key]||'';f.scrollIntoView({behavior:'smooth'})}}if(b.hasAttribute('data-team-event-reset')){teamEventEditing=null;render();return;}if(b.dataset.editTeamEvent){const p=data.teamEvents?.find(p=>p.id===b.dataset.editTeamEvent&&p.editable);if(p&&!data.adminPreview){teamEventEditing={...p};render();$('team-event-form')?.scrollIntoView({behavior:'smooth'});}return;}if(b.dataset.cancelTeamEvent){if(data.adminPreview)return;task(async()=>{await rpc('cancelTeamEvent',token,b.dataset.cancelTeamEvent,b.dataset.teamVersion);teamEventEditing=null;await load();message('共通予定を取り消しました。全員の予定表示から外れます');});return;}if(b.dataset.editPlan){const p=[...(data.salesPlans||[]),...(data.salesUpcomingPlans||[])].find(p=>p.id===b.dataset.editPlan);if(p){const f=$('plan-form');const panel=f.closest('.schedule-registration');if(panel)panel.open=true;if(p.purpose&&![...f.elements.purpose.options].some(o=>o.value===p.purpose))f.elements.purpose.add(new Option(p.purpose,p.purpose));for(const key of ['id','date','start','end','place','purpose','note','returnMode','returnTime'])f.elements[key].value=p[key]||'';f.elements.locationType.value=isRestPlan(p)?'休み':p.locationType||(isOutingPlan(p)?'外出':'社内');planTravelToggle();f.scrollIntoView({behavior:'smooth'})}}if(b.dataset.preventionRead)task(async()=>{await rpc('acknowledgePrevention',token,b.dataset.preventionRead,b.dataset.version);await load();message('✓ 既読にしました。ホームの未読一覧から外しました。案件での対策実施は別に記録してください')});if(b.dataset.cancelNotice)task(async()=>{const r=await rpc('retryOrderCancellationNotice',token,b.dataset.cancelNotice);await load();message(r.message)});if(b.dataset.cancelPlan)task(async()=>{await rpc('cancelSalesPlan',token,b.dataset.cancelPlan);await load();message('予定を取り消しました')});if(b.dataset.erectionDone)task(async()=>{await rpc('markErectionDone',token,b.dataset.erectionDone,b.dataset.done==='true');await load();message(b.dataset.done==='true'?'上棟済タブへ移しました':'受注タブへ戻しました')});if(b.dataset.ack){pwaConfirmDrawingReport(b);return}if(b.dataset.resolve)task(async()=>{await rpc('resolveQuestion',token,b.dataset.resolve);await load();message('解決済みにしました')})});

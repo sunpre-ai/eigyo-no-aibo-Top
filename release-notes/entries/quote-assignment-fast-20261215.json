@@ -1,0 +1,12 @@
+{
+  "id": "top/quote-assignment-fast-20261215",
+  "date": "2026-12-15",
+  "title": "見積の担当を保存したら次の物件を操作できます",
+  "changes": [
+    "見積用の担当英字を保存すると、その物件の担当を先に表示し、一覧は裏で読み直します。",
+    "一覧の更新に失敗した場合は、担当の保存結果と区別してお知らせします。"
+  ],
+  "action": "「担当を保存」で保存完了が表示されたら、次の物件の担当を選べます。",
+  "requires": [],
+  "files": ["app/index.html", "app/service-worker.js", "app/update.html", "tests/quote-assignment-fast.test.cjs"]
+}
