@@ -93,7 +93,7 @@
     if (typeof tab==='undefined' || tab!=='cases') return rows.map(p=>[p]);
     const groups=new Map(), branches=new Map();
     for (const p of rows) {
-      const customer=label(p.customer), site=label(p.site), sales=label(p.sales);
+      const customer=label(p.caseCustomer||p.customer), site=label(p.site), sales=label(p.sales);
       const key=customer && site && sales && p.id && !p.cancelled
         ? JSON.stringify([p.outcome,sales,site,customer]) : Symbol();
       if (!groups.has(key)) groups.set(key,[]);
@@ -112,7 +112,8 @@
       const order=pair.find(x=>x.p.source==='データ')?.p;
       if (!quote || !order || quote.linkedId || quote.quoteOrderDetection || order.quoteOrigin ||
           order.quoteOrderDetection || pair.some(x=>x.p.archived || x.p.sourceMissing)) continue;
-      groups.get(pair[0].key).push(pair[1].p);
+      // 一覧の並び位置を保ち、比較欄の先頭は受注台帳にそろえる。
+      groups.set(pair[0].key,[order,quote]);
       groups.delete(pair[1].key);
     }
     return [...groups.values()];
@@ -120,11 +121,12 @@
 
   function caseGroup(items,render,tableHead='',salesCheck=false) {
     if (items.length===1) return render(items[0]);
-    const first=items[0], branches=items.some(p=>label(p.customer)!==label(first.customer));
+    const first=items[0], customer=first.caseCustomer||first.customer;
+    const branches=items.some(p=>label(p.caseCustomer||p.customer)!==label(customer));
     const list=items.map(p=>{
       const tag=p.source==='見積' ? '見積 №'+(p.receiptNumber||'未登録') :
         (p.sourceMissing || p.archived) ? '受注の控え' : '受注台帳';
-      const info=[tag,branches && p.customer,p.receivedDate && '受付 '+p.receivedDate,
+      const info=[tag,branches && p.source==='見積' && p.customer,p.receivedDate && '受付 '+p.receivedDate,
         p.outcome==='見積' && p.quoteDeadline && '期限 '+p.quoteDeadline,
         p.erection && '上棟 '+p.erection,p.stage,p.cad && 'CAD '+p.cad,
         salesCheck && (p.salesRecorded?'売上済':p.salesInputExempt?'入力免除':'売上未確認')].filter(Boolean);
@@ -132,11 +134,12 @@
         (p.activity?.unread?'<strong class="case-update-dot"> 変更あり</strong>':'')+'</span>';
     }).join('');
     const rows=items.map(p=>render(p)).join('');
-    const title=(branches?'':first.customer+' ／ ')+first.site;
+    const title=customer+' ／ '+first.site;
+    const badge=branches ? '見積と受注（未連携）' : '同名 '+items.length+'件';
+    const hint=branches ? '開いて受注台帳と見積を確認' : '別々の記録です。開いて各案件を確認';
     const html='<details class="case-same"><summary><strong>'+esc(title)+'</strong>　'+
-      '<span class="pill">同名 '+items.length+'件</span>'+list+
-      '<span class="small">'+(branches?'支店表記が異なる未連携の記録です。':'別々の記録です。')+
-      '開いて各案件を確認</span></summary>'+
+      '<span class="pill">'+badge+'</span>'+list+
+      '<span class="small">'+hint+'</span></summary>'+
       (tableHead?'<table class="overview-table">'+tableHead+'<tbody>'+rows+'</tbody></table>':rows)+'</details>';
     return tableHead?'<tr><td colspan="6">'+html+'</td></tr>':html;
   }
