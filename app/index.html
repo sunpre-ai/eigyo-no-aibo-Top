@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="plan-number-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-quickplan-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -59,6 +59,15 @@ button[data-progress-saved]{background:#176551;color:#fff}
 <link rel="stylesheet" href="./release-notes.css">
 <script src="./release-notes-data.js"></script>
 <script src="./release-notes.js"></script>
+<style>
+.quick-quote-panel{margin:10px 0;padding:14px;border:1px solid #99c7b2;border-radius:12px;background:#f3faf6;overflow-wrap:anywhere}
+.quick-quote-panel[hidden]{display:none}
+.quick-quote-panel .quick-quote-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:8px}
+.quick-quote-panel label{display:block;min-width:0;margin:6px 0}
+.quick-quote-panel :is(input,select){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.quick-quote-panel :is(.row,.deadline-shortcuts){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick-quote-panel summary{cursor:pointer;padding:8px 0}
+</style>
 </head><body class="pwa-workspace"><header class="pwa-topbar"><span class="pwa-brand">営業の相棒</span>
       <div id="pwa-context" class="pwa-test-context" hidden>隔離試験環境</div>
       <div id="pwa-header-tools" class="pwa-header-tools"><button type="button" id="pwa-settings" aria-expanded="false">設定</button></div>
@@ -1042,10 +1051,90 @@ function quotePropertyCards(quotes, calendar, unread=quoteUnreadReceipts()){
       floorAction+
       (data.quoteBoard?.trash?.[p.id]?.canChange && !data.adminPreview && !data.readOnlyReview ? '<button type="button" data-quote-remove="'+escape(p.id)+'">削除済みに移す</button>' : '')+
       quoteReceiptCadPicker(p)+(shared && !teamControl ? '' :
-      '<div class="row">'+quoteScheduleButtons(p,shared,events,calendar)+
+      '<div class="row">'+quickQuoteButton(p,version)+quoteScheduleButtons(p,shared,events,calendar)+
       '<button type="button" data-case="'+escape(p.id)+'">案件・確認内容を開く</button></div>')+'<details data-quote-card-details="'+escape(p.id)+'"><summary>受付・進捗の詳細</summary></details></article>';
   }).join('');
 }
+function nextQuotePlanLabel(version){
+  const n=Number(version)+1;
+  return 'プラン'+(n<=20?String.fromCodePoint(0x245f+n):n);
+}
+function canQuickQuote(p){
+  if(!p || !data.quoteBoard?.autoReceiptNumbers || globalThis.aiboOperations?.productionRead || data.adminPreview || data.readOnlyReview ||
+     data.quoteBoard.trash?.[p.id]?.deleted || p.cancelled || !p.sales || p.source!=='見積' ||
+     p.outcome!=='見積' || p.archived || p.sourceMissing || p.linkedId)return false;
+  return canRequestRequote(p) || (role==='CAD' && data.user.name==='水金' &&
+    data.user.quoteTeamControl && data.user.roles.includes('管理者'));
+}
+function quickQuoteButton(p,version){
+  if(!canQuickQuote(p) || !Number.isSafeInteger(Number(version)) || Number(version)<1)return '';
+  return '<button type="button" class="primary" data-next-plan="'+escape(p.id)+'" data-plan-version="'+escape(version)+'" aria-expanded="false">'+nextQuotePlanLabel(version)+'で受付</button>';
+}
+function quickQuoteProject(button){
+  if(tab!=='quotes' || !button?.isConnected)return null;
+  const p=quoteBoardProjects(visible()).find(x=>x.id===button.dataset.nextPlan);
+  return canQuickQuote(p) && Number(p.quoteVersion || p.quoteVersions?.at(-1)?.number || 1)===Number(button.dataset.planVersion)?p:null;
+}
+function quickQuotePanel(p,version){
+  const label=nextQuotePlanLabel(version);
+  const people=new Map((data.quoteAssignmentPeople?.cad || data.quoteCadPeople || []).map(x=>[x.alias,x.name]));
+  if(p.cad && !people.has(p.cad))people.set(p.cad,p.cad);
+  return '<form data-quick-quote="'+escape(p.id)+'" class="quick-quote-panel">'+
+    '<strong>'+escape(p.customer)+' ／ '+escape(p.site)+'　'+label+'</strong>'+
+    '<p class="small">前回の受付番号 '+escape(p.receiptNumber||'未設定')+' は履歴に残ります。受付時に新しい番号を発行します。</p>'+
+    '<div class="quick-quote-fields"><div><label>見積期限<input name="deadline" type="date" required min="'+escape(data.today)+'"></label>'+
+    '<div class="deadline-shortcuts" aria-label="今日からの見積期限"><button type="button" data-plan-days="1">明日</button><button type="button" data-plan-days="3">3日後</button><button type="button" data-plan-days="7">1週間後</button></div></div>'+
+    '<label>担当CAD<select name="cad" required><option value="">選択してください</option>'+
+    [...people].map(([alias,name])=>'<option value="'+escape(alias)+'" '+(alias===p.cad?'selected':'')+'>'+escape(name)+'</option>').join('')+'</select></label></div>'+
+    '<label>変更内容（任意）<input name="note" maxlength="470" placeholder="例　間取りを変更"></label>'+
+    '<details><summary>新しい階数・坪数・仕様・図面を入力（任意）</summary>'+
+    '<p class="small">前のプランの数値・仕様は引き継ぎません。</p>'+
+    '<div class="quick-quote-fields"><label>階数<input name="floor" maxlength="50"></label><label>坪数<input name="area" maxlength="50"></label></div>'+
+    '<label>仕様<input name="spec" maxlength="300"></label><label>図面の共有リンク<input name="drawing" type="url" pattern="https://.+" maxlength="500"></label></details>'+
+    '<div class="row"><button class="primary" type="submit">新しい番号で受付</button><button type="button" data-plan-close>閉じる</button></div></form>';
+}
+document.addEventListener('click',e=>{
+  const target=e.target.closest('#quote-property-list [data-next-plan], [data-quick-quote] [data-plan-days], [data-quick-quote] [data-plan-close]');
+  if(!target || busy)return;
+  const card=target.closest('.quote-property'), button=card.querySelector('[data-next-plan]');
+  const p=quickQuoteProject(button);
+  if(!p)return message('物件の状態が変わりました。案件データを更新してください。');
+  let form=card.querySelector('[data-quick-quote]');
+  if(target.dataset.planDays){
+    form.elements.deadline.value=salesQuoteDeadline(Number(target.dataset.planDays));
+    return;
+  }
+  if(!form){
+    button.parentElement.insertAdjacentHTML('afterend',quickQuotePanel(p,button.dataset.planVersion));
+    form=card.querySelector('[data-quick-quote]');
+  }else form.hidden=!form.hidden;
+  button.setAttribute('aria-expanded',String(!form.hidden));
+  if(form.hidden)button.focus();else form.scrollIntoView({block:'nearest'});
+});
+async function saveQuickQuote(form,button){
+  const p=quickQuoteProject(button);
+  if(!p || form.dataset.quickQuote!==p.id)throw Error('物件の状態が変わりました。案件データを更新してください。');
+  const version=Number(button.dataset.planVersion),label=nextQuotePlanLabel(version);
+  const input=Object.fromEntries(new FormData(form)),note=input.note.trim();
+  input.reasons=['その他'];
+  input.note=label+(note?' ／ '+note:'');
+  const result=await rpc('requestRequote',token,p.id,input,version);
+  button.disabled=true;
+  const notice=label+'を受け付けました。'+(result?.receiptNumber?'受付番号 '+result.receiptNumber+'。':'');
+  form.textContent=notice;
+  try{await load();}catch(_){message(notice+'再登録せず「案件データを更新」で確認してください。');return;}
+  message(notice);
+}
+document.addEventListener('submit',e=>{
+  const form=e.target;
+  if(!form.hasAttribute?.('data-quick-quote'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(busy)return;
+  const button=form.closest('.quote-property').querySelector('[data-next-plan]');
+  if(!button || button.disabled)return;
+  void task(()=>saveQuickQuote(form,button),'次のプランを受け付けています',{keepView:true});
+},true);
+
 document.addEventListener('toggle', e => {
   const box=e.target;
   if (!box.open || !box.isConnected || box.children.length>1) return;
@@ -5500,7 +5589,7 @@ function pwaDraftFormId(form){
   return form.getAttribute?.('id')??form.id;
 }
 function pwaFormDraft(form,requireAuthorization=true){
-  if(form?.hasAttribute('data-entry-preview')||form?.hasAttribute('data-restore-quote'))return null;
+  if(form?.hasAttribute('data-entry-preview')||form?.hasAttribute('data-restore-quote')||form?.hasAttribute('data-quick-quote'))return null;
   if(!form?.closest('#content')||form.matches('#daily-date-form,#cad-month-form,#sales-month-form,[data-case-progress],form:has(input[type="file"])'))return null;
   const current=window.aiboViewNotebookState?.authorized();
   const identity=Object.entries(form.dataset).find(([name,value])=>value&&
