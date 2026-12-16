@@ -1,0 +1,17 @@
+{
+  "id": "top/receipt-six-20261216",
+  "date": "2026-12-16",
+  "title": "見積受付票をA4縦1枚に12件まで印刷できます",
+  "changes": [
+    "用紙の左側に2列6段で並べ、上端にも薄い切り取り線を付けました。",
+    "印刷済みの整理と再印刷も12件ずつ選べます。"
+  ],
+  "action": "印刷後は、実際に印刷した最後の物件を選んでください。",
+  "requires": [], "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "app/quote-receipts.js",
+    "tests/quote-receipt-links.test.cjs"
+  ]
+}
