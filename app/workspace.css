@@ -339,3 +339,15 @@
 .case-same-item{display:block;margin:8px 0;padding:5px 0;border-top:1px solid #d8e6e0;font-size:14px;line-height:1.55;color:#263d38}
 .case-same[open]{grid-column:1/-1}
 .case-same[open]>article,.case-same[open]>table{margin-top:10px}
+
+.sos-month{min-width:0;margin:8px 0;border:1px solid #ccddd6;border-radius:10px;background:#fff;overflow-wrap:anywhere}
+.sos-month>summary,.sos-entry>summary{padding:11px 12px;line-height:1.5;cursor:pointer;font-size:14px;color:#174a3d}
+.sos-month>summary{background:#eff6f2;border-radius:inherit;font-weight:700}
+.sos-entry{border-top:1px solid #dde8e3;min-width:0}
+.sos-entry>summary{display:flex;align-items:center;gap:9px}
+.sos-entry>summary::before{content:'▸';flex:none}
+.sos-entry[open]>summary::before{content:'▾'}
+.sos-entry>summary span:first-child{flex:none;max-width:45%;color:#41675d}
+.sos-entry>summary span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sos-entry>article{margin:0 8px 8px;overflow-wrap:anywhere}
+.sos-month summary:focus-visible{outline:2px solid #16664e;outline-offset:-3px}
