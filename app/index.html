@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="progress-auto-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-requests-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1032,6 +1032,33 @@ document.addEventListener('toggle', e => {
   box.insertAdjacentHTML('beforeend','<div>'+body+'</div>');
   if (data.adminPreview || data.readOnlyReview) applyPreviewReadOnly();
 },true);
+// このブラウザでの表示設定。利用者名、案件ID、認証情報は保存しない。
+const quoteDisplayMemory = new Map();
+function quoteDisplayHash(parts) {
+  let h = 2166136261;
+  for (const c of JSON.stringify(parts)) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  return (h >>> 0).toString(36);
+}
+function quoteDisplayOption(key, value) {
+  const u = data.user;
+  if (!(u?.alias || u?.name) || data.adminPreview || data.readOnlyReview) return '';
+  const name = 'aibo.quote.'+quoteDisplayHash([u.alias,u.name])+'.'+key;
+  if (value === undefined) {
+    if (quoteDisplayMemory.has(name)) return quoteDisplayMemory.get(name);
+    try { return localStorage.getItem(name) || ''; } catch { return ''; }
+  }
+  try {
+    if (value) localStorage.setItem(name,value); else localStorage.removeItem(name);
+    quoteDisplayMemory.delete(name);
+  } catch {
+    quoteDisplayMemory.set(name,value);
+    message('ブラウザに保存できないため、設定はこの画面を開いている間だけ有効です。');
+  }
+}
+function quotePinnedSort() {
+  const value = quoteDisplayOption('sort');
+  return ['today','deadline','priority','newest','oldest'].includes(value) ? value : '';
+}
 const quoteListDefaults={search:'',stage:'',cad:'',sales:'',tag:'',extraTags:[],orders:false,sort:'today'};
 let quoteListContext='', quoteListFilter={...quoteListDefaults}, quoteListCalendar=null;
 
@@ -1194,16 +1221,21 @@ document.addEventListener('change',async e=>{
   },'見積の優先度を保存しています',{keepView:true});
 });
 document.addEventListener('input', e=>{
+  if (e.target.dataset.quoteLock !== undefined) {
+    quoteDisplayOption('sort',e.target.checked ? quoteListFilter.sort : '');
+    return;
+  }
   const field=e.target.dataset.quoteListFilter;
   if (!Object.hasOwn(quoteListDefaults,field)) return;
   quoteListFilter[field]=field==='orders'?e.target.checked:e.target.value;
+  if (field==='sort' && quotePinnedSort()) quoteDisplayOption('sort',quoteListFilter.sort);
   const rows=renderQuoteListRows(quoteBoardProjects(visible()),quoteListCalendar);
   $('quote-property-results').innerHTML=rows.html;
   $('quote-property-count').textContent=rows.count+'件';
 });
 function legacyQuotePage(ps,calendar){
   const scope=JSON.stringify([token,role,previewSelection?.alias]);
-  if(quoteListContext!==scope){quoteBrush='';quoteTagMode='filter';quoteNewLabel='';quoteTagUndo=null;quoteListContext=scope;quoteListFilter={...quoteListDefaults};}
+  if(quoteListContext!==scope){quoteBrush='';quoteTagMode='filter';quoteNewLabel='';quoteTagUndo=null;quoteListContext=scope;quoteListFilter={...quoteListDefaults,sort:quotePinnedSort()||quoteListDefaults.sort};}
   quoteListCalendar=calendar;
   const active=p=>!data.quoteBoard?.trash?.[p.id]?.deleted;
   const board=quoteBoardProjects(ps).filter(active);
@@ -1220,6 +1252,7 @@ function legacyQuotePage(ps,calendar){
     '<label>並べ替え<select data-quote-list-filter="sort">'+
     [['today',quotePersonalReceipts()?'未確認を上に・期限順':'本日受付を上に・期限順'],['deadline','見積期限が近い順'],['priority','優先度が高い順（高・中・低）'],['newest','受付が新しい順'],['oldest','受付が古い順']].map(([value,label])=>
       '<option value="'+value+'" '+(quoteListFilter.sort===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+    (data.adminPreview || data.readOnlyReview ? '' : '<label class="quote-lock" title="このブラウザで次回も同じ並び順にします"><input type="checkbox" data-quote-lock '+(quotePinnedSort()?'checked':'')+'>この順で固定</label>')+
     '<label><input type="checkbox" data-quote-list-filter="orders" '+(quoteListFilter.orders?'checked':'')+'>受注済みも表示</label></div>'+
     '<div data-quote-schedule-warning>'+quoteScheduleWarning(calendar)+'</div>'+
     quoteTagBar()+quoteCardLegend()+'<div id="quote-property-results">'+rows.html+'</div>'+quoteTrashPanel()+'</section>'+
@@ -2073,6 +2106,10 @@ document.addEventListener('click', async e => {
   .quote-calendar-chip[data-work-state="伏図のみ完了"],.quote-calendar-legend .drawing-key{background:#fff1cd;border:1px solid #c68e2a;color:#624107}
   .quote-calendar-chip[data-work-state="積算完了"],.quote-calendar-legend .estimate-key{background:#dbeaff;border:1px solid #749acb;color:#153e70}
   .quote-flat-mark{display:inline-block;padding:.1em .38em;border-radius:5px;color:#fff;background:#674396;font-size:.8rem;font-weight:700}
+  .quote-drawing-option{display:inline-flex;align-items:center;gap:.35em;min-height:42px;margin-left:6px;cursor:pointer}
+  .quote-drawing-option input,.quote-controls .quote-lock input{width:18px;height:18px;min-height:0;accent-color:#215743}
+  .quote-controls .quote-lock{display:inline-flex;align-items:center;gap:.4em;min-height:44px;cursor:pointer}
+  .quote-flat-mark.quote-drawing-mark{background:#135c70;color:white}
   .quote-calendar-chip summary :is(.quote-flat-mark,.quote-new-badge){margin:2px 3px 0 0;white-space:nowrap}
   .quote-work-label{display:block;margin-top:6px;font-weight:600}
   .quote-work-label select{display:block;width:100%;min-width:0;padding:3px;font-size:13px}
@@ -2090,7 +2127,7 @@ document.addEventListener('click', async e => {
       calendarRevision = 0,
       busy = false,
       range = '',
-      calendarMode = 'week',
+      calendarMode = 'month',
       calendarEditing = true,
       loadedWindow = '',
       search = '',
@@ -2327,6 +2364,8 @@ document.addEventListener('click', async e => {
     function officeChipBody(event, editable, time, monthDeadline, workId, marks) {
       if (workId && !marks) marks = officeMarks();
       const flat = workId && marks.flat.has(workId) ? '<span class="quote-flat-mark">平屋</span>' : '';
+      const drawing = workId && /^【伏図のみ】(?:\r?\n|$)/.test(data.quoteBoard?.remarks?.[workId] || '')
+        ? '<span class="quote-flat-mark quote-drawing-mark">伏図のみ</span>' : '';
       const unread = workId && marks.unread?.has(workId);
       const badge = unread ? '<span class="quote-new-badge" data-receipt-mark>NEW</span>' : '';
       const title = event.title || (event.allDay ? '終日予定' : '予定');
@@ -2347,7 +2386,7 @@ document.addEventListener('click', async e => {
       const progress = workId ? '<small class="quote-work-status">' + quoteWorkLabel(workId) + '</small>' : '';
       const confirmRead = unread ? '<button type="button" data-receipt-mark data-quote-read="' + esc(workId) +
         '" aria-label="' + esc(site) + 'の受付を確認しました">確認しました</button>' : '';
-      return '<summary>' + esc(summary) + submitted + customer + flat + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
+      return '<summary>' + esc(summary) + submitted + customer + flat + drawing + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
         esc(dates) + (monthDeadline ? '<strong>提出期限</strong>' + esc(monthDeadline) : '') +
         '<br>' + esc(name) + confirmRead + (workId ? quoteWorkControls(workId) : '') + (editable ? button('office-edit','予定を編集',event.id) : '') + '</div>';
     }
@@ -2529,6 +2568,7 @@ document.addEventListener('click', async e => {
         '<span><i aria-hidden="true" class="estimate-key"></i>青：積算完了</span>' +
         '<span><i aria-hidden="true" class="busy-key"></i>灰色の枠（ほかの予定あり）</span>' +
         '<span><b class="quote-flat-mark">平屋</b>平屋の物件</span>' +
+        '<span><b class="quote-flat-mark quote-drawing-mark">伏図のみ</b>伏図だけの依頼</span>' +
         (marks?.unread ? '<span><b class="quote-new-badge">NEW</b>自分が未確認の受付。物件を開いて「確認しました」を押すと消えます。</span>' : '') +
         (month ? '同じ日の見積は期限順です。作業日の物件名を押すと、作業時間と提出期限を確認できます。' : '予定を押すと種類と詳細が開きます。') + '</div>';
     }
@@ -2557,14 +2597,24 @@ document.addEventListener('click', async e => {
       if (!plan.started) return '<p class="quote-hint">見積受付の自動登録は初回の確認待ちです。</p>';
       const projects = new Map([...(data.quoteBoard?.rows || []), ...(data.projects || [])].map(p => [p.id,p]));
       const name = id => {const p=projects.get(id);return p ? esc(p.customer+' ／ '+p.site) : '';};
+      const seen = thirdNoticeReads();
       const notices = (plan.items || []).filter(v=>projects.has(v.id) &&
+        !(v.third && seen.size && seen.has(thirdNoticeKey(v))) &&
         !(v.reason === '期限を過ぎています' && projects.get(v.id).stage === '見積書提出' && !v.third)).map(v=>
-        '<li>'+ name(v.id)+' — '+(v.third ? esc(v.day)+' に登録した時点で見積作業が3件になりました' : '日程調整が必要：'+esc(v.reason))+'</li>');
+        '<li>'+ name(v.id)+' — '+(v.third ? esc(v.day)+' に登録した時点で見積作業が3件になりました'+
+          (data.user && !data.adminPreview && !data.readOnlyReview ?
+            ' <button type="button" data-quote-third="'+thirdNoticeKey(v)+'" aria-label="'+name(v.id)+'の3件の注意を確認しました">確認しました</button>' : '') : '日程調整が必要：'+esc(v.reason))+'</li>');
       const due = (plan.deadlines || []).filter(v=>projects.has(v.id)).sort((a,b)=>a.day.localeCompare(b.day)).map(v=>
         '<li>'+esc(v.day)+'　'+name(v.id)+'</li>');
       return (notices.length ? '<section class="quote-error" aria-label="見積の日程確認"><strong>見積の日程確認</strong><ul>'+notices.join('')+'</ul></section>' : '') +
         (due.length ? '<details><summary>この期間の提出期限（'+due.length+'件）</summary><ul>'+due.join('')+'</ul></details>' : '') +
         '<p class="quote-hint">新規受付の自動登録は設定済みです（10分ごと）。</p>';
+    }
+    function thirdNoticeKey(v) {
+      return quoteDisplayHash([v.day,v.id]);
+    }
+    function thirdNoticeReads() {
+      return new Set(data.user ? quoteDisplayOption('third').split('.').filter(Boolean) : []);
     }
     function officeCalendar(calendar = model?.tabCalendar) {
       if (!calendar) return '';
@@ -2897,7 +2947,7 @@ document.addEventListener('click', async e => {
         model = null;
         error = '';
         range = data.today;
-        calendarMode = 'week';
+        calendarMode = 'month';
         calendarEditing = true;
         loadedWindow = '';
         queueMicrotask(() => refresh(true));
@@ -3362,6 +3412,16 @@ document.addEventListener('click', async e => {
     document.addEventListener(
       'click',
       async (e) => {
+        const third = e.target.closest('[data-quote-third]');
+        if (third && !data.adminPreview && !data.readOnlyReview) {
+          const seen = thirdNoticeReads();
+          seen.add(third.dataset.quoteThird);
+          quoteDisplayOption('third',[...seen].slice(-180).join('.'));
+          const notice = third.closest('.quote-error');
+          third.closest('li').remove();
+          if (!notice.querySelector('li')) notice.remove();
+          return;
+        }
         const b = e.target.closest('[data-q]');
         if (!b) return;
         e.preventDefault();
@@ -3830,6 +3890,12 @@ function quoteSiteSpacing(value,keep = false) {
   if (automatic) return automatic;
   return String(value || '').trim().replace(/^([\p{Script=Han}々]+)[ 　]+([\p{Script=Han}々]+)$/u, '$1 $2');
 }
+// 共有備考の先頭に独立した行で記録し、営業のタグ権限や進捗を変えない。
+const quoteDrawingLine = '【伏図のみ】';
+function quoteDrawingNote(note, checked) {
+  if (!checked || /^【伏図のみ】(?:\r?\n|$)/.test(note)) return note;
+  return quoteDrawingLine + (note ? '\n' + note : '');
+}
 function quoteFlatFloor(value) {
   return /^(?:平屋(?:建て?)?|1階建て?|1F)$/i.test(String(value || '').normalize('NFKC').trim());
 }
@@ -3855,7 +3921,9 @@ function salesQuoteEntryPanel() {
     '<p class="small">既存の受注先から選べます。新しい受注先は直接入力できます。</p></div>' +
     '<div>' + input('site', '現場名（必須）', 'text', 'required maxlength="150" placeholder="例：山田 太郎邸"') +
     '<div class="quote-name-choices" aria-live="polite">'+quoteNameChoices(d.site,d.keepSite === d.site)+'</div>' +
-    '<button type="button" data-quote-flat aria-pressed="'+quoteFlatFloor(d.floor)+'">平屋</button></div>' +
+    '<button type="button" data-quote-flat aria-pressed="'+quoteFlatFloor(d.floor)+'">平屋</button> ' +
+    '<label class="quote-drawing-option"><input type="checkbox" data-quote-drawing-only ' +
+    (d.drawingOnly ? 'checked' : '') + '>伏図のみ</label></div>' +
     '<div>' + input('deadline', '見積期限（必須）', 'date', 'required min="'+escape(d.receivedDate)+'"') + '<div class="deadline-shortcuts" aria-label="本日からの見積期限の候補"><button type="button" data-sales-quote-days="1">明日</button><button type="button" data-sales-quote-days="3">3日後</button><button type="button" data-sales-quote-days="7">1週間後</button></div><p class="small">選んだ日付は変更できます。</p></div>' +
     (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
       '<option value="' + escape(p.alias) + '" ' + (d.cad === p.alias ? 'selected' : '') + '>' + escape(p.name) + '</option>').join('') + '</select></label>' ) +
@@ -3931,6 +3999,10 @@ document.addEventListener('compositionend', e => {
 function updateSalesQuoteDraft(e) {
   const form = e.target.closest('#sales-quote-entry-form');
   if (!form || !salesQuoteDraft) return;
+  if (e.target.dataset?.quoteDrawingOnly !== undefined) {
+    salesQuoteDraft.drawingOnly = e.target.checked;
+    return;
+  }
   const {name, value} = e.target;
   if (e.type === 'change' && salesQuoteDraft[name] === value) return;
   salesQuoteDraft[name] = value;
@@ -3964,6 +4036,14 @@ document.addEventListener('submit', e => {
   }
   const requestId = salesQuoteDraft.requestId, salesAlias = input.salesAlias;
   delete input.salesAlias;
+  if (salesQuoteDraft.drawingOnly) {
+    input.note = quoteDrawingNote((input.note || '').trim(),true);
+    if (input.note.length > 1000) {
+      message('「伏図のみ」を付けるには備考をあと' + (input.note.length-1000) + '文字短くしてください。');
+      e.target.elements.note.focus();
+      return;
+    }
+  }
   if (input.note?.trim()) input.shareRemark=true;
   task(async () => {
     const result = role !== '営業'
@@ -5309,16 +5389,21 @@ function pwaViewNotebookNames(current){
 function pwaStartQuoteCalendar(current){
   if(window.aiboQuoteTimingMode==='before'||window.aiboQuoteTimingMode==='fresh'||tab!=='home'||
      !data?.today||document.hidden||token!==current.session||role!==current.role||previewSelection||pwaListRefresh)return false;
-  const date=data.today,end=new Date(Date.parse(date+'T00:00:00Z')+7*86400000).toISOString().slice(0,10);
+  const [date,end]=pwaQuoteMonth(data.today);
   void pwaNotebookRead('getQuoteWorkspace',current.session,date,end).catch(()=>{});
   return true;
+}
+function pwaQuoteMonth(date){
+  const first=date.slice(0,7)+'-01', next=new Date(first+'T00:00:00Z');
+  next.setUTCMonth(next.getUTCMonth()+1);
+  return [first,next.toISOString().slice(0,10)];
 }
 async function pwaPrepareNotebookLookups(current,startedCalendar){
   if(!data?.today)return;
   const date=data.today,month=date.slice(0,7),reads=[];
-  const end=new Date(Date.parse(date+'T00:00:00Z')+7*86400000).toISOString().slice(0,10);
+  const [start,end]=pwaQuoteMonth(date);
   if(!startedCalendar && (tab!=='quotes'||window.aiboQuoteTimingMode==='before'))
-    reads.push(['getQuoteWorkspace',date,end]);
+    reads.push(['getQuoteWorkspace',start,end]);
   if(['営業','管理者'].includes(current.role)){
     reads.push(['getDailyReport',date],['getSalesMonthly',month],['getSalesMovementMonth',month]);
   }

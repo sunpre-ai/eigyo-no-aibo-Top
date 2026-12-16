@@ -1,0 +1,18 @@
+{
+  "id": "top/quote-requests-20261216",
+  "date": "2026-12-16",
+  "title": "見積用のカレンダーが月表示で開き、伏図のみの依頼を見分けられます",
+  "changes": [
+    "新規受付で「伏図のみ」にチェックすると、備考の先頭に【伏図のみ】が入り、カレンダーにも印が付きます。「伏図のみ完了」は従来どおり作業の進捗です。",
+    "見積物件の並べ替えで「この順で固定」を選ぶと、このブラウザで次回も選んだ順に表示されます。",
+    "作業が3件になった注意は「確認しました」で消せます。このブラウザで自分が確認した物件と日付だけが対象です。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-requests.test.cjs",
+    "tests/quote-read-timing.test.cjs"
+  ]
+}
