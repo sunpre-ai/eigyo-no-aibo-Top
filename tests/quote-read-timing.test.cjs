@@ -114,7 +114,7 @@ test('先読みと見積タブが通信を共有し、保存や権限変更を�
   const {c,calls,book}=create();
   assert.equal(c.pwaStartQuoteCalendar(scope),true);
   c.tab='quotes';
-  const read=()=>c.pwaNotebookRead('getQuoteWorkspace','t','2026-12-11','2026-12-18');
+  const read=()=>c.pwaNotebookRead('getQuoteWorkspace','t','2026-12-01','2027-01-01');
   const a=read();
   assert.equal(calls.length,1);
   book.authorized=()=>({...scope,lookupVersion:2});
