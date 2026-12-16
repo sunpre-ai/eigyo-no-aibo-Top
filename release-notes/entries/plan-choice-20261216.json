@@ -1,0 +1,19 @@
+{
+  "id": "top/plan-choice-20261216",
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/plan-choice.test.cjs",
+    "tests/quote-cad-leader.test.cjs"
+  ],
+  "date": "2026-12-16",
+  "title": "新規受付で過去の見積を選び、次のプランに進めます",
+  "changes": [
+    "受注先と現場名が一致する見積があると受付番号や日付が表示されます。続きのプランにするか、別物件として新しく受け付けるかを選べます。",
+    "元の見積が台帳にない場合は「プラン番号を手動指定」でプラン②以降から開始できます。受付番号は自動で発行されます。"
+  ],
+  "requires": [
+    "gas/plan-choice-20261216"
+  ]
+}
