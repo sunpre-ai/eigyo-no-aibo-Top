@@ -6,23 +6,35 @@ function quoteReceiptDocument(rows, esc) {
     return n >= 11 ? 'long' : n === 10 ? 'medium' : '';
   };
   const blanks = '<section class="empty" aria-hidden="true"></section>'.repeat(Math.max(0,10 - rows.length));
+  // 上半分は2行までを目安にする。長すぎる名称は折り目の下にも全文を印刷する。
+  const label = (value, width) => {
+    const chars = Array.from(String(value));
+    const long = chars.length > 2 * Math.floor(width / 7);
+    const name = long ? chars.slice(0, Math.floor(width / 9) - 1).join('') + '…' : value;
+    const count = Array.from(String(name)).length || 1;
+    const size = Math.min(12, Math.max(7, Math.floor(width * 4 / count) / 4));
+    return {name:esc(name), size, full:long ? esc(value) : ''};
+  };
   const tickets = rows.map(row => {
-    // 長い名称のときだけ、現場名と受注先名を票に収める。
-    const length = String(row.site).length + String(row.customer).length;
-    const size = length > 170 ? 'dense' : length > 95 ? 'compact' : length > 60 ? 'small' : '';
-    return '<article><div><b>' + esc(row.number) + '</b><small class="' + dateSize(row.received) + '">' +
-      esc(row.received) + '</small></div><div class="site ' + size + '"><strong>' + esc(row.site) + '</strong>' +
-      (row.singleStory === true ? '<span class="flat">平屋</span>' : '') +
-      '</div><div class="' + size + '"><span>' + esc(row.customer) +
-      '</span><time>' + esc(row.deadline) + '</time></div></article>';
+    const flat = row.singleStory === true;
+    const site = label(row.site, flat ? 188 : 218);
+    const client = label(row.customer, 158);
+    const extra = site.full || client.full ? '<footer>' +
+      (site.full ? '<strong>' + site.full + '</strong>' : '') +
+      (client.full ? '<span>' + client.full + '</span>' : '') + '</footer>' : '';
+    return '<article><div class="head"><b>' + esc(row.number) + '</b><small class="' + dateSize(row.received) + '">' +
+      esc(row.received) + '</small></div><div class="site" style="--name-size:' + site.size + 'pt"><strong>' + site.name + '</strong>' +
+      (flat ? '<span class="flat">平屋</span>' : '') +
+      '</div><div class="client" style="--name-size:' + client.size + 'pt"><span>' + client.name +
+      '</span><time>' + esc(row.deadline) + '</time></div>' + extra + '</article>';
   }).join('');
   return `<!doctype html><html lang="ja"><meta charset="utf-8"><title>見積受付票</title>
 <style>
   @page{size:A4 portrait;margin:29mm 18mm 19mm}
   *{box-sizing:border-box}
-  body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:bold 12pt/1.2 "Yu Gothic","游ゴシック",Meiryo,sans-serif;color:#000}
-  article,.empty{min-width:0;border:.75pt solid #000}
-  div{display:grid;grid-template-columns:minmax(0,1fr) 64pt;min-height:22.08pt;align-items:center}
+  body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:bold 12pt/1.08 "Yu Gothic","游ゴシック",Meiryo,sans-serif;color:#000}
+  article,.empty{min-width:0;padding-top:2pt}
+  div{display:grid;grid-template-columns:minmax(0,1fr) 64pt;align-items:center}
   b{font-size:18pt}
   b,strong,span{min-width:0;overflow-wrap:anywhere}
   b,span,.site{padding-left:11.5pt}
@@ -32,20 +44,23 @@ function quoteReceiptDocument(rows, esc) {
   .medium{font-size:10pt}
   .long{font-size:9pt}
   span{color:#0070c0}
-  .small{font-size:10pt}
-  .compact{font-size:8pt}
-  .dense{font-size:6.25pt}
-  .site{display:flex;gap:.5em;padding-right:3pt}
-  .flat{flex:none;border:1.5pt solid currentColor;padding:.05em .3em;color:#000;line-height:1.15;font-size:.9em;white-space:nowrap}
+  .head{min-height:21pt}
+  .client{min-height:16pt}
+  .site strong,.client span{font-size:var(--name-size)}
+  .site{min-height:17pt;display:flex;gap:.5em;padding-right:3pt}
+  .flat{flex:none;border:1.25pt solid currentColor;padding:.05em .3em;color:#000;line-height:1.15;font-size:10.5pt;white-space:nowrap}
+  footer{padding:4pt 5pt 0;font-size:6pt}
+  footer strong,footer span{display:block;padding:0}
   @media screen{body{background:#edf3ef;gap:8px;padding:8px}article{background:white;min-height:132.5pt}.empty{display:none}}
   @media screen and (max-width:680px){body{grid-template-columns:1fr}}
   @media screen and (max-width:340px){b{font-size:15pt}b,span,.site{padding-left:4pt}}
-  /* ExcelのA4出力を実測。6行で1票、隣り合う票の罫線は1本だけにする。 */
+  /* 1票の寸法は維持し、空き票を含めて右列の左辺と2段目以降の上辺だけで切り取り線を作る。 */
   @media print{
     body{position:relative;left:-.75pt;width:483.75pt;margin:0 auto;grid-auto-rows:132.5pt;print-color-adjust:exact}
-    article,.empty{border-right:0;border-bottom:0;break-inside:avoid}
-    :nth-child(even):is(article,.empty){border-right:.75pt solid #000}
-    :nth-last-child(-n+2):is(article,.empty){border-bottom:.75pt solid #000}
+    article,.empty{position:relative;break-inside:avoid}
+    footer{position:absolute;top:50%;left:0;right:0}
+    :nth-child(even):is(article,.empty){border-left:.75pt dotted #aaa}
+    :nth-child(n+3):is(article,.empty){border-top:.75pt dotted #aaa}
   }
 </style><body>${tickets}${blanks}</body></html>`;
 }
