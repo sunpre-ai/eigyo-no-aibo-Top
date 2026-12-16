@@ -10,3 +10,9 @@ test('水金の担当決めはCAD選択だけで営業や金額の入力を出�
 test('他CADと閲覧プレビューには担当決めを表示しない',()=>{assert.equal(ui('CAD',false).quoteAssignmentPanel(quote),'');const c=ui();c.data.adminPreview={};assert.equal(c.quoteAssignmentPanel(quote),'');assert.equal(c.quoteCadAssignmentHome([]),'');});
 test('自分の案件一覧に未取得でも担当決め一覧と通知から案件へ進める',()=>{const c=ui();assert.match(c.quoteCadAssignmentHome([]),/架空会社.*架空現場/);assert.match(c.quoteCadAssignmentHome([]),/data-case="Q-test"/);assert.match(c.notificationItem({id:'quote-cad-leader:Q-test',caseId:'Q-test',subject:'担当決め依頼',body:'架空の通知',at:'2026-11-27',unread:true,mailStatus:'未送信'}),/data-case="Q-test"/);assert.match(source,/innerHTML=quoteCadAssignmentHome\(visible\(\)\)\+todayWorkHome/);});
 test('営業登録は水金の担当決めを案内し、CAD決定は専用APIへ送る',()=>{assert.match(source,/data.quoteCadAssignmentByLeader \? '<p>担当CADは水金さんが決定/);assert.match(source,/rpc\('saveQuoteCadAssignment',token,f.dataset.quoteAssignment,\{cad:v.cad.value\}/);});
+
+test('担当決め待ちのプラン番号が一致する場合だけ新規受付からの途中版に担当を付けられる',()=>{
+ const c=ui();c.data.quoteCadAssignmentRequests[0].intakeVersion=3;
+ assert.match(c.quoteAssignmentPanel({...quote,quoteVersion:3}),/data-quote-cad-assignment/);
+ assert.equal(c.quoteAssignmentPanel({...quote,quoteVersion:2}),'');
+});

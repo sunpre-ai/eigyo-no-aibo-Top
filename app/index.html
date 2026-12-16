@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-quickplan-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="plan-choice-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -60,6 +60,12 @@ button[data-progress-saved]{background:#176551;color:#fff}
 <script src="./release-notes-data.js"></script>
 <script src="./release-notes.js"></script>
 <style>
+.intake-plan{background:#f3faf6;border:1px solid #a5cbba;padding:11px;border-radius:12px;overflow-wrap:anywhere;grid-column:1/-1}
+.intake-plan .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.intake-plan button[aria-pressed="true"]{background:#216950;color:white;border-color:#216950}
+.intake-plan .intake-match{padding:10px;background:white;border-radius:9px;margin:8px 0;border:1px solid #c6ddd2}
+.intake-plan .intake-match button{display:block;width:100%;margin-top:7px}
+.intake-plan p{margin:6px 0}
 .quick-quote-panel{margin:10px 0;padding:14px;border:1px solid #99c7b2;border-radius:12px;background:#f3faf6;overflow-wrap:anywhere}
 .quick-quote-panel[hidden]{display:none}
 .quick-quote-panel .quick-quote-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:8px}
@@ -457,7 +463,7 @@ function quoteCadAssignmentHome(ps){
 }
 function quoteAssignmentPanel(p){
  const people=data.quoteAssignmentPeople,leader=role==='CAD'&&people?.canAssignCad;
- if((role!=='管理者'&&!leader)||data.adminPreview||p.source!=='見積'||p.outcome!=='見積'||p.linkedId||p.archived||p.sourceMissing||(leader&&!canControlTeamQuote(p)&&((p.quoteVersion||1)!==1||!data.quoteCadAssignmentRequests?.some(x=>x.id===p.id))))return '';
+ if((role!=='管理者'&&!leader)||data.adminPreview||p.source!=='見積'||p.outcome!=='見積'||p.linkedId||p.archived||p.sourceMissing||(leader&&!canControlTeamQuote(p)&&!data.quoteCadAssignmentRequests?.some(x=>x.id===p.id && (x.intakeVersion||1)===(p.quoteVersion||1))))return '';
  if(!people)return '';
  const options=(list,current,empty)=>'<option value="">'+empty+'</option>'+(!list.some(x=>x.alias===current)&&current?'<option value="'+escape(current)+'" selected disabled>現在：'+escape(current)+'（設定を確認）</option>':'')+list.map(x=>'<option value="'+escape(x.alias)+'" '+(x.alias===current?'selected':'')+'>'+escape(x.name)+'</option>').join('');
  return '<section class="panel quote-assignment"><h3>'+ (leader?'📐 CAD担当を決定':'👥 営業・CAD担当の設定／変更')+'</h3><p>現在：営業 '+escape(p.sales||'未設定')+' ／ CAD '+escape(p.cad||'未設定')+'</p><form data-quote-assignment="'+escape(p.id)+'" '+(leader?'data-quote-cad-assignment':'')+'><input type="hidden" name="expected" value="'+escape(JSON.stringify({sales:p.sales||'',cad:p.cad||'',version:p.quoteVersion||1}))+'">'+(leader?'':'<label>営業担当<select name="sales" required>'+options(people.sales,p.sales,'営業を選択してください')+'</select></label>')+'<label>CAD担当<select name="cad" '+(leader?'required':'')+'>'+options(leader?(people.cadForLeader||people.cad):people.cad,p.cad,leader?'担当CADを選択してください':'未割り当て')+'</select></label><p class="small">'+(leader?(p.cad?'この見積のCAD担当を変更できます。':'選んだCAD担当に見積依頼を通知します。'):'担当だけを管理台帳へ保存します。')+'見積の版・金額・完了状態・過去の実績は変わりません。</p><button class="primary">'+(leader?(p.cad?'CAD担当を保存する':'CAD担当を決定して依頼する'):'担当を保存する')+'</button></form></section>';
@@ -4022,6 +4028,69 @@ function quoteDrawingNote(note, checked) {
 function quoteFlatFloor(value) {
   return /^(?:平屋(?:建て?)?|1階建て?|1F)$/i.test(String(value || '').normalize('NFKC').trim());
 }
+// 表示用の絞り込みや並べ替えを経由せず、既に取得した閲覧可能な見積だけから探す。
+function intakePlanMatches(d){
+  const key=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  const company=v=>key(String(v||'').normalize('NFKC').replace(/株式会社|有限会社|合同会社|合資会社|合名会社|\((?:株|有|同|資|名)\)/g,''));
+  const customer=company(d.customer),site=key(d.site);
+  if(!customer || !site)return [];
+  const sales=role==='営業'?data.user.alias:d.salesAlias;
+  const found=new Map();
+  for(const p of [...(data.projects||[]),...(data.quoteBoard?.rows||[])]){
+    if(!p.id || p.source!=='見積' || data.quoteBoard?.trash?.[p.id]?.deleted || found.has(p.id) ||
+       key(p.site)!==site || company(p.customer)!==customer)continue;
+    const number=Number(p.quoteVersion||p.quoteVersions?.at(-1)?.number||1);
+    const reason=p.cancelled||p.archived||p.sourceMissing?'保管・終了':p.linkedId||p.outcome==='受注'?'受注済み':
+      p.outcome!=='見積'?'失注・終了':!sales?'担当営業を選択してください':sales!==p.sales?'担当営業が異なります':
+      role==='CAD'&&!data.user.roles?.includes('管理者')?'担当営業・管理者から受付できます':
+      !Number.isSafeInteger(number)||number<1||number>=9999?'プラン番号を確認してください':'';
+    found.set(p.id,{p,number,reason});
+  }
+  return [...found.values()].sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||String(b.p.receivedDate).localeCompare(String(a.p.receivedDate)));
+}
+function intakePlanLabel(n){
+  return 'プラン'+(n>0&&n<=20?String.fromCodePoint(0x245f+n):n);
+}
+function intakePlanPanel(d){
+  const matches=intakePlanMatches(d);
+  const choice=d.planChoice,manual=choice==='manual';
+  const option=(value,title,attrs='')=>'<button type="button" data-intake-choice="'+escape(value)+'" '+attrs+' aria-pressed="'+(choice===value)+'">'+escape(title)+'</button>';
+  return '<strong>受付プラン</strong>'+
+    (matches.length?'<p>同じ受注先・現場名の見積があります。元の受付番号を確認してください。</p>':'')+
+    matches.map(({p,number,reason})=>'<div class="intake-match"><b>受付 '+escape(p.receiptNumber||'番号未設定')+' ・ '+escape(intakePlanLabel(number))+'</b><br>'+
+      escape(p.customer)+' ／ '+escape(p.site)+'<br><small>'+escape(p.receivedDate||'日付未設定')+'　営業 '+escape(p.sales||'未設定')+' ／ CAD '+escape(p.cad||'未定')+'</small>'+
+      (reason?'<p class="small">'+escape(reason)+'</p>':option('prev:'+p.id,'この続きで'+intakePlanLabel(number+1),'data-next-number="'+(number+1)+'"'))+'</div>').join('')+
+    '<div class="row">'+option('new',matches.length?'別物件として新規受付':'新規（プラン①）')+option('manual','プラン番号を手動指定')+'</div>'+
+    (manual?'<label>プラン番号（②以降）<input type="number" name="manualNumber" min="2" max="9999" step="1" required value="'+escape(d.manualNumber??2)+'"></label><p class="small">元の見積が台帳にないときに使います。指定した番号から履歴を始めます。</p>':'')+
+    (choice?.startsWith('prev:')?'<p class="small">選んだ物件の履歴に続けて登録します。</p>':'')+
+    '<p class="small">受付番号はどの場合も自動で発行します。</p>';
+}
+function updateIntakePlan(form,reset=false){
+  const panel=form?.querySelector?.('[data-intake-panel]');
+  if(!panel||!salesQuoteDraft)return;
+  const d=salesQuoteDraft;
+  if(reset && d.planChoice!=='manual'){delete d.planChoice;delete d.planNext;}
+  panel.innerHTML=intakePlanPanel(d);
+  const submit=form.querySelector('[type="submit"]');
+  if(submit)submit.textContent=d.planChoice?.startsWith('prev:')?intakePlanLabel(d.planNext)+'で受付':d.planChoice==='manual'?'指定したプランで受付':'見積を登録する';
+}
+function applyIntakePlan(input,d){
+  delete input.manualNumber;
+  if(!data.quoteBoard?.autoReceiptNumbers)return true;
+  if(d.planChoice==='manual'){
+    const number=Number(d.manualNumber??2);
+    if(!Number.isSafeInteger(number)||number<2||number>9999)return false;
+    input.intakePlan={number};return true;
+  }
+  if(d.planChoice==='new')return true;
+  const matches=intakePlanMatches(input);
+  if(!d.planChoice)return !matches.some(x=>!x.reason);
+  const match=matches.find(x=>'prev:'+x.p.id===d.planChoice && !x.reason);
+  if(!match || match.number+1!==d.planNext)return false;
+  input.intakePlan={previousId:match.p.id,number:d.planNext};
+  return true;
+}
+
 function salesQuoteEntryPanel() {
   const context = JSON.stringify([token, data.user.alias, role, data.adminPreview?.alias || '', !!data.adminPreview, !!data.readOnlyReview]);
   if (salesQuoteContext !== context) { salesQuoteDraft = null; salesQuoteEntryOpen = false; salesQuoteCustomerConfirmed = ''; salesQuoteContext = context; }
@@ -4047,6 +4116,7 @@ function salesQuoteEntryPanel() {
     '<button type="button" data-quote-flat aria-pressed="'+quoteFlatFloor(d.floor)+'">平屋</button> ' +
     '<label class="quote-drawing-option"><input type="checkbox" data-quote-drawing-only ' +
     (d.drawingOnly ? 'checked' : '') + '>伏図のみ</label></div>' +
+    (automatic && !preview ? '<div class="intake-plan" data-intake-panel aria-live="polite">'+intakePlanPanel(d)+'</div>' : '')+
     '<div>' + input('deadline', '見積期限（必須）', 'date', 'required min="'+escape(d.receivedDate)+'"') + '<div class="deadline-shortcuts" aria-label="本日からの見積期限の候補"><button type="button" data-sales-quote-days="1">明日</button><button type="button" data-sales-quote-days="3">3日後</button><button type="button" data-sales-quote-days="7">1週間後</button></div><p class="small">選んだ日付は変更できます。</p></div>' +
     (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
       '<option value="' + escape(p.alias) + '" ' + (d.cad === p.alias ? 'selected' : '') + '>' + escape(p.name) + '</option>').join('') + '</select></label>' ) +
@@ -4059,12 +4129,19 @@ function salesQuoteEntryPanel() {
     '<p class="small">見積金額は担当営業と管理者が確認でき、CAD画面には表示されません。</p></details><details class="entry-options"><summary>' + (automatic || data.quoteBoard?.excelReceiptNumbers ? '受付日を変更する' : '受付日・受付番号を変更する') + '</summary><div class="grid">' + input('receivedDate', '受付日', 'date', 'required max="' + data.today + '"') + (automatic ? '' : data.quoteBoard?.excelReceiptNumbers ? '<p>受付番号はExcelで採番後に表示されます。</p>' : input('receiptNumber', '受付№（未定なら空欄）', 'text', 'maxlength="40"')) + '</div></details><div class="entry-actions"><button class="primary" type="submit" '+(preview?'disabled':'')+'>見積を登録する</button><button type="button" data-sales-quote-cancel>あとで続ける</button></div><p class="small">「あとで続ける」で閉じても、この画面を開いている間は入力内容を保持します。ページを再読み込みすると消えるため、入力中はそのままお使いください。</p></form>') + '</section>';
 }
 document.addEventListener('click', e => {
+  const plan=e.target.closest('#sales-quote-entry-form [data-intake-choice]');
+  if(plan && salesQuoteDraft && canCreateQuoteEntry() && !busy){
+    salesQuoteDraft.planChoice=plan.dataset.intakeChoice;
+    salesQuoteDraft.planNext=Number(plan.dataset.nextNumber)||0;
+    updateIntakePlan(plan.form);
+    return;
+  }
   const customerChoice = e.target.closest('[data-sales-quote-customer-choice]');
   if (customerChoice && canUseQuoteEntryForm() && salesQuoteDraft) {
     salesQuoteDraft.customer = customerChoice.dataset.salesQuoteCustomerChoice;
     salesQuoteCustomerConfirmed = '';
     const field = document.querySelector('#sales-quote-entry-form [name="customer"]');
-    if (field) { field.value = salesQuoteDraft.customer; field.focus(); }
+    if (field) { field.value = salesQuoteDraft.customer; field.focus();updateIntakePlan(field.form,true); }
     updateQuoteCustomerCheck();
   }
   if (e.target.closest('[data-sales-quote-customer-confirm]') && canUseQuoteEntryForm() && salesQuoteDraft) {
@@ -4116,6 +4193,7 @@ document.addEventListener('compositionend', e => {
   if (e.target.matches('#sales-quote-entry-form [name="site"]')) updateSalesQuoteDraft(e);
   if (e.target.matches('#sales-quote-entry-form [name="customer"]') && salesQuoteDraft) {
     salesQuoteDraft.customer=e.target.value;
+    updateIntakePlan(e.target.form,true);
     updateQuoteCustomerCheck();
   }
 });
@@ -4129,6 +4207,7 @@ function updateSalesQuoteDraft(e) {
   const {name, value} = e.target;
   if (e.type === 'change' && salesQuoteDraft[name] === value) return;
   salesQuoteDraft[name] = value;
+  if(!e.isComposing && ['site','salesAlias','customer'].includes(name))updateIntakePlan(form,true);
   if (name === 'site') {
     if (salesQuoteDraft.keepSite !== value) delete salesQuoteDraft.keepSite;
     form.querySelector('.quote-name-choices').innerHTML = e.isComposing ? '' : quoteNameChoices(value,salesQuoteDraft.keepSite === value);
@@ -4155,6 +4234,12 @@ document.addEventListener('submit', e => {
   input.site = quoteSiteSpacing(input.site,salesQuoteDraft.keepSite === input.site);
   if (similarQuoteCustomers(input.customer).length && salesQuoteCustomerConfirmed !== String(input.customer || '').trim()) {
     updateQuoteCustomerCheck(true);
+    return;
+  }
+  if(!applyIntakePlan(input,salesQuoteDraft)){
+    updateIntakePlan(e.target);
+    message('受付プランを選んでください。同名の別物件なら「別物件として新規受付」を選べます。');
+    e.target.querySelector('[data-intake-panel]')?.scrollIntoView({block:'center'});
     return;
   }
   const requestId = salesQuoteDraft.requestId, salesAlias = input.salesAlias;
