@@ -246,7 +246,8 @@
       preparedAt = Math.max(preparedAt, Number(at) || 0);
     }
     return Object.freeze({ poll, send, enqueue, pending, scheduleConflict, supports, usePrepared, sync,
-      availableSnapshot: () => accepting ? serverPreparedAt : 0 });
+      // 進捗一覧の更新時刻は、書き込み受付の可否とは別に現在の利用者の応答から読む。
+      availableSnapshot: () => sync() ? serverPreparedAt : 0 });
   }
 
   function scheduleReview(dialog, options) {

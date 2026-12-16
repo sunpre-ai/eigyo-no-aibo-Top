@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="receipt-inner-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="progress-auto-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -4357,7 +4357,7 @@ function pwaAcceptDashboard(snapshot,view,daily,started,lists,notebookScope){
     if(pwaLists?.scope!==scope)pwaLists={scope};
     pwaLists['detail:'+view.caseId]={value:snapshot,at:Date.now()};
   }
-  pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name,draftProof};
+  pwaLoadedView={key:pwaViewKey(view,snapshot.activeRole),scope,name:view.name,at:lists?.syncedAt||Date.now(),draftProof};
   if(view.name==='quotes'&&!snapshot.projectRowsUnavailable&&snapshot.quoteHistoryDeferred)
     pwaLoadedView.liveQuoteSince=Math.floor(performance.timeOrigin+started);
   if(draftProof?.denied)window.aiboViewNotebookState.discardCaseDrafts(view.caseId,notebookScope);
@@ -4636,7 +4636,7 @@ function pwaRestoreListView(view){
   next.schedulePriority=previous?.schedulePriority||mergeSchedulePrioritySnapshot(next.schedulePriority,nextSchedulePriorityRead(),!!next.adminPreview);
   pwaApplyConfirmedReports(next);
   data=next;
-  pwaLoadedView={key:pwaViewKey(view),scope,name:view.name,preparedDetail:view.name==='detail'};
+  pwaLoadedView={key:pwaViewKey(view),scope,name:view.name,at:record.at,preparedDetail:view.name==='detail'};
   $('project-data-warning').hidden=!next.projectRowsUnavailable;
   $('content').dataset.pwaView=view.name;
   $('content').dataset.pwaViewMs='0';
@@ -4971,6 +4971,11 @@ function pwaPersonalContext(){
 }
 let pwaSharedNotebook=null,pwaSharedNotebookCheck=null;
 async function pwaReadSharedNotebook(){
+  const scope=pwaDisplayScope();
+  await pwaFetchSharedNotebook();
+  if(scope===pwaDisplayScope())pwaQueueProgress();
+}
+async function pwaFetchSharedNotebook(){
   const revision=window.aiboNotebook?.availableSnapshot();
   if(!token||!data||document.hidden||previewSelection||data.adminPreview||data.readOnlyReview||
     window.aiboOperations.productionRead||!revision||
@@ -4983,6 +4988,11 @@ async function pwaReadSharedNotebook(){
     const snapshot=await rpc('getPwaPreparedLists',token,'','',request.role,'startup');
     if(pwaSharedNotebookCheck!==request||pwaDisplayScope()!==scope||snapshot?.role!==request.role||
       snapshot.home?.activeRole!==request.role||snapshot.cases?.activeRole!==request.role)return;
+    if(!Number.isFinite(snapshot.syncedAt)||snapshot.syncedAt<revision||
+        [snapshot.home,snapshot.cases].some(list=>list.projectRowsUnavailable||!Array.isArray(list.projects))){
+      pwaSharedNotebookCheck=null;
+      return;
+    }
     if(snapshot.syncedAt>Math.min(pwaLists?.home?.at||0,pwaLists?.cases?.at||0))
       pwaSharedNotebook={scope,snapshot};
   }catch(_){
@@ -4992,10 +5002,85 @@ async function pwaReadSharedNotebook(){
 function pwaApplySharedNotebook(view){
   if(!['home','overview','cases'].includes(view.name)||!pwaSharedNotebook||
     pwaSharedNotebook.scope!==pwaDisplayScope()||busy||window.aiboPersonalCompanion?.hasEdits())return;
+  if(pwaDetailFreshAfter.token===token&&pwaSharedNotebook.snapshot.syncedAt<=pwaDetailFreshAfter.at){
+    pwaSharedNotebook=null;
+    return;
+  }
   pwaStorePreparedLists(pwaSharedNotebook.snapshot,pwaSharedNotebook.scope);
   window.aiboNotebook?.usePrepared(pwaSharedNotebook.snapshot.syncedAt);
   pwaSharedNotebook=null;
 }
+// 取得済みの一覧だけを使う。営業・CAD・管理者の表示範囲は取得時のままにする。
+function pwaProgressSignature(snapshot){
+  const rows=(snapshot.projects||[]).filter(p=>p.source==='データ').map(p=>[
+    p.id,p.customer,p.site,p.sales,p.cad,p.orderArea,p.factoryFloor,p.shipping,p.erection,
+    p.spec,p.approval,p.initial,p.structural,p.secondary,p.complete,p.materialInstruction,
+    p.hardwareOrdered,p.timberSubmissionComplete,p.finalStatementSubmitted,p.archived,p.cancelled,p.sourceMissing,
+    p.erectionDone,p.salesRecorded,p.quoteOrderDetection?.quoteId
+  ]);
+  return JSON.stringify([snapshot.today,rows]);
+}
+let pwaProgressWaiting=false,pwaProgressTimer=null,pwaProgressIdleAfter=0;
+function pwaProgressEditing(){
+  if(window.aiboPersonalCompanion?.hasEdits()||window.aiboPersonalCompanion?.state().applying||
+    document.activeElement?.closest('input,textarea,select,[contenteditable="true"]')||
+    document.querySelector('dialog[open],[aria-modal="true"]:not(dialog):not([hidden])')||
+    window.getSelection()?.isCollapsed===false)return true;
+  const content=$('content');
+  return [...content.querySelectorAll('form')].some(form=>pwaDirtyDraftForms.has(form)||pwaRestoredDraftForms.has(form))||
+    !!content.querySelector('[data-progress-editing]');
+}
+function pwaProgressReady(){
+  if(!token||!data||previewSelection||data.adminPreview||data.readOnlyReview||
+    window.aiboOperations.productionRead||document.hidden)return false;
+  const view=pwaTargetView();
+  return ['home','overview','cases','overview-process'].includes(view.name)&&
+    pwaLoadedView?.key===pwaViewKey(view)&&pwaLoadedView.scope===pwaDisplayScope();
+}
+function pwaQueueProgress(){
+  if(pwaProgressTimer!==null||!pwaProgressReady())return;
+  pwaProgressWaiting=true;
+  const current=pwaLoadedView;
+  pwaProgressTimer=setTimeout(()=>{
+    pwaProgressTimer=null;
+    if(current===pwaLoadedView&&pwaProgressReady())pwaReflectProgress();
+  },Math.max(350,pwaProgressIdleAfter-Date.now()));
+}
+function pwaReflectProgress(){
+  if(busy||pwaListRefresh||dashboardLoadPromise||pwaPendingView||pwaProgressEditing()||
+    Date.now()<pwaProgressIdleAfter)return;
+  pwaProgressWaiting=false;
+  const view=pwaTargetView(),scope=pwaDisplayScope();
+  pwaApplySharedNotebook(view);
+  const record=pwaListRecord(view,scope),next=record?.value;
+  if(!record?.at||record.at<=(pwaLoadedView.at||0)||
+    (pwaDetailFreshAfter.token===token&&record.at<=pwaDetailFreshAfter.at)||
+    !next||next.activeRole!==role||next.adminPreview||next.readOnlyReview||
+    next.projectRowsUnavailable||!Array.isArray(next.projects)||
+    pwaProgressSignature(data)===pwaProgressSignature(next))return;
+  const top=window.scrollY,content=$('content');
+  const open=[...content.querySelectorAll('details[open]>summary')].map(s=>s.textContent);
+  if(!pwaRestoreListView(view))return;
+  render();
+  for(const s of content.querySelectorAll('details>summary')){
+    const index=open.indexOf(s.textContent);
+    if(index>=0){s.parentElement.open=true;open.splice(index,1);}
+  }
+  window.scrollTo({top,behavior:'instant'});
+}
+// 文字の変換中やスクロール中にカードを動かさない。未保存の欄はフォーカスを外しても保護する。
+for(const name of ['input','change'])document.addEventListener(name,event=>{
+  const el=event.target;
+  if(el.closest?.('#content')&&!el.closest('form')&&el.matches('textarea,input:not([type=radio]):not([type=checkbox]),[contenteditable="true"]'))
+    el.toggleAttribute('data-progress-editing',!!(el.value||el.textContent));
+},true);
+for(const name of ['pointerdown','keydown','scroll','focusout','close','compositionend'])
+  document.addEventListener(name,()=>{
+    pwaProgressIdleAfter=Date.now()+1400;
+    if(!pwaProgressWaiting)return;
+    if(pwaProgressTimer!==null){clearTimeout(pwaProgressTimer);pwaProgressTimer=null;}
+    pwaQueueProgress();
+  },{capture:true,passive:true});
 function pwaNotebookProgressState(p,who){
   const value=p[who==='営業'?'salesProgress':'cadProgress'];
   const pending=window.aiboNotebook?.pending(p.id,'caseProgress',who);
