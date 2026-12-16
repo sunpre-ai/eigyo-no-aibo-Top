@@ -1,72 +1,74 @@
 // 受付票専用の印刷文書。管理用の操作や一覧を印刷に含めない。
 function quoteReceiptDocument(rows, esc) {
-  // Excelの受付日欄と同じく、月日が2桁のときだけ文字を小さくする。
-  const dateSize = value => {
-    const n = String(value).trim().length;
-    return n >= 11 ? 'long' : n === 10 ? 'medium' : '';
-  };
-  const blanks = '<section class="empty" aria-hidden="true"></section>'.repeat(Math.max(0,10 - rows.length));
-  // 上半分は2行までを目安にする。長すぎる名称は折り目の下にも全文を印刷する。
+  // 旧版が返す12件以下のときも、切り取り線は同じ位置にそろえる。
+  if (rows.length > 12) throw Error('1枚に印刷できる受付票は12件までです');
+  const blanks = '<section class="empty" aria-hidden="true"></section>'.repeat(Math.max(0,12 - rows.length));
+  // 折り目の上に収めるため、まず字間を調整する。長すぎる名称は折り目の下にも全文を印刷する。
   const label = (value, width) => {
     const chars = Array.from(String(value));
-    const long = chars.length > 2 * Math.floor(width / 7);
+    const long = chars.length > Math.floor(width / 7);
     const name = long ? chars.slice(0, Math.floor(width / 9) - 1).join('') + '…' : value;
     const count = Array.from(String(name)).length || 1;
-    const size = Math.min(12, Math.max(7, Math.floor(width * 4 / count) / 4));
-    return {name:esc(name), size, full:long ? esc(value) : ''};
+    const fit = Math.floor(width * 4 / count) / 4;
+    const size = fit >= 10.5 ? 12 : Math.max(7, fit);
+    const spacing = Math.min(0, fit - size);
+    return {name:esc(name), size, spacing, full:long ? esc(value) : ''};
   };
   const tickets = rows.map(row => {
     const flat = row.singleStory === true;
-    const site = label(row.site, flat ? 188 : 218);
-    const client = label(row.customer, 158);
+    const site = label(row.site, flat ? 181 : 216);
+    const client = label(row.customer, 176);
     const extra = site.full || client.full ? '<footer>' +
       (site.full ? '<strong>' + site.full + '</strong>' : '') +
       (client.full ? '<span>' + client.full + '</span>' : '') + '</footer>' : '';
-    return '<article><div class="head"><b>' + esc(row.number) + '</b><small class="' + dateSize(row.received) + '">' +
-      esc(row.received) + '</small></div><div class="site" style="--name-size:' + site.size + 'pt"><strong>' + site.name + '</strong>' +
+    return '<article><div class="head"><b>' + esc(row.number) + '</b><small>' +
+      esc(row.received) + '</small></div><div class="site" style="--name-size:' + site.size + 'pt;--name-spacing:' + site.spacing + 'pt"><strong>' + site.name + '</strong>' +
       (flat ? '<span class="flat">平屋</span>' : '') +
-      '</div><div class="client" style="--name-size:' + client.size + 'pt"><span>' + client.name +
+      '</div><div class="client" style="--name-size:' + client.size + 'pt;--name-spacing:' + client.spacing + 'pt"><span>' + client.name +
       '</span><time>' + esc(row.deadline) + '</time></div>' + extra + '</article>';
   }).join('');
   return `<!doctype html><html lang="ja"><meta charset="utf-8"><title>見積受付票</title>
 <style>
-  @page{size:A4 portrait;margin:29mm 18mm 19mm}
+  @page{size:A4 portrait;margin:22.5pt 0 15pt 0}
   *{box-sizing:border-box}
   body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:bold 12pt/1.08 "Yu Gothic","游ゴシック",Meiryo,sans-serif;color:#000}
   article,.empty{min-width:0;padding-top:2pt}
-  div{display:grid;grid-template-columns:minmax(0,1fr) 64pt;align-items:center}
+  div{display:grid;grid-template-columns:minmax(0,1fr) 82pt;align-items:center}
   b{font-size:18pt}
   b,strong,span{min-width:0;overflow-wrap:anywhere}
   b,span,.site{padding-left:11.5pt}
   b{padding-left:12pt}
-  small,time{text-align:center;font-size:11pt;color:#f00}
+  small,time{text-align:right;font-size:11pt;color:#f00}
   small{color:#00b050}
-  .medium{font-size:10pt}
-  .long{font-size:9pt}
   span{color:#0070c0}
-  .head{min-height:21pt}
-  .client{min-height:16pt}
-  .site strong,.client span{font-size:var(--name-size)}
-  .site{min-height:17pt;display:flex;gap:.5em;padding-right:3pt}
+  .head{min-height:19pt}
+  .client{min-height:15pt;grid-template-columns:minmax(0,1fr) 37pt;gap:4pt}
+  .site strong,.client span{font-size:var(--name-size);letter-spacing:var(--name-spacing)}
+  .site{min-height:16pt;display:flex;gap:5pt}
   .flat{flex:none;border:1.25pt solid currentColor;padding:.05em .3em;color:#000;line-height:1.15;font-size:10.5pt;white-space:nowrap}
   footer{padding:4pt 5pt 0;font-size:6pt}
   footer strong,footer span{display:block;padding:0}
   @media screen{body{background:#edf3ef;gap:8px;padding:8px}article{background:white;min-height:132.5pt}.empty{display:none}}
   @media screen and (max-width:680px){body{grid-template-columns:1fr}}
   @media screen and (max-width:340px){b{font-size:15pt}b,span,.site{padding-left:4pt}}
-  /* 1票の寸法は維持し、空き票を含めて右列の左辺と2段目以降の上辺だけで切り取り線を作る。 */
+  /* 紙の左端をそのまま使う。空き票にも切り取り線を付け、境界は1本だけ描く。 */
   @media print{
-    body{position:relative;left:-.75pt;width:483.75pt;margin:0 auto;grid-auto-rows:132.5pt;print-color-adjust:exact}
-    article,.empty{position:relative;break-inside:avoid}
+    body{width:483.75pt;grid-auto-rows:132.5pt;print-color-adjust:exact}
+    article,.empty{position:relative;break-inside:avoid;padding:5mm 3mm 0 5mm}
+    b,span,.site{padding-left:0}
     footer{position:absolute;top:50%;left:0;right:0}
-    :nth-child(even):is(article,.empty){border-left:.75pt dotted #aaa}
-    :nth-child(n+3):is(article,.empty){border-top:.75pt dotted #aaa}
+    :is(article,.empty)::before,:is(article,.empty)::after{content:"";position:absolute;top:0;right:0;bottom:0}
+    :is(article,.empty)::before{border-right:.75pt dotted #aaa}
+    :is(article,.empty)::after{left:0;border-top:.75pt dotted #aaa}
+    :nth-child(odd):is(article,.empty)::after{left:5mm}
+    :nth-last-child(-n+2):is(article,.empty)::after{border-bottom:.75pt dotted #aaa}
   }
 </style><body>${tickets}${blanks}</body></html>`;
 }
 
 function openQuoteReceipts(mode, current, esc, rpc, session) {
   if (document.querySelector('.quote-receipts[open]')) return;
+  const pageSize = 12;
   const box = document.createElement('dialog');
   box.className = 'quote-receipts';
   box.setAttribute('aria-labelledby','receipt-title');
@@ -131,8 +133,8 @@ function openQuoteReceipts(mode, current, esc, rpc, session) {
         '</b><small>' + esc(row.customer) + '　' + esc(row.received) + '</small></span></label>').join('') + '</div>' +
       '<div class="row"><button type="button" data-all>このページをすべて選択</button>' +
       '<span role="status"></span><button type="button" class="primary">選んだ物件を再印刷</button></div>' +
-      (total > 10 ? '<div class="row"><button type="button" data-new>新しい10件</button><span>' +
-        (total-offset-rows.length+1) + '〜' + (total-offset) + '件目</span><button type="button" data-old>以前の10件</button></div>' : ''));
+      (total > pageSize ? '<div class="row"><button type="button" data-new>新しい12件</button><span>' +
+        (total-offset-rows.length+1) + '〜' + (total-offset) + '件目</span><button type="button" data-old>以前の12件</button></div>' : ''));
     const checks = [...body.querySelectorAll('input')];
     const all = body.querySelector('[data-all]'), submit = body.querySelector('.primary');
     const chosen = () => rows.filter((row,i) => checks[i].checked);
@@ -153,15 +155,15 @@ function openQuoteReceipts(mode, current, esc, rpc, session) {
       if (tickets.length && valid()) previewTickets(tickets, () => showPrinted(page, tickets));
     };
     update();
-    if (total > 10) {
+    if (total > pageSize) {
       const newer = body.querySelector('[data-new]'), older = body.querySelector('[data-old]');
       newer.disabled = offset === 0;
       older.disabled = offset + rows.length >= total;
       const move = next => {
         if (!chosen().length || confirm('選択を解除してページを移動しますか？')) load('history','',next);
       };
-      newer.onclick = () => move(offset-10);
-      older.onclick = () => move(offset+10);
+      newer.onclick = () => move(offset-pageSize);
+      older.onclick = () => move(offset+pageSize);
     }
   }
   async function load(next, note = '', offset = 0) {
@@ -172,15 +174,15 @@ function openQuoteReceipts(mode, current, esc, rpc, session) {
     body.innerHTML = '<p role="status">' + esc(note) + '受付票を読み込んでいます…</p>';
     try {
       if (mode === 'history') {
-        const page = await rpc('getQuoteReceiptPage',session,{printed:true,offset});
+        const page = await rpc('getQuoteReceiptPage',session,{printed:true,offset,pageSize});
         if (!valid()) return;
         if (page?.printed !== true || page.offset !== offset || !Number.isSafeInteger(page.total) ||
-          !Array.isArray(page.rows) || page.rows.length !== Math.min(10,page.total-offset)) return fail(false);
+          !Array.isArray(page.rows) || page.rows.length !== Math.min(pageSize,page.total-offset)) return fail(false);
         return showPrinted(page);
       }
-      const {rows,revision} = await rpc('getQuoteReceiptPage', session);
+      const {rows,revision} = await rpc('getQuoteReceiptPage', session, {pageSize});
       if (!valid()) return;
-      if (!revision || !Array.isArray(rows) || rows.length > 10) return fail(false);
+      if (!revision || !Array.isArray(rows) || rows.length > pageSize) return fail(false);
       const count = rows.length;
       body.innerHTML = '<p role="status">' + esc(note) + (count ? '今回の印刷分　' + count + '件' : '印刷待ちはありません。') + '</p>';
       if (print && count) return previewTickets(rows);
@@ -203,7 +205,7 @@ function openQuoteReceipts(mode, current, esc, rpc, session) {
         close.disabled = history.disabled = preview.disabled = select.disabled = save.disabled = true;
         save.textContent = '保存中…';
         try {
-          const saved = await rpc('markQuoteReceiptsPrinted',session,revision,n);
+          const saved = await rpc('markQuoteReceiptsPrinted',session,revision,n,pageSize);
           if (saved?.count !== n) return fail(true);
           close.disabled = false;
           await load('manage',n+'件を印刷済みにしました。');
