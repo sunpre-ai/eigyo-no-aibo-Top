@@ -1,0 +1,18 @@
+{
+  "id": "top/restore-quote-20261216",
+  "date": "2026-12-16",
+  "title": "失注した案件を見積に戻せるようになりました",
+  "changes": [
+    "担当営業は「案件」の「失注」から物件を開き、元の工程と金額を保ったまま見積に戻せます。"
+  ],
+  "action": "「見積の失注記録」で物件と理由を確認し、確認欄にチェックを入れて「見積に戻す」を押してください。",
+  "requires": [
+    "gas/restore-quote-20261216"
+  ],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/restore-quote.test.cjs"
+  ]
+}
