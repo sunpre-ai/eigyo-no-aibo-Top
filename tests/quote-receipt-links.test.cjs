@@ -35,8 +35,12 @@ test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字
   const rows=Array.from({length:10},(_,i)=>({number:'番号'+i,site:'<試験>',received:'本日',customer:'架空',deadline:'1/8',other:'非表示'}));
   const page=ctx.quoteReceiptDocument(rows,s=>s.replaceAll('<','&lt;'));
   assert.match(page,/@page\{size:A4 portrait/);
-  assert.match(page,/border:\.75pt solid #000/);
-  assert.doesNotMatch(page,/dashed/);
+  assert.match(page,/:nth-child\(even\):is\(article,\.empty\)\{border-left:\.75pt dotted #aaa\}/);
+  assert.match(page,/:nth-child\(n\+3\):is\(article,\.empty\)\{border-top:\.75pt dotted #aaa\}/);
+  assert.doesNotMatch(page,/border-(right|bottom):|article,\.empty\{[^}]*border:/);
+  assert.match(page,/\.head\{min-height:21pt\}/);
+  assert.match(page,/\.site\{min-height:17pt;/);
+  assert.match(page,/\.client\{min-height:16pt\}/);
   assert.match(page,/width:483\.75pt/);
   assert.match(page,/grid-auto-rows:132\.5pt/);
   assert.match(page,/font:bold 12pt[^;]*Yu Gothic/);
@@ -109,4 +113,25 @@ test('旧版、他人、画面確認、異なる台帳、危険なリンクで�
   assert.equal(render(links,{},{alias:'a'}),'');
   for(const invalid of [{manage:'javascript:alert(1)'},{print:'https://example.test/'},{print:links.print.replace('42','43')},{manage:links.manage.replace('test_book','another')}])
     assert.equal(render({...links,...invalid}),'');
+});
+
+test('再印刷で1件だけでも空き票を残し、長い名称と平屋の印を別々に扱う',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
+  const row={number:'試験',received:'受付',site:'試'.repeat(20),customer:'架空',deadline:'1/8',singleStory:true};
+  const page=ctx.quoteReceiptDocument([row],String);
+  assert.equal(page.match(/class="empty"/g).length,9);
+  assert.match(page,/class="site" style="--name-size:9\.25pt"/);
+  assert.match(page,/class="client" style="--name-size:12pt"/);
+  assert.equal(page.match(/class="flat"/g).length,1);
+  assert.match(page,/試{20}/);
+});
+
+test('非常に長い現場名と受注先名も折り目の下に全文を残し、期限は上半分に保つ',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
+  const row={number:'架空',received:'本日',site:'試'.repeat(150),customer:'社'.repeat(150),deadline:'1/8'};
+  const page=ctx.quoteReceiptDocument([row],String);
+  assert.match(page,/試+…<\/strong>.*社+…<\/span><time>1\/8<\/time>.*<footer><strong>試{150}<\/strong><span>社{150}<\/span><\/footer>/);
+  assert.match(page,/footer\{position:absolute;top:50%/);
 });
