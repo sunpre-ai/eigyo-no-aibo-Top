@@ -67,3 +67,29 @@ test('代理表示と閲覧専用は履歴だけを表示し、SOSを記録で�
     assert.doesNotMatch(page,/<form|対応を記録・共有|再相談する/);
   }
 });
+
+function archiveView(troubles){
+  return view({flags:{troubles},role:'管理者'});
+}
+function solved(id,dates){
+  const history=dates.map(([at,status='解決済'])=>({at,status,note:'記録',by:'テスト'}));
+  return {id,name:'担当',category:'相談',urgency:'通常',detail:id,status:'解決済',history,updated:history.at(-1)?.at};
+}
+test('未解決を先頭に残し、解決月と各相談を閉じた状態で新しい月から表示する',()=>{
+  const old=solved('old',[['2025-12-20']]), inMonth=solved('recent',[['2026-12-11']]);
+  const active={...old,id:'active',status:'対応中',urgency:'急ぎ'};
+  const page=archiveView([old,inMonth,active,solved('last',[['2026-12-31']])]);
+  assert.match(page,/未解決 1件 \/ 解決済 3件/);
+  assert.match(page,/class="late".*data-trouble-update="active".*<details class="sos-month"><summary>2026年12月　解決済 2件.*last.*recent.*2025年12月　解決済 1件/);
+  assert.equal((page.match(/<details class="sos-entry"><summary>/g)||[]).length,3);
+  assert.doesNotMatch(page,/<details[^>]*\bopen\b/);
+  assert.doesNotMatch(archiveView([active]),/sos-month/);
+});
+test('後日の追記では移動せず、再相談後は再解決の月へ移動し、日付のない履歴も残る',()=>{
+  const page=archiveView([solved('append',[['2026-10-15'],['2026-12-16']]),
+    solved('again',[['2026-08-16'],['2026-09-11','未対応'],['2026-11-01'],['2027-01-02']]),
+    solved('unknown',[]),{...solved('fallback',[]),updated:'2026-03-01'}]);
+  assert.match(page,/2026年11月.*again.*2026年10月.*append.*2026年3月.*fallback.*解決日不明.*unknown/);
+  assert.doesNotMatch(page,/2026年12月|2027年1月|2026年8月/);
+  assert.match(archiveView([]),/未解決 0件 \/ 解決済 0件/);
+});

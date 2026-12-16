@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="case-refresh-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sos-month-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -542,11 +542,38 @@ function troublePage(){
     cadManager ? 'CAD画面のまま全員の報告を確認し、対応状況と対応内容を記録できます。' :
     role==='CAD' && user.cadLeader ? 'CADリーダーはCAD全員の報告と対応状況を確認できます。' :
     '営業・CADは自分の報告と対応を確認できます。管理者は全員分を確認します。';
+  const card=t=>'<article class="'+(t.status!=='解決済'&&t.urgency!=='通常'?'late':'')+'"><h3>'+escape(t.category)+' <span class="pill">'+escape(t.status)+'</span> <span class="pill">'+escape(t.urgency)+'</span></h3><p>報告者：'+escape(t.name)+' ｜ '+escape(t.site?t.customer+' / '+t.site:'案件に関係しない相談')+'</p><p>'+escape(t.detail||'補足なし')+'</p><p><strong>最新の対応：</strong>'+escape(t.response||'まだ対応の記録がありません')+'<br>'+escape(t.responder||'')+' '+escape(t.updated)+'</p><details><summary>報告・対応の履歴</summary>'+t.history.map(e=>'<p>'+escape(e.at+' '+e.by+' / '+e.status)+'<br>'+escape(e.note)+'</p>').join('')+'</details>'+
+    (canRespond?'<form data-trouble-update="'+escape(t.id)+'"><label>対応状況<select name="status">'+['未対応','対応中','解決済'].map(s=>'<option '+(s===t.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label><label>今回の対応内容'+(t.status==='解決済'?'（追記する場合は必須）':'（解決済に変更するときは省略可）')+'<textarea name="response" maxlength="500" placeholder="対応内容を入力してください"></textarea></label><button class="primary">対応を記録・共有</button></form>':
+    !readOnly && t.status==='解決済'&&t.own!==false?'<form data-trouble-update="'+escape(t.id)+'"><input type="hidden" name="status" value="未対応"><label>解決していない場合は再相談<textarea name="response" required maxlength="500"></textarea></label><button>再相談する</button></form>':'')+'</article>';
+  const active=[], resolved=[];
+  for(const item of items){
+    if(item.status!=='解決済'){active.push(item);continue;}
+    // 解決後の追記では月を変えず、再相談した場合は再解決した日を使う。
+    const history=item.history;
+    let first=history.length;
+    while(first>0 && history[first-1].status==='解決済')first--;
+    const at=history[first]?.at || item.updated || '';
+    const date=/^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(at)?at:'';
+    resolved.push({item,date});
+  }
+  active.sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
+  const months=new Map();
+  for(const {item,date} of resolved.sort((a,b)=>b.date.localeCompare(a.date))){
+    const key=date.slice(0,7);
+    if(!months.has(key))months.set(key,[]);
+    const subject=[item.site,item.detail].filter(Boolean).join(' ／ ') || item.category;
+    months.get(key).push('<details class="sos-entry"><summary><span>'+
+      (date?escape(date.slice(5,10).replace('-','/'))+'　':'')+escape(item.name)+'</span><span>'+
+      escape(subject)+'</span></summary>'+card(item)+'</details>');
+  }
+  const archive=Array.from(months,([key,entries])=>{
+    const month=key?key.slice(0,4)+'年'+Number(key.slice(5))+'月':'解決日不明';
+    return '<details class="sos-month"><summary>'+month+'　解決済 '+entries.length+'件</summary>'+
+      entries.join('')+'</details>';
+  }).join('');
   return '<h2>🆘 困っていること・対応状況</h2><p>'+hint+'</p>'+
     (!readOnly && role!=='管理者'?'<section class="panel"><h3>選ぶだけで簡単に報告</h3><form id="trouble-form"><label>困っていること<select name="category">'+TROUBLE_CATEGORIES.map(v=>'<option>'+v+'</option>').join('')+'</select></label><label>緊急度<select name="urgency"><option>通常</option><option>急ぎ</option><option>作業停止</option></select></label><label>関連案件（任意）<select name="caseId"><option value="">案件に関係しない相談</option>'+visible().filter(p=>p.outcome!=='失注').map(p=>'<option value="'+escape(p.id)+'">'+escape(p.customer+' / '+p.site)+'</option>').join('')+'</select></label><label>補足（任意）<textarea name="detail" maxlength="500" placeholder="選択肢だけでも報告できます"></textarea></label><button class="primary">管理者へ報告</button></form></section>':'')+
-    '<h3>未解決 '+items.filter(t=>t.status!=='解決済').length+'件 / 解決済 '+items.filter(t=>t.status==='解決済').length+'件</h3>'+items.slice().sort((a,b)=>(a.status==='解決済')-(b.status==='解決済')||b.updated.localeCompare(a.updated)).map(t=>'<article class="'+(t.status!=='解決済'&&t.urgency!=='通常'?'late':'')+'"><h3>'+escape(t.category)+' <span class="pill">'+escape(t.status)+'</span> <span class="pill">'+escape(t.urgency)+'</span></h3><p>報告者：'+escape(t.name)+' ｜ '+escape(t.site?t.customer+' / '+t.site:'案件に関係しない相談')+'</p><p>'+escape(t.detail||'補足なし')+'</p><p><strong>最新の対応：</strong>'+escape(t.response||'まだ対応の記録がありません')+'<br>'+escape(t.responder||'')+' '+escape(t.updated)+'</p><details><summary>報告・対応の履歴</summary>'+t.history.map(e=>'<p>'+escape(e.at+' '+e.by+' / '+e.status)+'<br>'+escape(e.note)+'</p>').join('')+'</details>'+
-    (canRespond?'<form data-trouble-update="'+escape(t.id)+'"><label>対応状況<select name="status">'+['未対応','対応中','解決済'].map(s=>'<option '+(s===t.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label><label>今回の対応内容'+(t.status==='解決済'?'（追記する場合は必須）':'（解決済に変更するときは省略可）')+'<textarea name="response" maxlength="500" placeholder="対応内容を入力してください"></textarea></label><button class="primary">対応を記録・共有</button></form>':
-    !readOnly && t.status==='解決済'&&t.own!==false?'<form data-trouble-update="'+escape(t.id)+'"><input type="hidden" name="status" value="未対応"><label>解決していない場合は再相談<textarea name="response" required maxlength="500"></textarea></label><button>再相談する</button></form>':'')+'</article>').join('');
+    '<h3>未解決 '+active.length+'件 / 解決済 '+resolved.length+'件</h3>'+active.map(card).join('')+archive;
 }
 
 function erectionSalesHome(ps){const items=ps.filter(inErectionBucket),unbilled=items.filter(p=>!p.salesRecorded&&!p.salesInputExempt);return '<section class="overview-section"><h2>🔨 上棟済・売上確認</h2><div class="stats"><div>上棟済<strong>'+items.length+'件</strong></div><div class="warn">売上未確認<strong>'+unbilled.length+'件</strong></div><div>売上済<strong>'+items.filter(p=>p.salesRecorded).length+'件</strong></div></div><p class="small">売上済は担当営業の記録で確認します。上棟日を過ぎた物件は自動でこの枠に表示します。実際の上棟実施は別途確認してください。</p>'+erectionSalesGroups(items)+'</section>'}
