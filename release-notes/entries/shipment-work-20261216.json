@@ -1,0 +1,16 @@
+{
+  "id": "top/shipment-work-20261216",
+  "date": "2026-12-16",
+  "title": "初回出荷日の翌日から出荷前の確認を仕事一覧から外します",
+  "changes": [
+    "現場・配送条件、特殊材、発注前の在庫確認は、初回出荷日を過ぎるとホームの仕事一覧から消えます。",
+    "確認状況は案件詳細で引き続き確認できます。初回出荷日を今日以降に変更すると、未確認の項目が再び表示されます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/post-erection-work.test.cjs"
+  ]
+}

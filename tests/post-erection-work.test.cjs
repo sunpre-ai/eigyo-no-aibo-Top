@@ -16,6 +16,34 @@ function setup(role='営業') {
 }
 function order(extra={}) {return {id:'order-test',source:'データ',outcome:'受注',customer:'架空会社',site:'確認用住宅',sales:'甲',cad:'乙',erection:'2026-12-01',shipping:'2026-11-28',shippingConfirmed:true,salesTargets:{shippingDecisionDue:'2026-11-10',approvalDue:'2026-11-07'},salesProgress:{nextAction:'以前の打合せの記録を確認',due:'2026-11-25'},specialMaterials:{status:'未確認'},...extra};}
 
+test('初回出荷日の翌日から出荷前の3項目を外し、延期後は未確認の項目を再表示する',()=>{
+ for(const role of ['営業','管理者']){
+  const ui=setup(role);
+  const p=order({erection:'2026-12-10',erectionConfirmed:true,shipping:'2026-12-03',
+    spec:'済',approval:'承',salesProgress:{stage:'売上確認待ち'}});
+  const before=JSON.stringify(p);
+  const tasks=()=>new Set(ui.todayWorkItems([p]).map(t=>t.id.split('|')[1]));
+  assert.deepEqual(tasks(),new Set(['site','special','stock']));
+  ui.data.today='2026-12-04';
+  assert.equal(tasks().size,0);
+  assert.doesNotMatch(ui.todayWorkHome([p]),/確認用住宅/);
+  assert.equal(JSON.stringify(p),before);
+  p.shipping='2026-12-08';
+  assert.deepEqual(tasks(),new Set(['site','special','stock']));
+  p.shipping='';
+  p.shippingConfirmed=false;
+  assert.deepEqual(tasks(),new Set(['schedule','special','stock']));
+ }
+});
+
+test('出荷後も他案件との引当警告、承認、次の対応は残す',()=>{
+ const ui=setup();
+ const p=order({erection:'2026-12-10',stockAllocationWarning:{otherCount:1},specialMaterials:{status:'発注済み'}});
+ const ids=ui.todayWorkItems([p]).map(t=>t.id);
+ for(const key of ['stock-allocation','approval','next-営業'])assert.ok(ids.includes(p.id+'|'+key));
+ assert.ok(!ids.some(id=>/\|(site|special|stock)$/.test(id)));
+});
+
 test('上棟済だけを期限超過から除き、古い次の対応・未解決の確認依頼は残作業に残す',()=>{
  const ui=setup(),p=order({erectionDone:true});
  ui.data.questions=[['question-test',p.id,'確認内容','確認詳細','','','2026-11-20','回答待ち']];
