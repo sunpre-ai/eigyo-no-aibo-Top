@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-progress-20261217"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-report-20261218"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -4871,6 +4871,7 @@ function pwaConfirmedList(record,view,scope){
 // 新しい変更を消さないため、案件単位で一律に既読にはしない。
 const pwaConfirmationViews={
   saveQuoteBoardTags:'quotes',
+  reportDrawingsComplete:'quotes',
   registerQuoteLoss:'home cases quotes performance overview-process overview-metrics',
   restoreQuoteLoss:'home cases quotes performance overview-process overview-metrics',
   markCaseActivityRead:'home cases quotes cad-team overview-process overview-history overview-metrics',
@@ -4896,8 +4897,14 @@ function pwaConfirmationSaved(method,session,at=Date.now(),id,result){
     reload:new Map(),activity:new Map(),reports:new Map(),questions:new Map(),tagRevisions:new Map()};
   const state=pwaConfirmationTimes;
   const exact=scope===state.scope && typeof id==='string' && id.length>0;
-  if(method==='saveQuoteBoardTags' && typeof id==='string' && Number.isInteger(result?.rev))
-    state.tagRevisions.set(id,Math.max(state.tagRevisions.get(id)||0,result.rev));
+  const rememberTag=(caseId,rev)=>{
+    if(typeof caseId==='string' && Number.isInteger(rev))
+      state.tagRevisions.set(caseId,Math.max(state.tagRevisions.get(caseId)||0,rev));
+  };
+  if(method==='saveQuoteBoardTags')rememberTag(id,result?.rev);
+  // 単独・一括の報告とも、保存された各案件より古い見積の先読みを使わない。
+  if(method==='reportDrawingsComplete' && result?.saved && Array.isArray(result.quoteTagRevisions))
+    for(const item of result.quoteTagRevisions)rememberTag(item.id,item.rev);
   const activity=exact && method==='markCaseActivityRead' && Array.isArray(result?.unreadTokens);
   const row=exact && result===true && (method==='resolveQuestion'||method==='acknowledgeReport');
   if(activity)state.activity.set(id,{at,unread:result.unreadTokens.length});

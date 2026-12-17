@@ -39,6 +39,23 @@ function fixture() {
   return { c, effects, events, nodes, reply };
 }
 
+test('図面完了後は一括報告した各案件の版を検査し、報告前の見積を復元しない',()=>{
+ const {c}=fixture(),tags={A:{rev:2},B:{rev:1}};
+ const record={value:{projects:[{id:'A'}],quoteBoard:{tags,rows:[{id:'B'}]}},at:10};
+ c.window.aiboViewNotebookState={record:()=>record};
+ const get=()=>c.pwaListRecord({name:'quotes'});
+ c.pwaConfirmationSaved('reportDrawingsComplete','token-a',20,'日付',
+   {saved:true,quoteTagRevisions:[{id:'A',rev:2},{id:'B',rev:3}]});
+ assert.equal(get(),null);
+ record.at=21;
+ assert.equal(get(),null);
+ tags.B.rev=3;
+ assert.equal(get(),record);
+ c.pwaConfirmationSaved('reportDrawingsComplete','token-a',25,'日付',{saved:true});
+ assert.equal(get(),null,'旧版の応答でも保存前の控えに戻さない');
+ assert.equal(c.pwaListRecord({name:'schedule'}),record);
+});
+
 test('見積の作業進捗保存後は案件を更新して戻っても古い見積の控えを使わない',()=>{
   const {c}=fixture();
   const tags={A:{labels:[],rev:1}};

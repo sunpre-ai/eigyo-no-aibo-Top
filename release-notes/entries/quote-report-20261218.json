@@ -1,0 +1,10 @@
+{
+  "id": "top/quote-report-20261218",
+  "skipReason": "入力完了後の古い表示の防止を含む案内は、先に公開する gas/quote-report-20261218 にまとめます。",
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/personal-detail-prefetch.test.cjs"
+  ]
+}
