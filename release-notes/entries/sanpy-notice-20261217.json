@@ -1,0 +1,18 @@
+{
+  "id": "top/sanpy-notice-20261217",
+  "files": [
+    "app/index.html",
+    "app/personal-updates.css",
+    "app/personal-updates.js",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/personal-updates.test.cjs"
+  ],
+  "date": "2026-12-17",
+  "title": "さんぴーからの使い方案内",
+  "changes": [
+    "さんぴーから、進捗の保存と共有のタイミングをお知らせします。",
+    "「確認しました」を押すまで、アプリを開き直しても案内が表示されます。"
+  ],
+  "requires": []
+}

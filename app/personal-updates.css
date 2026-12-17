@@ -1,11 +1,11 @@
-/* さんぴーは入力欄を覆わず、利用者が開いたときだけ説明を表示する。 */
+/* 通常の更新案内は入力中に隠し、未確認の使い方案内は表示を保つ。 */
 #pwa-update-companion{position:fixed;right:18px;bottom:18px;z-index:45;display:flex;align-items:flex-end;gap:10px;max-width:calc(100vw - 28px)}
 #pwa-update-companion[hidden],#pwa-update-companion [hidden]{display:none!important}
 #pwa-update-companion .companion-toggle{position:relative;flex:none;width:70px;height:70px;padding:5px;border:2px solid #8cbfa7;border-radius:50%;background:#e6f4eb;box-shadow:0 3px 12px #214f3b28}
 #pwa-update-companion img{object-fit:contain;border-radius:50%}
 #pwa-update-companion .companion-dot{position:absolute;right:0;top:0;width:17px;height:17px;border:2px solid white;border-radius:50%;background:#d52c42}
 #pwa-update-companion .companion-toggle[data-pending]::before{content:'更新あり';position:absolute;bottom:calc(100% + 7px);right:0;white-space:nowrap;padding:4px 9px;border-radius:10px;background:#286e59;color:white;font-size:13px}
-body:has(#content input:focus,#content textarea:focus,#content select:focus) #pwa-update-companion{visibility:hidden;pointer-events:none}
+body:has(#content input:focus,#content textarea:focus,#content select:focus) #pwa-update-companion:not([data-announcement]){visibility:hidden;pointer-events:none}
 #pwa-update-companion .companion-bubble{order:-1;width:320px;max-width:calc(100vw - 112px);max-height:65vh;overflow:auto;padding:16px;border:1px solid #9cc8b0;border-radius:17px;background:white;box-shadow:0 3px 18px #214f3b25}
 #pwa-update-companion .companion-bubble p{font-size:14px;line-height:1.6;margin:8px 0}
 #pwa-update-companion .companion-apply{background:#286e59;color:white;width:100%;font-weight:700}
@@ -14,3 +14,29 @@ body:has(#content input:focus,#content textarea:focus,#content select:focus) #pw
 @media(max-width:760px){#pwa-update-companion{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}#pwa-update-companion .companion-toggle{width:60px;height:60px}#pwa-update-companion img{width:46px;height:46px}#pwa-update-companion .companion-bubble{max-width:calc(100vw - 96px);padding:13px}}
 
 #pwa-update-companion .companion-name{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;padding:1px 7px;border:1px solid #8cbfa7;border-radius:9px;background:#fff;color:#175443;font-size:13px;line-height:1.5;font-weight:700}
+
+#pwa-update-companion .companion-announcement{
+  order:-1;display:flex;flex-direction:column;width:390px;max-width:calc(100vw - 112px);
+  max-height:min(65vh,540px);overflow:hidden;border:1px solid #91bfa8;border-radius:18px;
+  background:#fff;color:#163c33;box-shadow:0 3px 18px #214f3b25;
+}
+#pwa-update-companion .companion-announcement h2{
+  flex:none;margin:0;padding:12px 15px;background:#e0f1e8;color:#175443;font-size:17px;
+}
+#pwa-update-companion .companion-announcement-copy{min-height:0;overflow:auto;padding:12px 15px}
+#pwa-update-companion .companion-announcement-copy p{margin:0 0 10px;font-size:14px;line-height:1.65}
+#pwa-update-companion .companion-announcement-copy p:last-child{margin-bottom:0}
+#pwa-update-companion .companion-announcement-footer{flex:none;padding:0 15px 13px}
+#pwa-update-companion .companion-confirm{
+  width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;
+  background:#21634e;color:#fff;font-weight:700;
+}
+#pwa-update-companion .companion-confirm-error{margin:8px 0 0;color:#a42432;font-size:13px}
+#pwa-update-companion[data-announcement] .companion-dot{
+  top:-4px;right:-4px;display:grid;place-items:center;box-sizing:border-box;
+  width:23px;height:23px;color:#fff;font-size:13px;font-weight:700;line-height:1;
+}
+@media(max-width:760px){
+  #pwa-update-companion[data-announcement]{flex-direction:column}
+  #pwa-update-companion .companion-announcement{width:min(390px,calc(100vw - 28px));max-width:100%}
+}

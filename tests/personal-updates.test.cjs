@@ -133,17 +133,58 @@ test('保存後に破棄した先読みは、新しい同期時刻を確認し�
   assert.equal(f.effects.prime.length, 2);
 });
 
-test('スマホでは権限や以前のPC設定があってもシステム通知を送らず、バッジだけを使う', async () => {
-  const nodes = new Map(), listeners = {}, effects = { notice: 0, badge: 0, permission: 0 };
-  const node = () => ({ dataset: {}, hidden: false, setAttribute() {}, querySelector(selector) {
+function mountFixture(context, globals = {}) {
+  const nodes = new Map(), listeners = {};
+  const node = () => ({ dataset: {}, hidden: false, setAttribute() {}, toggleAttribute() {}, focus() {}, querySelector(selector) {
     if (!nodes.has(selector)) nodes.set(selector, node()); return nodes.get(selector);
   } });
   const root = node(), win = { addEventListener: (name, handler) => { listeners[name] = handler; } };
   const document = { hidden: true, createElement: () => root, body: { append() {} }, addEventListener() {} };
+  const get = name => root.querySelector('.companion-' + name);
+  get('bubble').hidden = true;
+  vm.runInNewContext(readFileSync('app/personal-updates.js', 'utf8'), { window: win, document, navigator: {}, queueMicrotask, ...globals });
+  const controller = win.aiboPersonalUpdates.mount({ context: () => context, fetch: async () => ({ enabled: true, available: true, revision: 'new', items: { a: '2' }, syncedAt: 100 }), apply: async () => true });
+  return { controller, root, get, listeners };
+}
+
+test('案内は再起動後も残り、確認すると同じ利用者の別タブと再起動後に消える', () => {
+  const stored = new Map();
+  const localStorage = { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) };
+  const context = { scope: 'admin', eligible: false, loggedIn: true, announcementOwner: 'test-account-a' };
+  const first = mountFixture(context, { localStorage });
+  assert.equal(first.get('announcement').hidden, false);
+  assert.equal(first.get('dot').textContent, '1');
+  first.get('toggle').onclick();
+  assert.equal(first.get('announcement').hidden, false);
+  const reopened = mountFixture(context, { localStorage });
+  assert.equal(reopened.get('announcement').hidden, false);
+  assert.equal(reopened.get('dot').hidden, false);
+  reopened.get('confirm').onclick();
+  assert.equal(reopened.get('announcement').hidden, true);
+  assert.equal(reopened.get('dot').hidden, true);
+  first.listeners.storage({ key: [...stored.keys()][0] });
+  assert.equal(first.get('announcement').hidden, true);
+  assert.equal(mountFixture(context, { localStorage }).get('announcement').hidden, true);
+  assert.equal(mountFixture({ ...context, announcementOwner: 'test-account-b' }, { localStorage }).get('announcement').hidden, false);
+  assert.equal(mountFixture({ ...context, announcementOwner: undefined }, { localStorage }).get('announcement').hidden, true);
+});
+
+test('案内の確認を端末に保存できなかったら、案内とバッジを残す', () => {
+  const context = { announcementOwner: 'test-account', loggedIn: true };
+  const localStorage = { getItem: () => null, setItem() { throw Error('保存不可'); } };
+  const { get } = mountFixture(context, { localStorage });
+  get('confirm').onclick();
+  assert.equal(get('announcement').hidden, false);
+  assert.equal(get('dot').hidden, false);
+  assert.equal(get('confirm-error').hidden, false);
+});
+
+test('スマホでは権限や以前のPC設定があってもシステム通知を送らず、バッジだけを使う', async () => {
+  const effects = { notice: 0, badge: 0, permission: 0 };
   const navigator = { userAgent: 'iPhone', setAppBadge: async () => { effects.badge++; }, clearAppBadge: async () => {}, serviceWorker: { getRegistration: async () => ({ showNotification: async () => { effects.notice++; }, getNotifications: async () => [] }) } };
   const Notification = { permission: 'granted', requestPermission: async () => { effects.permission++; return 'granted'; } };
-  vm.runInNewContext(readFileSync('app/personal-updates.js', 'utf8'), { window: win, navigator, document, Notification, localStorage: { getItem: () => '1' }, queueMicrotask });
-  const controller = win.aiboPersonalUpdates.mount({ context: () => ({ scope: 'mobile', eligible: true, loggedIn: true }), fetch: async () => ({ enabled: true, available: true, revision: 'new', items: { a: '2' }, syncedAt: 100 }), apply: async () => true });
+  const { controller } = mountFixture({ scope: 'mobile', eligible: true, loggedIn: true },
+    { navigator, Notification, localStorage: { getItem: () => '1' } });
   controller.adopt({ revision: 'old', items: {} }); await controller.poll(true);
   assert.equal(effects.notice, 0); assert.equal(effects.permission, 0); assert.equal(effects.badge, 1);
 });
