@@ -110,19 +110,36 @@
     const mobile = !!navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const preference = 'aibo-personal-update-desktop-notice';
+    const announcementPrefix = 'aibo-companion-ack:sync-explainer-20261217:';
     let desktopNotice = false;
     try { desktopNotice = !mobile && localStorage.getItem(preference) === '1'; } catch (_) { /* 設定を保存できなくても使える。 */ }
     const root = document.createElement('aside');
     root.id = 'pwa-update-companion'; root.hidden = true;
-    root.innerHTML = '<button type="button" class="companion-toggle" aria-label="さんぴーからのお知らせ" aria-expanded="false">' +
+    root.innerHTML = '<button type="button" class="companion-toggle" aria-label="さんぴーからのお知らせ" aria-controls="pwa-companion-announcement pwa-companion-updates" aria-expanded="false">' +
       '<img src="./workspace-bird.png" alt="" width="56" height="56"><span class="companion-dot" hidden></span><span class="companion-name">さんぴー</span></button>' +
-      '<section class="companion-bubble" hidden aria-label="さんぴーからのお知らせ"><strong>さんぴーからのお知らせ</strong>' +
+      '<section id="pwa-companion-announcement" class="companion-announcement" hidden aria-labelledby="pwa-companion-announcement-title">' +
+      '<h2 id="pwa-companion-announcement-title"><span aria-hidden="true">🔔</span> さんぴーからのお知らせ</h2>' +
+      '<div class="companion-announcement-copy">' +
+      '<p><strong>こんにちは、さんぴーです！</strong></p>' +
+      '<p>あなたが進捗を保存したら、ぼくがこのパソコンにメモしておきますね。保存したら、そのまま次の作業に進んで大丈夫です！</p>' +
+      '<p>ぼくは約5分おきに、みんなのパソコンにいるさんぴーたちと会議をします。メモを持ち寄って会社の台帳にまとめ、あなたの担当案件に関係する新しい情報を持って帰ります。届いたら、ぼくのところに「更新あり」と出してお知らせしますね。</p>' +
+      '<p>「最新に更新」で見られるのは、<strong>その時点で共有が済んだ分まで</strong>です。会議待ちのメモは、みんなで確認できたらぼくがお届けします！</p>' +
+      '</div><div class="companion-announcement-footer"><button type="button" class="companion-confirm">確認しました</button>' +
+      '<p class="companion-confirm-error" hidden role="alert">確認を保存できませんでした。もう一度お試しください。</p></div></section>' +
+      '<section id="pwa-companion-updates" class="companion-bubble" hidden aria-label="さんぴーからのお知らせ"><strong>さんぴーからのお知らせ</strong>' +
       '<p class="companion-message" role="status" aria-live="polite"></p><button type="button" class="companion-apply" hidden>更新を反映する</button>' +
       '<p class="companion-edit-note" hidden>入力を保存するか、入力画面を閉じてから反映できます。</p>' +
       '<details><summary>バッジ・通知の設定</summary><p class="companion-capability"></p><button type="button" class="companion-permission"></button>' +
       '<p>アプリ停止・スリープ中は更新を検知できない場合があります。</p></details></section>';
     document.body.append(root);
     const get = name => root.querySelector('.companion-' + name);
+    const announcementKey = context => context?.loggedIn && context.announcementOwner
+      ? announcementPrefix + context.announcementOwner : '';
+    function announcementPending(key) {
+      if (!key) return false;
+      try { return localStorage.getItem(key) !== '1'; }
+      catch (_) { return true; }
+    }
     const permissionSupported = typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function';
     const tag = 'aibo-personal-updates';
     const registration = () => navigator.serviceWorker?.getRegistration?.('./');
@@ -153,25 +170,46 @@
         button.disabled = true;
       }
     }
-    let controller;
+    let controller, displayedAnnouncementKey = '';
     function update(state) {
       const context = adapter.context();
       root.hidden = !context?.loggedIn;
-      get('dot').hidden = !state.pending;
-      if(state.pending)get('toggle').dataset.pending='true';else delete get('toggle').dataset.pending;
+      const key = announcementKey(context);
+      const pendingAnnouncement = announcementPending(key);
+      if (key !== displayedAnnouncementKey) get('confirm-error').hidden = true;
+      displayedAnnouncementKey = key;
+      get('announcement').hidden = !pendingAnnouncement;
+      root.toggleAttribute('data-announcement', pendingAnnouncement);
+      if (pendingAnnouncement) get('bubble').hidden = true;
+      get('dot').hidden = !pendingAnnouncement && !state.pending;
+      get('dot').textContent = pendingAnnouncement ? '1' : '';
+      if(state.pending&&!pendingAnnouncement)get('toggle').dataset.pending='true';else delete get('toggle').dataset.pending;
       get('message').textContent = state.error || (state.pending ? '自分に関する更新が' + state.pending + '項目あります。' :
         state.active ? '自分に関する新しい情報を、裏で確認しています。' : '本人の営業・CAD画面で更新をお知らせします。閲覧プレビューは対象外です。');
       get('apply').hidden = !state.pending;
       get('apply').disabled = state.applying || !!context?.busy || hasEdits();
       get('apply').textContent = state.applying ? '反映しています…' : '更新を反映する';
       get('edit-note').hidden = !state.pending || !hasEdits();
-      get('toggle').setAttribute('aria-label', state.pending ? '相棒：更新があります' : 'さんぴーからのお知らせ');
+      get('toggle').setAttribute('aria-label', pendingAnnouncement ? 'さんぴーのお知らせ 未確認1件' :
+        state.pending ? '相棒：更新があります' : 'さんぴーからのお知らせ');
+      get('toggle').setAttribute('aria-expanded', String(pendingAnnouncement || !get('bubble').hidden));
       settings();
     }
     controller = createController({ ...adapter, context: () => ({ ...adapter.context(), hasEdits: hasEdits(), hidden: document.hidden }), badge, notify, closeNotice, onChange: update });
     get('toggle').onclick = () => {
-      const panel = get('bubble'); panel.hidden = !panel.hidden;
-      get('toggle').setAttribute('aria-expanded', String(!panel.hidden)); update(controller.state());
+      if (!get('announcement').hidden) { get('confirm').focus(); return; }
+      const panel = get('bubble');
+      panel.hidden = !panel.hidden;
+      update(controller.state());
+    };
+    get('confirm').onclick = () => {
+      const key = announcementKey(adapter.context());
+      if (!key || key !== displayedAnnouncementKey) { update(controller.state()); return; }
+      try { localStorage.setItem(key, '1'); }
+      catch (_) { get('confirm-error').hidden = false; return; }
+      get('confirm-error').hidden = true;
+      update(controller.state());
+      get('toggle').focus();
     };
     get('apply').onclick = () => controller.apply();
     get('permission').onclick = async () => {
@@ -193,6 +231,9 @@
     document.addEventListener('visibilitychange', () => { controller.poll(); });
     window.addEventListener('aibo-business-saved', () => controller.invalidate());
     window.addEventListener('aibo-session-expired', () => { controller.sync(); });
+    window.addEventListener('storage', event => {
+      if (event.key === null || event.key === announcementKey(adapter.context())) update(controller.state());
+    });
     update(controller.state());
     return Object.freeze({ ...controller, hasEdits, savedForm: form => dirty.delete(form), active: () => !!controller.state().active,
       sync: () => { controller.sync(); update(controller.state()); } });
