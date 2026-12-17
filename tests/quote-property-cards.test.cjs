@@ -28,6 +28,25 @@ test('作業進捗は排他的な共有タグとして保存し、他のタグ�
   ctx.role='CAD';ctx.data.adminPreview=true;
   assert.equal(ctx.quoteWorkControls('p'),'');
 });
+test('作業進捗を保存中に一覧が入れ替わっても同じ利用者の同じ案件にだけ反映する',async()=>{
+  const view=rev=>({user:{alias:'担当'},projects:[{id:'p'}],quoteBoard:{canTag:true,
+    tags:{p:{labels:[],stage:'',rev}}}});
+  let finish;
+  const c=vm.createContext({data:view(1),role:'CAD',token:'t',busy:false,
+    document:{addEventListener(){},querySelectorAll:()=>[]},message(){},
+    rpc:()=>new Promise(resolve=>{finish=resolve;})});
+  vm.runInContext(part,c);
+  c.quoteTagRefresh=()=>{};
+  for(const [session,rev,expected] of [['t',1,'積算完了'],['t',3,''],['other',1,'']]){
+    c.data=view(1);
+    const job=c.quoteApplyTag('p',null,'積算完了');
+    c.data=view(rev);c.token=session;
+    finish({labels:['積算完了'],stage:'',rev:2});
+    await job;
+    assert.equal(c.quoteWorkLabel('p'),expected);
+  }
+});
+
 test('担当者の画面確認ではカレンダーを移動でき、予定の変更操作は通さない',()=>{
   const source=html.slice(html.indexOf('function quotePreviewNavigation('));
   const context=vm.createContext({});

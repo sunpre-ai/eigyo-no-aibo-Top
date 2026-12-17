@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="sanpy-notice-20261217"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-progress-20261217"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -917,17 +917,24 @@ async function quoteApplyTag(id,undo,work){
   }
   else if(quoteStages.includes(quoteBrush)){next.stage=current.stage===quoteBrush?'':quoteBrush;}
   else {next.labels=next.labels.includes(quoteBrush)?next.labels.filter(t=>t!==quoteBrush):[...next.labels,quoteBrush];}
+  const session=token,displayRole=role;
+  const sameView=()=>session===token && displayRole===role && scope===quoteListContext &&
+    data?.quoteBoard && quoteCanTag();
   quoteTagsSaving.add(id);
   quoteSyncWork(id);
   quoteTagRefresh();
   try{
     const saved=await rpc('saveQuoteBoardTags',token,id,next,undo?undo.rev:current.rev);
-    if(data.quoteBoard!==board || quoteListContext!==scope)return;
-    board.tags[id]=saved;
+    if(!sameView())return;
+    const active=data.quoteBoard;
+    // 保存中に見積へ戻った場合も、表示できる同じ案件の古い版だけを差し替える。
+    if(active!==board && !data.projects?.some(p=>p.id===id) && !active.rows?.some(p=>p.id===id))return;
+    if(active.trash?.[id]?.deleted || active.tags[id]?.rev>saved.rev)return;
+    active.tags[id]=saved;
     quoteTagUndo=undo?null:{id,previous:current,rev:saved.rev};
     message(undo?'直前のタグ変更を戻しました':'タグを保存しました');
-  }catch(error){message(error.message || 'タグを保存できませんでした');}
-  finally{quoteTagsSaving.delete(id);if(data.quoteBoard===board && quoteListContext===scope){quoteSyncWork(id);quoteTagRefresh();}}
+  }catch(error){if(sameView())message(error.message || 'タグを保存できませんでした');}
+  finally{quoteTagsSaving.delete(id);if(sameView()){quoteSyncWork(id);quoteTagRefresh();}}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('#quote-property-list button');
@@ -4818,6 +4825,14 @@ function pwaCaseRequestBucket(view){
 }
 function pwaListRecord(view,scope=pwaDisplayScope()){
   const record=pwaCachedListRecord(view,scope),after=pwaConfirmationTime(view);
+  // 通信の前後で時刻がずれた先読みも、保存済みの見積タグの版より古ければ取り直す。
+  if(view.name==='quotes' && record && after!==undefined && pwaConfirmationTimes.tagRevisions?.size){
+    const board=record.value?.quoteBoard;
+    for(const [id,rev] of pwaConfirmationTimes.tagRevisions){
+      if((board?.tags?.[id]?.rev||0)>=rev)continue;
+      if(record.value?.projects?.some(p=>p.id===id) || board?.rows?.some(p=>p.id===id))return null;
+    }
+  }
   // 加工状況を省いた控えで受注・上棟済の画面を開かない。
   if(view.name==='cases' && record?.value?.caseFactoryDeferred &&
     !['見積','失注'].includes(pwaCaseRequestBucket(view)))return null;
@@ -4855,6 +4870,7 @@ function pwaConfirmedList(record,view,scope){
 // 確認前の一覧が遅れて届いた場合は、該当する画面だけ最新の取得へ戻す。
 // 新しい変更を消さないため、案件単位で一律に既読にはしない。
 const pwaConfirmationViews={
+  saveQuoteBoardTags:'quotes',
   registerQuoteLoss:'home cases quotes performance overview-process overview-metrics',
   restoreQuoteLoss:'home cases quotes performance overview-process overview-metrics',
   markCaseActivityRead:'home cases quotes cad-team overview-process overview-history overview-metrics',
@@ -4877,9 +4893,11 @@ function pwaConfirmationSaved(method,session,at=Date.now(),id,result){
   if(!session||session!==token||!Object.hasOwn(pwaConfirmationViews,method))return;
   const scope=pwaDisplayScope();
   if(pwaConfirmationTimes.session!==session)pwaConfirmationTimes={session,scope,views:new Map(),
-    reload:new Map(),activity:new Map(),reports:new Map(),questions:new Map()};
+    reload:new Map(),activity:new Map(),reports:new Map(),questions:new Map(),tagRevisions:new Map()};
   const state=pwaConfirmationTimes;
   const exact=scope===state.scope && typeof id==='string' && id.length>0;
+  if(method==='saveQuoteBoardTags' && typeof id==='string' && Number.isInteger(result?.rev))
+    state.tagRevisions.set(id,Math.max(state.tagRevisions.get(id)||0,result.rev));
   const activity=exact && method==='markCaseActivityRead' && Array.isArray(result?.unreadTokens);
   const row=exact && result===true && (method==='resolveQuestion'||method==='acknowledgeReport');
   if(activity)state.activity.set(id,{at,unread:result.unreadTokens.length});
