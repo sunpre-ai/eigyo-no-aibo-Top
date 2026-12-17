@@ -1,0 +1,18 @@
+{
+  "id": "top/quote-progress-20261217",
+  "date": "2026-12-17",
+  "title": "見積カレンダーの作業進捗が元に戻る表示を修正しました",
+  "changes": [
+    "案件で最新情報を取得して見積用に戻ったとき、保存前の作業進捗を表示しないようにしました。",
+    "作業進捗の保存中に見積一覧を開き直したときも、保存結果を反映します。"
+  ],
+  "action": "見積用を開き直し、カレンダーの「伏図のみ完了」「積算完了」をご確認ください。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/personal-detail-prefetch.test.cjs",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}

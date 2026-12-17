@@ -39,6 +39,26 @@ function fixture() {
   return { c, effects, events, nodes, reply };
 }
 
+test('見積の作業進捗保存後は案件を更新して戻っても古い見積の控えを使わない',()=>{
+  const {c}=fixture();
+  const tags={A:{labels:[],rev:1}};
+  const record={value:{projects:[{id:'A'}],quoteBoard:{tags}},at:10};
+  const get=name=>c.pwaListRecord({name});
+  c.window.aiboViewNotebookState={record:()=>record};
+  assert.equal(get('quotes'),record);
+  c.pwaConfirmationSaved('saveQuoteBoardTags','token-a',20,'A',{rev:2,labels:['積算完了']});
+  c.pwaListRefresh={};
+  c.pwaAcceptDashboard({projects:[],activeRole:'CAD'},{name:'cases'},null,0);
+  assert.equal(get('quotes'),null);
+  assert.equal(get('schedule'),record);
+  record.at=30;
+  assert.equal(get('quotes'),null,'時刻が後でも保存前の版は使わない');
+  tags.A={rev:3,labels:[]};
+  assert.equal(get('quotes'),record,'他の人による新しい解除は尊重する');
+  c.token='other';record.at=10;
+  assert.equal(get('quotes'),record);
+});
+
 test('確認後は関係する一覧だけ古い控えを使わず、別の利用者と確認後の新着は妨げない',()=>{
   const {c}=fixture();
   const record={value:{projects:[]},at:20};
