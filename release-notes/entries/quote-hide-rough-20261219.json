@@ -1,0 +1,20 @@
+{
+  "id": "top/quote-hide-rough-20261219",
+  "date": "2026-12-19",
+  "title": "概算の物件は見積用カレンダーに表示しません",
+  "changes": [
+    "日・週・月の予定表と、期間内の提出期限の件数から概算の物件を外します。",
+    "見積一覧には「概算」と期限が残ります。Googleの予定表では提出期限を確認できます。"
+  ],
+  "requires": [
+    "gas/quote-hide-rough-20261219"
+  ],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-calendar-move.test.cjs",
+    "tests/quote-intake-plan.test.cjs",
+    "release-notes/entries/quote-rough-20261219.json"
+  ]
+}

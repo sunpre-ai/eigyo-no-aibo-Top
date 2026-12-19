@@ -48,7 +48,7 @@ const chipHelpers = {
   localDate: d => new Date(new Date(d).getTime() + 9*3600000).toISOString().slice(0,10),
   button: (action,label) => '<button data-q="' + action + '">' + label + '</button>',
 };
-test('概算の期限に削除ボタンを出さず、作業予定だけを担当者が削除できる',()=>{
+test('期限に削除ボタンを出さず、作業予定だけを担当者が削除できる',()=>{
   const board={canSetWorkMode:true,workModes:{}};
   const ctx=vm.createContext({...chipHelpers,data:{quoteBoard:board},quoteWorkLabel:()=>'',quoteWorkControls:()=>''});
   vm.runInContext(chipSource,ctx);
@@ -59,7 +59,7 @@ test('概算の期限に削除ボタンを出さず、作業予定だけを担�
   board.canSetWorkMode=false;
   assert.doesNotMatch(render(name),/作業予定を削除/);
   board.workModes.p={rough:true};
-  assert.match(render('【提出期限】試験 ／ 南棟（9001）',true),/概算/);
+  assert.doesNotMatch(render('【提出期限】試験 ／ 南棟（9001）',true),/概算/);
 });
 
 test('同じ色の予定を開くと、提出期限と見積作業を区別でき、一般予定の件名も安全に読める', () => {
