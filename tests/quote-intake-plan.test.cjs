@@ -6,6 +6,19 @@ const vm = require('node:vm');
 const html = readFileSync(join(__dirname, '../app/index.html'), 'utf8');
 const code = html.slice(html.indexOf('function intakePlanNotice('), html.indexOf('function officeCalendar('));
 
+test('概算中は日程確認と提出期限の件数から外し、通常に戻すと再表示する',()=>{
+  const rows=[{id:'a',customer:'試験',site:'北棟'},{id:'b',customer:'試験',site:'南棟'}];
+  const workModes={a:{rough:true},b:{rough:false}};
+  const ctx=vm.createContext({data:{quoteBoard:{rows,workModes}},esc:String});
+  vm.runInContext(code,ctx);
+  const render=()=>ctx.intakePlanNotice({started:true,items:[{id:'a',reason:'要確認'}],
+    deadlines:rows.map(p=>({id:p.id,day:'2026-12-23'}))});
+  assert.doesNotMatch(render(),/北棟|要確認/);
+  assert.match(render(),/提出期限（1件）.*南棟/);
+  workModes.a.rough=false;
+  assert.match(render(),/要確認.*提出期限（2件）.*北棟/);
+});
+
 test('見積の注意と提出期限は共有一覧に含まれる物件だけ表示する', () => {
   const ctx = vm.createContext({
     data: { quoteBoard: { rows: [{ id: 'a', customer: '工務店', site: '<現場>' }] } },

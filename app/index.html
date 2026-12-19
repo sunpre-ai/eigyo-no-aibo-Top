@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-rough-20261219"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-hide-rough-20261219"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1087,7 +1087,7 @@ function quoteModeConfirmation(action,preview){
   else if(action==='rough')lines.push(slots.length?'概算にして次の作業予定をカレンダーから外しますか？':'概算にしますか？ 対象の作業予定はありません。');
   else if(preview.conflict)lines.push('元の時間に別の予定があります。作業予定は復元せず、通常見積に戻しますか？','戻した後で作業日時を登録してください。');
   else lines.push(slots.length?'通常見積に戻して次の作業予定を復元しますか？':'通常見積に戻しますか？');
-  return lines.concat(slots,'提出期限と見積一覧は残ります。').join('\n');
+  return lines.concat(slots,action==='rough'?'見積用カレンダーでは提出期限も非表示になります。見積一覧とGoogleカレンダーには提出期限が残ります。':'提出期限と見積一覧は残ります。').join('\n');
 }
 document.addEventListener('click',async e=>{
   const button=e.target.closest('#content [data-work-mode]');
@@ -1104,7 +1104,7 @@ document.addEventListener('click',async e=>{
     board.workModes[id]=saved;
     await quoteWorkspace.workChanged();
     render();
-    message(action==='remove'?'作業予定を削除しました。提出期限は残しています。':saved.rough?'概算にしました。提出期限は残しています。':preview.conflict?'通常見積に戻しました。作業日時を登録してください。':'通常見積に戻しました。');
+    message(action==='remove'?'作業予定を削除しました。提出期限は残しています。':saved.rough?'概算にしました。見積用カレンダーでは非表示です。':preview.conflict?'通常見積に戻しました。作業日時を登録してください。':'通常見積に戻しました。');
   },'見積作業予定を確認しています');
 });
 function nextQuotePlanLabel(version){
@@ -2560,7 +2560,6 @@ document.addEventListener('click', async e => {
       const dates = event.allDay ? first + (first === last ? '' : ' ～ ' + last) :
         first + ' ' + startTime + ' ～ ' + (first === last ? '' : last + ' ') + localTime(event.end);
       const mode = workId && data.quoteBoard?.workModes?.[workId];
-      const rough = mode?.rough ? '<span class="quote-flat-mark quote-rough">概算</span>' : '';
       const removable = workId && data.quoteBoard?.canSetWorkMode && !data.adminPreview && !data.readOnlyReview &&
         !mode?.rough && !mode?.pending && !event.allDay && kind==='見積作業' &&
         (event.projectId===workId || /^【見積作業】.+（\d{4}）$/.test(title));
@@ -2569,7 +2568,7 @@ document.addEventListener('click', async e => {
       const progress = workId ? '<small class="quote-work-status">' + quoteWorkLabel(workId) + '</small>' : '';
       const confirmRead = unread ? '<button type="button" data-receipt-mark data-quote-read="' + esc(workId) +
         '" aria-label="' + esc(site) + 'の受付を確認しました">確認しました</button>' : '';
-      return '<summary>' + esc(summary) + submitted + customer + flat + drawing + rough + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
+      return '<summary>' + esc(summary) + submitted + customer + flat + drawing + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
         esc(dates) + (monthDeadline ? '<strong>提出期限</strong>' + esc(monthDeadline) : '') +
         '<br>' + esc(name) + confirmRead + (workId ? quoteWorkControls(workId) : '') + (editable ? button('office-edit','予定を編集',event.id) : '') + remove + '</div>';
     }
@@ -2639,7 +2638,6 @@ document.addEventListener('click', async e => {
       }
       for (const [key, deadline] of due) {
         if (!deadline) continue;
-        if (calendar && data.quoteBoard?.workModes?.[key]?.rough) continue;
         const entry = work.get(key);
         if (entry) labels.set(entry, deadline.day + deadline.suffix);
         else if (work.has(key) || !outside.has(key) || deadline.day !== (plan.get(key) || projects.get(key)?.quoteDeadline)) continue;
@@ -2659,6 +2657,8 @@ document.addEventListener('click', async e => {
       const marks = calendar ? officeMarks() : null;
       const items = new Map(), due = new Map();
       function addChip(target, slot, event, canEdit, time) {
+        // 更新前の予定が端末に残っていても、概算が確定した物件を表示しない。
+        if (calendar && event.projectId && data.quoteBoard?.workModes?.[event.projectId]?.rough) return;
         const deadline = grouped.dates.get(event);
         const html = officeChip(event, canEdit, time, cases?.labels.get(event), grouped.workIds.get(event), marks, deadline);
         if (!target.has(slot)) target.set(slot, []);
@@ -2782,13 +2782,14 @@ document.addEventListener('click', async e => {
       const projects = new Map([...(data.quoteBoard?.rows || []), ...(data.projects || [])].map(p => [p.id,p]));
       const name = id => {const p=projects.get(id);return p ? esc(p.customer+' ／ '+p.site) : '';};
       const seen = thirdNoticeReads();
-      const notices = (plan.items || []).filter(v=>projects.has(v.id) &&
+      const shown = v=>projects.has(v.id) && !data.quoteBoard?.workModes?.[v.id]?.rough;
+      const notices = (plan.items || []).filter(v=>shown(v) &&
         !(v.third && seen.size && seen.has(thirdNoticeKey(v))) &&
         !(v.reason === '期限を過ぎています' && projects.get(v.id).stage === '見積書提出' && !v.third)).map(v=>
         '<li>'+ name(v.id)+' — '+(v.third ? esc(v.day)+' に登録した時点で見積作業が3件になりました'+
           (data.user && !data.adminPreview && !data.readOnlyReview ?
             ' <button type="button" data-quote-third="'+thirdNoticeKey(v)+'" aria-label="'+name(v.id)+'の3件の注意を確認しました">確認しました</button>' : '') : '日程調整が必要：'+esc(v.reason))+'</li>');
-      const due = (plan.deadlines || []).filter(v=>projects.has(v.id)).sort((a,b)=>a.day.localeCompare(b.day)).map(v=>
+      const due = (plan.deadlines || []).filter(shown).sort((a,b)=>a.day.localeCompare(b.day)).map(v=>
         '<li>'+esc(v.day)+'　'+name(v.id)+'</li>');
       return (notices.length ? '<section class="quote-error" aria-label="見積の日程確認"><strong>見積の日程確認</strong><ul>'+notices.join('')+'</ul></section>' : '') +
         (due.length ? '<details><summary>この期間の提出期限（'+due.length+'件）</summary><ul>'+due.join('')+'</ul></details>' : '') +
