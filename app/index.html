@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-report-20261218"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-rough-20261219"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -973,6 +973,8 @@ function quoteScheduleText(events, calendar){
   return events.length ? quoteCardDateTime(events[0].start)+' ～ '+quoteCardDateTime(events[0].end) : '未登録';
 }
 function quoteScheduleButtons(p, shared, events, calendar){
+  const mode=data.quoteBoard?.workModes?.[p.id];
+  if(mode?.rough || mode?.pending)return '';
   const dateTime=quoteCardDateTime;
   const editable=calendar?.canEdit===true && (!shared || canControlTeamQuote(p)) && !data.adminPreview && p.outcome==='見積' && Array.isArray(calendar?.caseEntries) && !calendar.error && !calendar.caseError && !p.archived && !p.sourceMissing && !p.cancelled;
   return (editable?(events.length?events:[null]).map(e=>'<button type="button" data-q="office-case" data-q-id="'+escape(p.id)+'"'+(e?' data-event-id="'+escape(e.id)+'"':'')+'>'+(e?'予定を変更'+(events.length>1?'（<span data-quote-event-start="'+escape(e.id)+'">'+escape(dateTime(e.start))+'</span>）':''):'予定を登録')+'</button>').join(''):'');
@@ -988,7 +990,7 @@ function updateQuoteCardSchedules(list, calendar){
   for(const p of data.quoteBoard?.rows||[])if(!rows.has(p.id))rows.set(p.id,p);
   for(const cell of list.querySelectorAll('[data-quote-schedule]')){
     const events=appointments.get(cell.dataset.quoteSchedule)||[];
-    const value=quoteScheduleText(events,calendar);
+    const value=data.quoteBoard?.workModes?.[cell.dataset.quoteSchedule]?.rough?'概算（作業枠なし）':quoteScheduleText(events,calendar);
     if(cell.textContent!==value)cell.textContent=value;
     if(events.length===1 && events[0].id)cell.dataset.quoteEventRange=events[0].id;
     else delete cell.dataset.quoteEventRange;
@@ -1045,7 +1047,8 @@ function quotePropertyCards(quotes, calendar, unread=quoteUnreadReceipts()){
     const events=appointments.get(p.id)||[];
     const event=events[0];
     const version=p.quoteVersion || p.quoteVersions?.at(-1)?.number || 1;
-    const schedule=quoteScheduleText(events,calendar);
+    const mode=data.quoteBoard?.workModes?.[p.id];
+    const schedule=mode?.rough?'概算（作業枠なし）':quoteScheduleText(events,calendar);
     const labels=quoteCardTags(p), painting=quoteTagMode==='apply' && quoteCanTag();
     const remark=data.quoteBoard?.remarks?.[p.id];
     const floorStamp=singleStory.has(p.id)?'<span class="quote-floor-stamp">平屋</span>':'';
@@ -1058,16 +1061,52 @@ function quotePropertyCards(quotes, calendar, unread=quoteUnreadReceipts()){
       '<div><dt>見積期限</dt><dd class="quote-due">'+escape(p.quoteDeadline || '未設定')+'</dd></div>'+
       "<div><dt>優先度</dt><dd>"+priorityField+"</dd></div>"+
       ((!shared || teamControl || p.sharedSummary) && calendar ? '<div><dt>'+(teamControl || p.sharedSummary?'物件の作業予定':'自分の作業予定')+'</dt><dd data-quote-schedule="'+escape(p.id)+'"'+(events.length===1 && event.id?' data-quote-event-range="'+escape(event.id)+'"':'')+'>'+escape(schedule)+'</dd></div>' : '')+'</dl>'+
-      '<div class="quote-card-labels">'+labels.map(t=>'<span>'+escape(t)+'</span>').join('')+'</div>'+
+      '<div class="quote-card-labels">'+(mode?.rough?'<strong class="quote-flat-mark quote-rough">概算</strong>':'')+labels.map(t=>'<span>'+escape(t)+'</span>').join('')+'</div>'+
       (remark?'<p class="quote-card-remark"><strong>備考</strong> '+escape(remark)+'</p>':'')+
       (painting?'<button class="quote-tag-target" type="button" data-quote-tag-target="'+escape(p.id)+'" '+(!quoteBrush || quoteTagsSaving.has(p.id)?'disabled':'')+' aria-label="'+escape(p.site+'のタグを変更')+'">'+(quoteTagsSaving.has(p.id)?'保存中…':(labels.includes(quoteBrush)?'✓ ':'')+escape(quoteBrush||'タグを選択'))+'</button>':'')+
-      floorAction+
+      quoteModeAction(p,mode,remark)+floorAction+
       (data.quoteBoard?.trash?.[p.id]?.canChange && !data.adminPreview && !data.readOnlyReview ? '<button type="button" data-quote-remove="'+escape(p.id)+'">削除済みに移す</button>' : '')+
       quoteReceiptCadPicker(p)+(shared && !teamControl ? '' :
       '<div class="row">'+quickQuoteButton(p,version)+quoteScheduleButtons(p,shared,events,calendar)+
       '<button type="button" data-case="'+escape(p.id)+'">案件・確認内容を開く</button></div>')+'<details data-quote-card-details="'+escape(p.id)+'"><summary>受付・進捗の詳細</summary></details></article>';
   }).join('');
 }
+function quoteModeAction(p,mode,remark){
+  if(!data.quoteBoard?.canSetWorkMode || data.adminPreview || data.readOnlyReview ||
+     p.outcome!=='見積' || p.linkedId || p.cancelled || p.archived || p.sourceMissing)return '';
+  const action=mode?.pending || (mode?.rough?'regular':'rough');
+  const hint=!mode?.rough && !mode?.pending && /概\s*算/.test(remark||'')
+    ? '<small>備考に「概算」の記載あり。内容を確認してください。</small> ':'';
+  const label=mode?.pending?'作業予定の変更を再開':mode?.rough?'通常見積に戻す':'概算にする';
+  return hint+'<button type="button" data-work-mode="'+action+'" data-work-case="'+escape(p.id)+'">'+label+'</button> ';
+}
+function quoteModeConfirmation(action,preview){
+  const lines=[preview.customer+' ／ '+preview.site+'（'+(preview.number||'受付番号未登録')+'）'];
+  const slots=preview.slots.map(s=>quoteCardDateTime(s.start)+' ～ '+quoteCardDateTime(s.end));
+  if(action==='remove')lines.push('この作業予定をGoogleカレンダーから削除しますか？','概算には変更しません。');
+  else if(action==='rough')lines.push(slots.length?'概算にして次の作業予定をカレンダーから外しますか？':'概算にしますか？ 対象の作業予定はありません。');
+  else if(preview.conflict)lines.push('元の時間に別の予定があります。作業予定は復元せず、通常見積に戻しますか？','戻した後で作業日時を登録してください。');
+  else lines.push(slots.length?'通常見積に戻して次の作業予定を復元しますか？':'通常見積に戻しますか？');
+  return lines.concat(slots,'提出期限と見積一覧は残ります。').join('\n');
+}
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('#content [data-work-mode]');
+  if(!button || busy || data.adminPreview || data.readOnlyReview || previewSelection)return;
+  const board=data.quoteBoard, id=button.dataset.workCase, action=button.dataset.workMode;
+  if(!board?.canSetWorkMode || board.trash?.[id]?.deleted)return;
+  const input={action,rev:board.workModes?.[id]?.rev||0,...JSON.parse(button.dataset.workSlot||'{}')};
+  await task(async()=>{
+    const preview=await rpc('setQuoteWorkMode',token,id,input);
+    if(board!==data.quoteBoard || !preview.fingerprint || !confirm(quoteModeConfirmation(action,preview)))return;
+    const saved=await rpc('setQuoteWorkMode',token,id,{...input,fingerprint:preview.fingerprint});
+    if(board!==data.quoteBoard)return;
+    if(saved.rev!==input.rev+1)throw Error('変更結果を確認できません。案件データを更新してください');
+    board.workModes[id]=saved;
+    await quoteWorkspace.workChanged();
+    render();
+    message(action==='remove'?'作業予定を削除しました。提出期限は残しています。':saved.rough?'概算にしました。提出期限は残しています。':preview.conflict?'通常見積に戻しました。作業日時を登録してください。':'通常見積に戻しました。');
+  },'見積作業予定を確認しています');
+});
 function nextQuotePlanLabel(version){
   const n=Number(version)+1;
   return 'プラン'+(n<=20?String.fromCodePoint(0x245f+n):n);
@@ -2246,6 +2285,7 @@ document.addEventListener('click', async e => {
   .quote-drawing-option input,.quote-controls .quote-lock input{width:18px;height:18px;min-height:0;accent-color:#215743}
   .quote-controls .quote-lock{display:inline-flex;align-items:center;gap:.4em;min-height:44px;cursor:pointer}
   .quote-flat-mark.quote-drawing-mark{background:#135c70;color:white}
+  .quote-flat-mark.quote-rough{background:#82470b;color:white}
   .quote-calendar-chip summary :is(.quote-flat-mark,.quote-new-badge){margin:2px 3px 0 0;white-space:nowrap}
   .quote-work-label{display:block;margin-top:6px;font-weight:600}
   .quote-work-label select{display:block;width:100%;min-width:0;padding:3px;font-size:13px}
@@ -2519,12 +2559,19 @@ document.addEventListener('click', async e => {
       const last = event.day || localDate(Date.parse(event.end) - (event.allDay ? 1 : 0));
       const dates = event.allDay ? first + (first === last ? '' : ' ～ ' + last) :
         first + ' ' + startTime + ' ～ ' + (first === last ? '' : last + ' ') + localTime(event.end);
+      const mode = workId && data.quoteBoard?.workModes?.[workId];
+      const rough = mode?.rough ? '<span class="quote-flat-mark quote-rough">概算</span>' : '';
+      const removable = workId && data.quoteBoard?.canSetWorkMode && !data.adminPreview && !data.readOnlyReview &&
+        !mode?.rough && !mode?.pending && !event.allDay && kind==='見積作業' &&
+        (event.projectId===workId || /^【見積作業】.+（\d{4}）$/.test(title));
+      const remove = removable ? '<button type="button" data-work-mode="remove" data-work-case="'+esc(workId)+
+        '" data-work-slot="'+esc(JSON.stringify({title,start:event.start,end:event.end,eventId:event.id,etag:event.etag}))+'">作業予定を削除</button>' : '';
       const progress = workId ? '<small class="quote-work-status">' + quoteWorkLabel(workId) + '</small>' : '';
       const confirmRead = unread ? '<button type="button" data-receipt-mark data-quote-read="' + esc(workId) +
         '" aria-label="' + esc(site) + 'の受付を確認しました">確認しました</button>' : '';
-      return '<summary>' + esc(summary) + submitted + customer + flat + drawing + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
+      return '<summary>' + esc(summary) + submitted + customer + flat + drawing + rough + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
         esc(dates) + (monthDeadline ? '<strong>提出期限</strong>' + esc(monthDeadline) : '') +
-        '<br>' + esc(name) + confirmRead + (workId ? quoteWorkControls(workId) : '') + (editable ? button('office-edit','予定を編集',event.id) : '') + '</div>';
+        '<br>' + esc(name) + confirmRead + (workId ? quoteWorkControls(workId) : '') + (editable ? button('office-edit','予定を編集',event.id) : '') + remove + '</div>';
     }
     function officeChip(event, editable = false, time, monthDeadline, workId, marks, deadline) {
       const attrs = editable ? 'draggable="true" data-q-id="' + esc(event.id) + '"' : 'data-quote-readonly-event';
@@ -2592,6 +2639,7 @@ document.addEventListener('click', async e => {
       }
       for (const [key, deadline] of due) {
         if (!deadline) continue;
+        if (calendar && data.quoteBoard?.workModes?.[key]?.rough) continue;
         const entry = work.get(key);
         if (entry) labels.set(entry, deadline.day + deadline.suffix);
         else if (work.has(key) || !outside.has(key) || deadline.day !== (plan.get(key) || projects.get(key)?.quoteDeadline)) continue;
@@ -3893,7 +3941,12 @@ document.addEventListener('click', async e => {
       )
         refresh();
     }, 60000);
-    return { view, refresh, paint, pendingDashboard };
+    async function workChanged(){
+      calendarRevision++;
+      paintedScope='';
+      await refresh();
+    }
+    return { view, refresh, paint, pendingDashboard, workChanged };
   })();
 </script>
 
@@ -4870,6 +4923,7 @@ function pwaConfirmedList(record,view,scope){
 // 確認前の一覧が遅れて届いた場合は、該当する画面だけ最新の取得へ戻す。
 // 新しい変更を消さないため、案件単位で一律に既読にはしない。
 const pwaConfirmationViews={
+  setQuoteWorkMode:'quotes',
   saveQuoteBoardTags:'quotes',
   reportDrawingsComplete:'quotes',
   registerQuoteLoss:'home cases quotes performance overview-process overview-metrics',
