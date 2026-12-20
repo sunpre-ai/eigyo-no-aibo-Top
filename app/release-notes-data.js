@@ -710,6 +710,19 @@ window.AIBO_RELEASE_NOTES = {
       "requires": []
     },
     {
+      "id": "top/quote-work-preview-20261221",
+      "date": "2026-12-21",
+      "title": "概算の保存結果を自動で確認します",
+      "changes": [
+        "保存の応答が届かないときは、同じ物件の履歴を確認して、保存済みか変更の途中かをお知らせします。",
+        "変更済みの物件で古いボタンを押した場合も、再度保存せず最新の状態を表示します。"
+      ],
+      "action": "",
+      "requires": [
+        "gas/quote-work-preview-20261221"
+      ]
+    },
+    {
       "id": "top/receipt-excel-layout-20261215",
       "date": "2026-12-15",
       "title": "見積受付票の印刷書式を従来の用紙に合わせました",

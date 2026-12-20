@@ -377,8 +377,9 @@
       payload.deltaVersion = 1;
       if (prior) payload.deltaBase = prior.revision;
     }
-    const write = !reads.has(method);
-    if (write && session?.readOnlyReview)
+    const previewWork = method === 'setQuoteWorkMode' && !parameters[1]?.fingerprint;
+    const write = !reads.has(method) && !previewWork;
+    if ((write || previewWork) && session?.readOnlyReview)
       throw errorFor('READ_ONLY', 'このアカウントは画面確認のための閲覧専用です。');
     const showWriteStatus = !['markSchedulePriorityRead', 'markNotificationRead', 'acknowledgeReport', 'markCaseActivityRead', 'acceptPwaWorkNotebook'].includes(method);
     const key = write ? await requestKey(method, parameters) : null;
@@ -392,11 +393,12 @@
       let response;
       try { response = await call(payload, clock); }
       catch (error) {
-        if (!write || !['CONNECTION', 'RESULT_PENDING', 'BUSY'].includes(error.code)) throw error;
+        if (!write || method === 'setQuoteWorkMode' || !['CONNECTION', 'RESULT_PENDING', 'BUSY'].includes(error.code)) throw error;
         if (showWriteStatus) status('保存結果を確認中…');
         await new Promise(resolve => setTimeout(resolve, 400));
         response = await call(payload, clock);
       }
+      if (previewWork && response.value?.current) status('現在の見積状態を取得しました。');
       if (write) {
         clearRequest(key);
         if (method !== 'acceptPwaWorkNotebook') window.dispatchEvent(new Event('aibo-business-saved'));

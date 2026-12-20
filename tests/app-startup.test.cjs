@@ -51,6 +51,18 @@ async function fixture(startup, options = {}) {
   return { api, context, panel, requests, errors, savedChallenges, expire: () => { now += 20000; } };
 }
 
+test('見積予定の事前確認・結果照会では保存番号を発行せず閲覧専用を維持する', async () => {
+  for (const stateOnly of [false,true]) {
+    const f=await fixture(null);
+    const args=[f.api.token(),'q',{action:'rough',rev:0,stateOnly}];
+    await f.api.invoke('setQuoteWorkMode',args);
+    assert.equal(f.requests.at(-1).requestId,undefined);
+    const view=await fixture(null,{readOnlyReview:true});
+    await assert.rejects(view.api.invoke('setQuoteWorkMode',[view.api.token(),...args.slice(1)]),{code:'READ_ONLY'});
+    assert.ok(!view.requests.some(item=>item.method==='setQuoteWorkMode'));
+  }
+});
+
 test('案件更新は通信前・応答待ち・本文読込の数値だけを添え、読取を再送しない', async () => {
   const f=await fixture(null,{refreshTiming:true});
   const result=await f.api.invoke('getDashboardView',[f.api.token(),'home']);

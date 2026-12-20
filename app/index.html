@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-hide-rough-20261219"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-work-preview-20261221"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -1094,12 +1094,39 @@ document.addEventListener('click',async e=>{
   if(!button || busy || data.adminPreview || data.readOnlyReview || previewSelection)return;
   const board=data.quoteBoard, id=button.dataset.workCase, action=button.dataset.workMode;
   if(!board?.canSetWorkMode || board.trash?.[id]?.deleted)return;
+  const session=token;
   const input={action,rev:board.workModes?.[id]?.rev||0,...JSON.parse(button.dataset.workSlot||'{}')};
+  const active=()=>session===token && board===data?.quoteBoard && !previewSelection;
+  const showCurrent=async current=>{
+    if(!active())return;
+    if(!Number.isSafeInteger(current?.rev) || typeof current.rough!=='boolean')
+      throw Error('状態を取得できませんでした。案件データを更新してください。');
+    board.workModes[id]=current;
+    pwaConfirmationSaved('setQuoteWorkMode',session,Date.now(),id,current);
+    await quoteWorkspace.workChanged();
+    if(!active())return;
+    render();
+    message(current.pending?'作業予定の変更が途中です。一覧の「作業予定の変更を再開」から内容を確認してください。':
+      current.rough?'概算で保存済みです。見積用カレンダーでは非表示です。':'現在は通常見積です。最新の作業予定を表示しました。');
+  };
   await task(async()=>{
-    const preview=await rpc('setQuoteWorkMode',token,id,input);
-    if(board!==data.quoteBoard || !preview.fingerprint || !confirm(quoteModeConfirmation(action,preview)))return;
-    const saved=await rpc('setQuoteWorkMode',token,id,{...input,fingerprint:preview.fingerprint});
-    if(board!==data.quoteBoard)return;
+    const preview=await rpc('setQuoteWorkMode',session,id,input);
+    if(!active())return;
+    if(preview.current)return showCurrent(preview.current);
+    if(!preview.fingerprint)throw Error('作業予定を確認できませんでした。案件データを更新してください。');
+    if(!confirm(quoteModeConfirmation(action,preview)))return;
+    let saved;
+    try{
+      saved=await rpc('setQuoteWorkMode',session,id,{...input,fingerprint:preview.fingerprint});
+    }catch(error){
+      // 確定の応答を受け取れなかったときは再保存せず、同じ案件の履歴を確認する。
+      if(!active() || !['RESULT_UNKNOWN','RESULT_PENDING','RESULT_CONFIRMED','CONNECTION','SERVER_ERROR'].includes(error.code))throw error;
+      const latest=await rpc('setQuoteWorkMode',session,id,{action,rev:input.rev,stateOnly:true}).catch(()=>null);
+      if(!active())return;
+      if(latest?.current && (latest.current.rev>input.rev || latest.current.pending))return showCurrent(latest.current);
+      throw Error('変更結果をまだ確認できません。続けて操作せず、少し待って「案件データを更新」で見積一覧と予定を確認してください。');
+    }
+    if(!active())return;
     if(saved.rev!==input.rev+1)throw Error('変更結果を確認できません。案件データを更新してください');
     board.workModes[id]=saved;
     await quoteWorkspace.workChanged();
