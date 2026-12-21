@@ -16,7 +16,11 @@ function quoteReceiptDocument(rows, esc) {
   };
   const tickets = rows.map(row => {
     const flat = row.singleStory === true;
-    const site = label(row.site, flat ? 181 : 216);
+    const count = row.requoteCount;
+    const requote = Number.isSafeInteger(count) && count > 0 && count <= 9998;
+    // 現場名と両方の印を折り目の上の同じ行に収める。回数の桁数も幅に含める。
+    const markWidth = (flat ? 35 : 0) + (requote ? 47 + 7 * String(count).length : 0);
+    const site = label(row.site, 216 - markWidth);
     const client = label(row.customer, 176);
     const extra = site.full || client.full ? '<footer>' +
       (site.full ? '<strong>' + site.full + '</strong>' : '') +
@@ -24,6 +28,7 @@ function quoteReceiptDocument(rows, esc) {
     return '<article><div class="head"><b>' + esc(row.number) + '</b><small>' +
       esc(row.received) + '</small></div><div class="site" style="--name-size:' + site.size + 'pt;--name-spacing:' + site.spacing + 'pt"><strong>' + site.name + '</strong>' +
       (flat ? '<span class="flat">平屋</span>' : '') +
+      (requote ? '<span class="requote">再見積' + count + '</span>' : '') +
       '</div><div class="client" style="--name-size:' + client.size + 'pt;--name-spacing:' + client.spacing + 'pt"><span>' + client.name +
       '</span><time>' + esc(row.deadline) + '</time></div>' + extra + '</article>';
   }).join('');
@@ -45,7 +50,9 @@ function quoteReceiptDocument(rows, esc) {
   .client{min-height:15pt;grid-template-columns:minmax(0,1fr) 37pt;gap:4pt}
   .site strong,.client span{font-size:var(--name-size);letter-spacing:var(--name-spacing)}
   .site{min-height:16pt;display:flex;gap:5pt}
-  .flat{flex:none;border:1.25pt solid currentColor;padding:.05em .3em;color:#000;line-height:1.15;font-size:10.5pt;white-space:nowrap}
+  .requote,.flat{flex:none;border:1.25pt solid currentColor;padding:.05em .3em;line-height:1.15;font-size:10.5pt;white-space:nowrap}
+  .flat{color:#f00}
+  .requote{color:#000}
   footer{padding:4pt 5pt 0;font-size:6pt}
   footer strong,footer span{display:block;padding:0}
   @media screen{body{background:#edf3ef;gap:8px;padding:8px}article{background:white;min-height:132.5pt}.empty{display:none}}

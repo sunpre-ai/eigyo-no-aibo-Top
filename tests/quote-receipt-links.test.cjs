@@ -65,6 +65,18 @@ test('受付票の現場名の右に、平屋が確定した物件だけ枠付�
   assert.match(page,/\.flat\{[^}]*border:[^}]*solid/);
   assert.doesNotMatch(ctx.quoteReceiptDocument(rows.slice(1),String),/平屋/);
 });
+test('受付票の平屋は赤、再見積は黒の枠付きで併記し、回数のない受付や不正値は出さない',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
+  const rows=[1,2,10,9998,0,undefined,-1,1.5,'2','<b>'].map((requoteCount,i)=>({
+    number:'架空',received:'受付',customer:'試験',site:'同名邸',deadline:'1/8',singleStory:i===0,requoteCount
+  }));
+  const page=ctx.quoteReceiptDocument(rows,String);
+  assert.match(page,/\.flat\{[^}]*color:#f00/);
+  assert.match(page,/\.requote\{[^}]*color:#000/);
+  assert.match(page,/<span class="flat">平屋<\/span><span class="requote">再見積1<\/span>/);
+  assert.deepEqual([...page.matchAll(/class="requote">([^<]+)/g)].map(m=>m[1]),['再見積1','再見積2','再見積10','再見積9998']);
+});
 test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付票だけを保存なしで再印刷する',async()=>{
   const src=require('node:fs').readFileSync('app/quote-receipts.js','utf8');
   const inputs=[{},{}],all={},submit={},show={},back={},status={},heading={},frame={},calls=[];
@@ -78,6 +90,7 @@ test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付�
   const ctx=vm.createContext({window:{addEventListener(){}},document});
   vm.runInContext(src,ctx);
   const rows=['一棟目','二棟目'].map(site=>({number:'架空',site,customer:'架空',received:'本日',deadline:'1/8'}));
+  rows[1].requoteCount=2;
   const rpc=async(method,session,options)=>{
     calls.push(method);
     return options?.printed ? {printed:true,total:2,offset:0,rows} : {rows:[],revision:'r'};
@@ -91,6 +104,7 @@ test('印刷待ちが空でも印刷済みの一覧を読み、選んだ受付�
   inputs[1].onchange();
   submit.onclick();
   assert.match(frame.srcdoc,/二棟目/);
+  assert.match(frame.srcdoc,/再見積2/);
   assert.equal((frame.srcdoc.match(/class="empty"/g)||[]).length,11);
   assert.equal((frame.srcdoc.match(/<article>/g)||[]).length,1);
   assert.doesNotMatch(frame.srcdoc,/一棟目/);

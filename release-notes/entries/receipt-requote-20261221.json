@@ -1,0 +1,19 @@
+{
+  "id": "top/receipt-requote-20261221",
+  "date": "2026-12-21",
+  "title": "受付票の「平屋」は赤字、再見積の回数は黒字で印刷できます",
+  "changes": [
+    "「受付票を印刷」で、現場名の横に「平屋」「再見積1」などの印が付きます。該当する場合は両方を表示します。",
+    "最初の見積には回数を付けず、プラン②から「再見積1」「再見積2」と数えます。"
+  ],
+  "requires": [
+    "gas/receipt-requote-20261221"
+  ],
+  "files": [
+    "app/index.html",
+    "app/quote-receipts.js",
+    "app/update.html",
+    "app/service-worker.js",
+    "tests/quote-receipt-links.test.cjs"
+  ]
+}
