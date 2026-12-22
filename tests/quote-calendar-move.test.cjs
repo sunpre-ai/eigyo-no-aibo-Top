@@ -37,7 +37,14 @@ test('カレンダーの進捗は見積物件に限定し、同名や受付番�
   assert.equal(id(work),'p');
   assert.equal(id({...due,title:due.title.replace('9001','9002')}),undefined);
   assert.equal(id({...work,title:'会議'}),undefined);
+  const manual={...work,title:'【見積作業】試験 ／ 南棟（9001）'};
+  const oneDay=e=>c.officeMonthCases([],[e],[],{},'2026-12-14','2026-12-15');
+  assert.equal(oneDay(manual).labels.get(manual),'2026-12-16');
+  assert.equal(oneDay(manual).workIds.has(manual),false);
+  const wrong={...manual,title:manual.title.replace('9001','9002')};
+  assert.equal(oneDay(wrong).labels.get(wrong),'');
   data.projects.push({...p,id:'p2',receiptNumber:'9002'});
+  assert.equal(oneDay(manual).labels.get(manual),'');
   assert.equal(id(work),undefined);
   assert.equal(id({...work,projectId:'p'}),'p');
   data.quoteBoard.trash={p:{deleted:true}};
@@ -71,8 +78,8 @@ test('同じ色の予定を開くと、提出期限と見積作業を区別で�
   const work = c.officeChip({id:'test',title:'【見積作業】架空建設 ／ 西棟（在来）',
     start:'2026-12-14T23:00:00+09:00',end:'2026-12-15T01:00:00+09:00'},true);
   for (const card of [east,west,other,work]) assert.match(card,/^<details class="quote-calendar-chip" .*?><summary>/);
-  assert.match(east, /<summary>東棟<small>提出済み<\/small><small class="quote-chip-customer">架空工務店<\/small><\/summary>.*提出期限.*架空工務店 ／ 東棟（9001・提出済み）/);
-  assert.match(west, /<summary>西棟（在来）<small class="quote-chip-customer">架空建設<\/small><\/summary>.*<strong>提出期限<\/strong>2026-12-14<br>架空建設 ／ 西棟（在来）（9002）/);
+  assert.match(east, /<summary>東棟<small>提出済み<\/small><small class="quote-chip-customer">架空工務店<\/small><small class="quote-chip-due">提出 12\/14<\/small><\/summary>.*提出期限.*架空工務店 ／ 東棟（9001・提出済み）/);
+  assert.match(west, /<summary>西棟（在来）<small class="quote-chip-customer">架空建設<\/small><small class="quote-chip-due">提出 12\/14<\/small><\/summary>.*<strong>提出期限<\/strong>2026-12-14<br>架空建設 ／ 西棟（在来）（9002）/);
   assert.match(other, /data-quote-readonly-event.*&lt;研修>.*終日予定/);
   assert.doesNotMatch(east+west+other, /2026-12-15|<研修>|draggable|office-edit/);
   assert.match(work, /draggable="true".*23:00 西棟（在来）<small class="quote-chip-customer">架空建設<\/small><\/summary>.*見積作業.*2026-12-14 23:00 ～ 2026-12-15 01:00.*office-edit/);
@@ -93,7 +100,7 @@ test('月は作業日の物件名に同日・別日の期限を集約し、同�
       const cards = entry.id ? group([entry],[event,other]) : group([],[entry,event,other]);
       assert.ok(cards.hidden.has(event) && !cards.hidden.has(other));
       const html = ctx.officeChip(entry,!!entry.id,undefined,cards.labels.get(entry));
-      assert.match(html,/<summary>東棟<small>提出済み<\/small><small class="quote-chip-customer">\(株\)架空<\/small><\/summary>.*09:00 ～ 12:00.*提出期限/);
+      assert.match(html,/<summary>東棟<small>提出済み<\/small><small class="quote-chip-customer">\(株\)架空<\/small><small class="quote-chip-due">提出 12\/1[46]<\/small><\/summary>.*09:00 ～ 12:00.*提出期限/);
       assert.ok(html.includes(day+'（9001・提出済み）'));
       assert.equal(html.includes('office-edit'),!!entry.id);
     }
@@ -200,7 +207,7 @@ test('保存確定時は予定枠・予定一覧・物件の時刻だけを書�
   assert.equal(status.hidden,true);
   chip.dataset = {monthDeadline:'2026-12-07'};
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
-  assert.match(chip.innerHTML, /<summary>試験<\/summary>.*09:00 ～ 10:00.*提出期限.*2026-12-07.*office-edit/);
+  assert.match(chip.innerHTML, /<summary>試験<small class="quote-chip-due">提出 12\/7<\/small><\/summary>.*09:00 ～ 10:00.*提出期限.*2026-12-07.*office-edit/);
   f.context.model.enabled=true;
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),false);
 });
@@ -332,6 +339,14 @@ test('同じ日の見積は期限順、平屋と本人の未確認は進捗表�
   assert.deepEqual([...month.matchAll(/data-work-id="(.*?)"/g)].map(m=>m[1]),['id2','id1','id0']);
   assert.match(month,/data-work-id="id1" data-work-state="積算完了"[^>]*><summary>早い.*?平屋.*?NEW.*?data-quote-read="id1"/);
   assert.equal((month.match(/data-quote-read="/g)||[]).length,1);
+  for(const mode of ['month','week','day']){
+    c.calendarMode=mode;
+    const summaries=[...render().matchAll(/<summary>(.*?)<\/summary>/g)].map(m=>m[1]);
+    for(const [name,date] of [['当日','12/16'],['早い','12/17'],['遅い','1/8']]){
+      assert.ok(summaries.some(s=>s.includes(name)&&s.includes('提出 '+date)),mode+name);
+    }
+  }
+  assert.doesNotMatch(c.officeChip(entries[0],false,undefined,'',null,null,'9999-12-31'),/提出 /);
   c.calendarMode='week';
   assert.match(render(),/09:00 遅い.*13:00 早い/);
   c.quoteUnreadReceipts=()=>null;

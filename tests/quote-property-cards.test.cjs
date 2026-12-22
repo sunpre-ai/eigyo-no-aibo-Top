@@ -102,9 +102,9 @@ test('営業の予定表は共有された見積だけを表示し、日・週�
     const view=vm.runInContext('quoteWorkspace(mode,calendar)',ctx);
     if(mode==='month'){
       assert.equal((view.match(/class="quote-calendar-chip"/g)||[]).length,1);
-      assert.match(view,/<summary>閲覧できる現場<\/summary>.*09:00 ～ 12:00.*提出期限.*2026-12-08/);
-    }else assert.match(view,/09:00 閲覧できる現場/);
-    assert.match(view,/<summary>閲覧できる現場<\/summary>.*<strong>提出期限<\/strong>/);
+      assert.match(view,/<summary>閲覧できる現場<small class="quote-chip-due">提出 12\/8<\/small><\/summary>.*09:00 ～ 12:00.*提出期限.*2026-12-08/);
+    }else assert.match(view,/09:00 閲覧できる現場<small class="quote-chip-due">提出 12\/8<\/small>/);
+    assert.match(view,/<summary>閲覧できる現場<small class="quote-chip-due">提出 12\/8<\/small><\/summary>.*<strong>提出期限<\/strong>/);
     assert.match(view,/quote-calendar-scroll.*quote-calendar-legend.*薄緑.*灰色.*(詳細|作業時間と提出期限)/);
     assert.match(view,/quote-calendar-occupied/);
     assert.doesNotMatch(view,/<iframe|非表示の件名|data-quote-slot|draggable="true"|data-q="office-(?:edit|new)"/);
