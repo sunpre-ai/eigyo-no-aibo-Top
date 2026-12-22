@@ -1,0 +1,16 @@
+{
+  "id": "top/quote-deadline-20261222",
+  "date": "2026-12-22",
+  "title": "見積カレンダーで予定を開かずに提出期限を確認できます",
+  "changes": [
+    "日・週・月のどの表示でも、提出期限が分かる物件には「提出 12/25」のように月日を表示します。作業日と提出日が違うときも、予定を開かずに見分けられます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-calendar-move.test.cjs",
+    "tests/quote-property-cards.test.cjs"
+  ]
+}

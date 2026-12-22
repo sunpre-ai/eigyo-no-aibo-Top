@@ -1,0 +1,15 @@
+{
+  "id": "top/quote-due-drawing-20261222",
+  "date": "2026-12-22",
+  "title": "受付票の現場名の横に「伏図のみ」を黒枠で印刷します",
+  "changes": [
+    "「見積用」で「伏図のみ」にチェックを入れた物件は、「受付票を印刷」で現場名の横に印が付きます。「平屋」や再見積の回数と一緒に確認できます。"
+  ],
+  "requires": [
+    "gas/quote-due-drawing-20261222"
+  ],
+  "files": [
+    "app/quote-receipts.js",
+    "tests/quote-receipt-links.test.cjs"
+  ]
+}

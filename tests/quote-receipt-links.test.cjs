@@ -53,6 +53,18 @@ test('印刷は専用のA4縦で表示項目だけを使い、受付順と文字
   assert.match(page,/番号0.*&lt;試験>.*番号11/);
   assert.doesNotMatch(page,/非表示|<試験>|<button/);
 });
+test('伏図のみは確定した票の現場名の横に黒枠で併記し、長い現場名の全文を残す',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
+  const site='架空の長い現場名'.repeat(4);
+  const page=ctx.quoteReceiptDocument([true,'true',false,undefined].map(drawingOnly=>({
+    number:'架空',received:'本日',site,customer:'試験',deadline:'1/8',drawingOnly,singleStory:true,requoteCount:9998
+  })),String);
+  assert.equal(page.split('>伏図のみ<').length,2);
+  assert.match(page,/平屋<\/span><span class="requote">再見積9998<\/span><span class="drawing-only">伏図のみ<\/span><\/div>/);
+  assert.match(page,/\.drawing-only\{color:#000/);
+  assert.ok(page.includes('<footer><strong>'+site+'</strong>'));
+});
 test('受付票の現場名の右に、平屋が確定した物件だけ枠付きの印を出す',()=>{
   const ctx=vm.createContext({});
   vm.runInContext(require('node:fs').readFileSync('app/quote-receipts.js','utf8'),ctx);
