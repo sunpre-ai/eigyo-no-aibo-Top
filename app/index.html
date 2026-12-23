@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-cad-routing-20261223"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="claims-20261223-1"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -47,7 +47,7 @@ button[data-progress-saved]{background:#176551;color:#fff}
 <meta name="theme-color" content="#175443">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./workspace.css">
-<script src="./workspace.js"></script>
+<script src="./workspace.js"></script><script src="./claims.js"></script>
 <script src="./quote-receipts.js"></script>
 <script src="./configuration.js"></script><script src="./remembered-device.js"></script><script src="./operations.js"></script><script src="./quote-order-link.js"></script>
 <script src="./personal-updates.js"></script>
@@ -5157,6 +5157,7 @@ function pwaAdjustNavigation(){
 function pwaRenderPrimaryView(){
   if(window.aiboOperations.productionRead)return false;
   pwaAdjustNavigation();
+  if(tab==='prevention'&&window.aiboClaims?.open(data,token))return true;
   const view=pwaTargetView();
   if(view.name==='home'){
     $('content').innerHTML=quoteCadAssignmentHome(visible())+todayWorkHome(visible())
