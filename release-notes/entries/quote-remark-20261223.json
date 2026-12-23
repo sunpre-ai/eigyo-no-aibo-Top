@@ -1,0 +1,17 @@
+{
+  "id": "top/quote-remark-20261223",
+  "date": "2026-12-23",
+  "title": "見積受付の備考を見つけやすくしました",
+  "changes": [
+    "「見積物件」で備考の本文を黄色の太枠と太字で表示します。",
+    "受付時に備考を入力した物件には、見積カレンダーの日・週・月の表示に「備考あり」の印が付きます。「伏図のみ」にチェックを入れただけの場合は「伏図のみ」の印が付きます。"
+  ],
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/workspace.css",
+    "app/service-worker.js",
+    "app/update.html",
+    "tests/quote-calendar-move.test.cjs"
+  ]
+}
