@@ -1,3 +1,11 @@
+.pwa-workspace.claims-open main #app { padding-bottom: 0; }
+.pwa-workspace.claims-open main { padding-bottom: 0; }
+@media(min-width:761px) {
+  .pwa-workspace.claims-open #app .layout { grid-template-columns:clamp(188px,14.5vw,232px) minmax(0,1fr);gap:16px; }
+}
+@media(max-width:760px) {
+  .pwa-workspace.claims-open main { padding:6px 6px 0; }
+}
 /* 画面見本の配色、ヘッダー、左右レイアウトとスマホ下部ナビを実業務画面へ適用する。 */
 .pwa-workspace {
   --brand: #286d59; --brand-ink: #1d4b3e; --brand-soft: #e2f2e9;

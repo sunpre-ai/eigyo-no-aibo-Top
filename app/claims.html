@@ -1,0 +1,1837 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><title>ミス・再発防止</title>
+<style>
+:root{--bg:#f4f6f3;--bg2:#fff;--bg3:#e4f1eb;--text:#1f3737;--text2:#49615e;--text3:#647471;--line:#d7e1db;--bl:#28658d;--am:#92500c;--rd:#ab4035;--gn:#16664f;--tl:#187c76;--btn:#14654f;--r:8px;--rl:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#11201f;--bg2:#192c2b;--bg3:#21433d;--text:#ecf6f1;--text2:#c4d8d2;--text3:#a8bdb5;--line:#38514d;--bl:#8fcbef;--am:#ffca7d;--rd:#ffa68d;--gn:#8ee2bc;--tl:#78cec4;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.6 -apple-system,"Hiragino Sans","Yu Gothic",sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+header{background:var(--bg2);border-bottom:1px solid var(--line)}
+.wrap,main{width:min(1120px,94%);margin:auto}
+.wrap,.flex,.between,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wrap,.between,footer{justify-content:space-between}
+.wrap{min-height:60px;padding:9px 0}.brand{font-size:17px;font-weight:800;letter-spacing:.04em}
+.logo{display:inline-grid;place-items:center;border-radius:9px;background:var(--btn);color:white;width:32px;height:32px}
+h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:.035em}h2{font-size:18px}h3{font-size:15px}small,.sub,footer{font-size:12px;color:var(--text3)}
+button,input,textarea,select{background:var(--bg2);color:inherit;font:inherit;border:.5px solid var(--line);border-radius:var(--r);padding:9px 12px;max-width:100%;min-width:0}
+button{font-weight:700;cursor:pointer}button:hover{border-color:var(--tl);background:var(--bg3)}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid var(--tl);outline-offset:1px}
+.main{background:var(--btn);color:white;border-color:transparent}.main:hover{background:#0e503e}
+.title{margin:24px 0 16px}
+nav{border-bottom:1px solid var(--line);gap:14px;margin-bottom:18px}
+nav button,.plain{background:none;border:0;border-radius:0;color:var(--text2);padding:10px 12px}
+nav button{border-bottom:3px solid transparent}nav .active{color:var(--gn);border-color:var(--gn)}
+.panel,.metric{background:var(--bg2);border:.5px solid var(--line);border-radius:var(--rl);padding:18px;min-width:0}
+.grid,.stats,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stats{grid-template-columns:repeat(4,1fr);margin-bottom:18px}.split{grid-template-columns:2fr 1fr;align-items:start}
+.metric{text-align:left;display:grid;gap:3px;font-weight:500;color:var(--text2)}
+.metric b{font-size:25px;line-height:1.25;color:var(--text)}.metric em{font-size:13px;font-style:normal;margin-left:4px}
+.selected{box-shadow:inset 0 0 0 1.6px var(--gn);background:var(--bg3)}
+.badge{border-radius:6px;background:var(--bg3);padding:3px 8px;color:var(--gn);font-size:12px;font-weight:bold;white-space:nowrap}
+.am{color:var(--am)!important}.red{color:var(--rd)!important}.green{color:var(--gn)!important}
+.space{margin-top:16px}.full{grid-column:1/-1}.row{padding:14px 0;border-top:.5px solid var(--line);display:grid;gap:5px;overflow-wrap:anywhere}
+button.row{grid-template-columns:1fr auto;align-items:center;width:100%;background:none;border-radius:0;border-width:.5px 0 0;text-align:left;font-weight:400;gap:10px}
+button.row:hover{background:var(--bg3)}.row strong{font-size:16px}.row small{display:block;margin-top:4px}
+label{display:grid;gap:5px;font-weight:bold}label>*{font-weight:400;width:100%}textarea{resize:vertical}
+.notes{line-height:1.8;white-space:pre-line;overflow-wrap:anywhere}.actions{margin-top:18px;padding-top:14px;border-top:.5px solid var(--line)}
+.mat{display:grid;grid-template-columns:minmax(0,3fr) 1fr auto;gap:8px;align-items:end;margin:10px 0}.mat button{color:var(--rd)}
+.bar{display:block;background:var(--bg3);border-radius:4px;overflow:hidden;height:8px;margin:.4em 0 1em}.bar i{display:block;background:var(--tl);height:100%}
+footer{margin:24px 0 40px}.toast{position:fixed;bottom:16px;left:50%;translate:-50% 0;background:var(--btn);color:white;padding:12px 20px;border-radius:12px;width:max-content;max-width:92vw;box-shadow:0 5px 22px #1224;z-index:5}
+@media(max-width:750px){.split,.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}.panel,.metric{padding:13px}.title{margin:15px 0 10px}h1{font-size:21px}nav{gap:0;justify-content:space-between}nav button{padding:10px 4px;font-size:13px}.wrap{gap:5px}.mat{grid-template-columns:1fr 70px 54px}.mat button{padding:10px 4px}input,textarea,select{font-size:16px;padding:9px 6px}.row strong{font-size:15px}.flex input{flex:1}.metric b{font-size:22px}.wide{width:100%}}
+@media print{header,nav,footer,button:not(.row),.toast{display:none}.panel,.metric{break-inside:avoid}body{background:white;color:black}main{width:100%}.title{margin:0}.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+.pick{margin:0 0 14px}.pick select{font-weight:700;color:var(--gn)}.row>span{min-width:0}.stats>*{overflow-wrap:anywhere}@media(min-width:751px){input[type=search]{width:250px}}.toast{pointer-events:none}@media print{body{--bg2:white;--text:#172f2b;--text2:#30423e;--text3:#485351}.row{break-inside:avoid}h1:after{content:"　操作見本・架空データ";font-size:12px}}
+body{--base:#102758;--mid:#2144ae;--btn:#2057de;--bright:#08bce5;--ink:#174abf;--pop:#8ce9ff;--bg:#f0f4fc;--bg3:#e6efff;--text:#162a50;--text2:#344b6c;--text3:#586c8a;--line:#d8e2f0;--dim:#f6f9ff;--warn:#aa5300;--ok:#047653;--rd:#c92f42;--lav:#7c43bf;--am:var(--warn);--bl:var(--ink);--gn:var(--ink);--tl:var(--btn)}
+body[data-theme="1"]{--base:#063c40;--mid:#00625d;--btn:#007e6a;--bright:#01c493;--ink:#006953;--pop:#ffe478;--bg:#eef7f2;--bg3:#d9f6e9;--text:#143e38;--text2:#325c56;--text3:#516e6b;--line:#d3e7de;--dim:#f3fbf7}
+body[data-theme="2"]{--base:#381c64;--mid:#7131a3;--btn:#9630a4;--bright:#eb4889;--ink:#852197;--pop:#ffca80;--bg:#f9f2fa;--bg3:#f6e3fa;--text:#39204c;--text2:#5f436f;--text3:#786282;--line:#eadbef;--dim:#fcf7fd}
+@media(prefers-color-scheme:dark){body[data-theme]{--bg:#101828;--bg2:#19263b;--bg3:color-mix(in srgb,var(--btn) 28%,#182339);--text:#eff6ff;--text2:#d9e3ee;--text3:#b4c2d5;--line:#36425a;--dim:#202e43;--ink:color-mix(in srgb,var(--bright) 50%,white);--warn:#ffc67e;--rd:#ff96a6;--ok:#81e5b9;--lav:#d6b5ff}}
+.wrap,main{width:min(1500px,95%)}header{background:linear-gradient(110deg,var(--base),var(--mid));color:#fff;border:0}
+.wrap{min-height:64px}.logo{background:var(--pop);color:var(--base);width:35px;height:35px}.brand{font-size:18px;gap:10px;letter-spacing:.05em}
+.sample{font-size:12px;border-radius:6px;color:white;background:#ffffff1c;padding:5px 10px;white-space:nowrap}
+#palettes{display:flex;align-items:center;gap:6px;font-size:13px}
+#palettes button{display:flex;align-items:center;gap:7px;background:#ffffff12;color:#fff;border:1px solid #ffffff40;border-radius:20px;padding:6px 13px}
+#palettes i{border-radius:50%;width:14px;height:14px;display:inline-block;background:linear-gradient(135deg,var(--s) 50%,var(--w) 50%);box-shadow:0 0 0 1px #fff5}
+#palettes button[aria-pressed=true]{background:white;color:var(--base);box-shadow:0 3px 10px #10103021}
+#palettes button:hover{border-color:white}
+.title{margin:19px 0 12px}h1{font-size:26px;line-height:1.35}.sectionName{display:flex;gap:10px;align-items:center}
+.ic{width:19px;height:19px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.sectionName .ic{width:29px;height:29px;color:var(--ink)}#new{padding:10px 19px;font-size:15px;box-shadow:0 4px 10px color-mix(in srgb,var(--btn) 20%,transparent)}
+.main:hover{background:var(--mid)}
+#nav{margin:0;gap:16px;border-bottom:0}#nav button{display:flex;align-items:center;gap:7px;padding:10px 11px 11px}
+#nav .active{color:var(--ink);border-color:var(--btn)}
+.menu{border-bottom:1px solid var(--line);margin-bottom:16px}
+#pick[hidden],button[hidden]{display:none!important}
+#pick label{color:var(--text3);font-size:12px}#pick select{font-size:13px;font-weight:700;padding:6px 12px}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.counter{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--accent) 8%,var(--bg2));border:1px solid color-mix(in srgb,var(--accent) 15%,var(--bg2));padding:14px 17px;border-radius:13px}
+.counter i{display:grid;place-items:center;background:var(--accent);color:white;border-radius:12px;width:42px;height:42px}
+.counter .ic{width:23px;height:23px}.counter strong{font-size:28px;line-height:1.2;letter-spacing:-.03em;margin-left:auto}
+.counter small{font-size:13px;padding-left:5px;color:inherit}
+.counter:hover,.counter[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.counter[aria-pressed=true]{background:var(--accent);color:white}.counter[aria-pressed=true] i{background:#ffffff29}
+
+.dual{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:start;gap:18px}
+.workspace,.reportPane{background:var(--bg2);box-shadow:0 4px 18px #17264508;border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:15px 17px}
+.toolbar h2{font-size:17px;margin-right:auto}.toolbar select,.toolbar input{font-size:13px;padding:8px 10px;background:var(--dim)}
+.toolbar .search{position:relative;font-weight:400}.toolbar .search .ic{position:absolute;top:10px;left:10px;color:var(--text3);width:16px;height:16px}
+.toolbar .search input{padding-left:33px;width:224px}#hits{font-weight:500;font-size:12px;color:var(--text3)}
+.tableScroll{max-height:630px;overflow:auto}
+.lineAC{width:100%;display:grid;grid-template-columns:59px minmax(0,1fr) 106px 78px 77px;gap:10px;align-items:center;padding:14px 16px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:13px;font-weight:500;line-height:1.55}
+.lineAC small{display:block;font-size:12px;margin-top:4px}.lineAC strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.lineAC>span:nth-child(2){overflow-wrap:anywhere}.lineAC>span:last-child{text-align:right}
+.headrow{background:var(--dim);color:var(--text2);font-size:12px;padding-block:10px;border-top:1px solid var(--line);font-weight:700;position:sticky;top:0;z-index:1}
+.lineAC[aria-current=true]{background:var(--bg3);box-shadow:inset 5px 0 var(--btn)}.lineAC[aria-current=true] strong{color:var(--ink)}
+.lineAC:focus-visible{outline-offset:-3px}.strongNum{font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--tone) 12%,var(--bg2));color:var(--tone);font-weight:700}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.warnText{color:var(--rd);font-weight:700}
+.footline{padding:13px 16px;font-size:12px;color:var(--text3)}.footline b{color:var(--text);font-size:16px;margin-left:5px}
+.cover{isolation:isolate;position:relative;overflow:hidden;background:linear-gradient(115deg,var(--mid),var(--btn));color:white;padding:17px 21px}
+.cover:before,.cover:after{content:"";position:absolute;z-index:-1;width:218px;height:218px;right:-65px;top:-118px;border:36px solid var(--bright);opacity:.34;transform:rotate(34deg);border-radius:47px}
+.cover:after{top:49px;right:-124px;border-color:var(--pop);opacity:.14}
+.cover .between{gap:7px}.cover .code{color:var(--pop);font-weight:bold;letter-spacing:.04em}
+.cover h2{font-size:20px;margin:10px 0 4px;line-height:1.48;overflow-wrap:anywhere}
+.cover p{font-size:13px;overflow-wrap:anywhere}.pager{display:flex;gap:7px;align-items:center;font-size:12px}
+.pager button{padding:4px 5px;background:#ffffff20;border:1px solid #fff5;color:white}
+.pager button:disabled{opacity:.45;cursor:default}.pager button:not(:disabled):hover{background:#ffffff4a}
+.inner{padding:0 20px 14px;overflow-wrap:anywhere}
+.inhead{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 7px}
+.inhead b{display:flex;gap:7px;align-items:center}.inhead .ic{color:var(--ink);width:18px}
+.inhead button,.textbtn{background:transparent;border:0;color:var(--ink);font-size:13px;padding:4px 5px}.inhead button:hover{background:var(--bg3)}
+.part{padding:11px 0 12px;border-bottom:1px solid var(--line)}.part:last-child{border-bottom:0;padding-bottom:0}
+.part p{color:var(--text2);font-size:14px;white-space:pre-wrap}
+.metaAC{font-size:12px;color:var(--text3);margin-top:8px}
+.fixbox{display:grid;grid-template-columns:1fr 1.25fr;gap:15px}
+.fixbox>div+div{padding-left:15px;border-left:1px solid var(--line)}
+.detailCost{display:grid;grid-template-columns:1fr 48px 100px;gap:6px;font-size:13px;padding:6px 0}
+.detailCost>*:not(:first-child){text-align:right}
+.detailCost:first-of-type{color:var(--text3)}.costHead{font-size:12px;color:var(--text3);border-bottom:1px solid var(--line)}
+.totalAC{background:var(--bg3);color:var(--ink);padding:9px;border-radius:7px;font-weight:700;margin:5px -9px 0}
+.fallback{padding:30px;text-align:center}.mobileBack{display:none}
+
+@media(min-width:1420px){.lineAC{grid-template-columns:66px 1fr 113px 93px 85px}.lineAC strong{font-size:15px}.lineAC{padding-block:16px}}
+@media(max-width:1170px) and (min-width:981px){
+.dual{grid-template-columns:1.26fr 1fr;gap:12px}.lineAC{padding:12px 10px;gap:7px;grid-template-columns:48px 1fr 92px 72px 70px}.chip{padding:3px 5px}.lineAC strong{font-size:13px}.lineAC small{font-size:11px}.toolbar .search input{width:185px}.toolbar{padding:13px 10px}.counter{padding:12px 10px;gap:8px}.fixbox{grid-template-columns:1fr}.fixbox>div+div{border-left:0;padding-left:0}
+}
+@media(max-width:980px){
+ .dual{display:block}.dual.open .workspace,.dual:not(.open) .reportPane{display:none}.dual.open .mobileBack{display:inline-flex;gap:6px;align-items:center;color:#fff;background:#ffffff1c;border-color:#fff6;font-size:13px;padding:6px 9px}
+ .cover{scroll-margin:8px}.counters{gap:8px}.counter{padding:9px 10px;font-size:13px;gap:7px}.counter i{width:32px;height:32px}.counter .ic{width:18px}.counter strong{font-size:23px}
+ .wrap>.sample{display:none}.wrap{padding:10px 0}.tableScroll{max-height:none}
+}
+@media(max-width:800px){
+ .counters{grid-template-columns:1fr 1fr}.menu{margin-bottom:12px}.toolbar .search input{width:100%}.toolbar .search{flex:1;min-width:140px}
+ .title{margin:13px 0 6px}.title h1{font-size:21px}.sectionName{gap:6px}#new{padding:9px 12px;font-size:14px}#nav{gap:0}
+ #nav button{font-size:13px;padding:10px 7px;gap:5px}.menu{gap:6px}
+}
+@media(max-width:630px){
+ .wrap,main{width:94%}.wrap{gap:10px}.wrap>.sample{display:block;font-size:10px}.brand{font-size:16px}#palettes{order:3;width:100%}#palettes button{justify-content:center;flex:1;font-size:12px;padding:7px 2px;white-space:nowrap}
+ .logo{height:29px;width:29px}#nav{width:100%;justify-content:space-between;border-bottom:1px solid var(--line)}.menu{border:0}#pick{justify-content:space-between;width:100%}
+ .counters{margin-bottom:12px}.counter{gap:6px;padding:9px;font-size:12px}.counter strong{font-size:21px}.counter small{padding-left:2px;font-size:11px}.counter i{height:29px;width:29px;border-radius:9px}
+ .toolbar{padding:12px;gap:7px}.toolbar h2{width:100%;font-size:15px}.toolbar select{width:113px;padding-inline:4px}.toolbar .search input{font-size:13px}
+ .lineAC{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:14px;line-height:1.4}
+ .lineAC>span:first-child{grid-row:1;grid-column:1}.lineAC>span:first-child small{display:inline;margin-left:8px}
+ .lineAC>span:nth-child(2){grid-column:1/-1;grid-row:2}
+ .lineAC>span:nth-child(3){grid-row:1;grid-column:2;text-align:right}.lineAC>span:nth-child(4){grid-row:3;grid-column:1}
+ .lineAC>span:nth-child(4) small{display:inline;margin-right:8px}.lineAC>span:last-child{grid-row:3;grid-column:2}.headrow{display:none}
+ .footline{font-size:11px;padding:10px;gap:3px}.footline b{font-size:14px}
+ .cover{padding:15px}.cover h2{font-size:18px}.inner{padding:0 15px 15px}.fixbox{grid-template-columns:1fr;gap:10px}.fixbox>div+div{padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:10px}
+ .detailCost{font-size:12px;grid-template-columns:1fr 38px 82px}.cover .code{font-size:12px}.pager{gap:5px}
+}
+@media print{.menu,.workspace,.counters,.mobileBack,.pager{display:none!important}.dual{display:block}.reportPane{display:block!important}.cover,.cover .code{color:black;background:white}.cover:before,.cover:after{display:none}}
+
+body.editing .title,body.editing .menu{display:none}
+body.editing main,body.editing .wrap{max-width:1360px}
+body.editing .intro{margin:18px 0}.intro h2{font-size:22px}.backBtn{display:flex;align-items:center;padding:6px 10px 6px 3px;color:var(--text2)}
+.inputArea{border:0;padding:0;margin:0;min-inline-size:0;accent-color:var(--btn)}
+.entry{padding:20px 22px;box-shadow:0 5px 20px #381c6406}
+.entryHead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:16px}
+.entryHead h3{font-size:17px;display:flex;align-items:center;gap:9px}
+.entryHead .ic{color:var(--ink);background:var(--bg3);width:33px;height:33px;padding:7px;border-radius:9px}
+.fields,.caseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fields label,.caseGrid label,.mat label,.entry .grid label{min-width:0;font-size:13px;color:var(--text2)}
+.entry input,.entry select,.entry textarea{padding:9px 11px;font-size:14px;line-height:1.45;color:var(--text);width:100%;min-width:0}
+.entry input:not([type=checkbox]),.entry select{height:42px}
+.entry textarea{height:72px}.entry input::placeholder,.entry textarea::placeholder{color:var(--text3)}
+.entry input:hover,.entry select:hover,.entry textarea:hover{border-color:var(--btn)}
+.caption{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--text2)}
+.caption small{color:var(--rd);font-size:10px;font-weight:700;background:color-mix(in srgb,var(--rd) 9%,var(--bg2));border-radius:4px;padding:0 4px}
+.choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.choice{font-size:13px;padding:7px 12px;border-radius:20px;font-weight:500}
+.choice[aria-pressed=true]{color:var(--ink);background:var(--bg3);border-color:var(--btn);font-weight:bold}
+.choice[aria-pressed=true]::before{content:"✓ ";font-weight:bold}
+.submitLine{padding:14px 0 0;margin-top:16px;border-top:1px solid var(--line)}
+.submitBtn,#nextStep{padding:11px 24px;font-size:15px;box-shadow:0 3px 8px #8521971e}
+
+.quick,.wizard,.bulk{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr)}
+.quick{max-width:1210px;margin:auto}.quick .reportPane{position:sticky;top:10px}
+.quick .cover{padding:21px 22px}.quick .cover h2{font-size:19px}
+.more{margin-top:16px}.fold{border-top:1px solid var(--line)}
+.foldBar{padding:11px 0;border:0;display:flex;align-items:center;gap:9px;width:100%;font-size:13px}
+.foldBar>.ic{color:var(--ink)}.foldBar span{margin-left:auto;font-size:12px;color:var(--text3);font-weight:500}
+.foldBar[aria-expanded=true] .ic:last-child{transform:rotate(90deg)}
+.foldBody{padding:6px 0 16px}
+#summary,#review{overflow-wrap:anywhere}.shareBox{background:var(--dim);padding:12px;border-radius:9px;font-size:13px}
+.shareBox label{display:flex;align-items:center;gap:8px;font-size:14px}.shareBox input{width:17px;height:17px;margin:0}
+.shareBox small{display:block;margin-top:4px}
+.bulk{grid-template-columns:1fr 1.05fr 1fr;align-items:stretch;gap:14px}
+.bulk .entry{padding:16px}.bulk .entryHead{margin-bottom:12px}.wideStrip,.bulkBottom{grid-column:1/-1}
+.bulk .entry:not(.wideStrip){border-top:3px solid var(--btn)}
+.bulk .entry:nth-child(3){border-top-color:var(--bright)}
+.bulk .entry:nth-child(4){border-top-color:#148779}
+.bulk .entry:nth-child(4) .ic{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg2))}
+.bulk .caseGrid{grid-template-columns:155px 112px minmax(0,1fr) minmax(0,1.35fr)}
+.caseGrid .full{grid-column:auto}.bulk .fields{gap:13px 9px}
+.bulk textarea{height:88px}.bulkBottom{position:sticky;bottom:7px;z-index:2;box-shadow:0 2px 15px #30154412;padding:12px 18px}
+.bulk .fields label #due{padding-inline:6px}.bulk #materials h3{display:none}
+#materials .between button{font-size:13px;background:var(--bg3);color:var(--ink);border-color:transparent}
+#materials .row{margin-top:8px;padding:9px 0;font-size:12px}.entry .mat{margin:0;grid-template-columns:minmax(0,1fr) 64px 50px}
+.entry .mat button{padding:9px 2px}.entry .mat input,.entry .mat select{padding:7px;font-size:13px}
+.costSum{padding:11px 12px;background:var(--bg3);color:var(--ink);border-radius:9px;font-size:13px;margin-top:14px}.costSum b{font-size:16px}
+.wizard{grid-template-columns:255px minmax(0,1fr);max-width:1040px;margin:auto}
+.steps{padding:0;overflow:hidden}.meter{height:5px;background:#ffffff50;border-radius:6px;margin-top:20px}
+.meter span{display:block;height:100%;background:var(--pop);border-radius:6px}
+.rail{display:grid;gap:6px;padding:13px}.station{display:flex;align-items:center;gap:12px;color:var(--text2);border:0;padding:12px}
+.station i{background:var(--dim);width:28px;height:28px;line-height:28px}
+.station .ic{margin-left:auto;width:16px}.station[aria-current=step]{color:var(--ink);background:var(--bg3)}
+.steps #summary{display:grid;gap:5px;margin:0 19px;padding:18px 0;font-size:13px;border-top:1px solid var(--line)}
+.guide{margin:-3px 0 18px;color:var(--text2);font-size:13px}
+.wizard .entry{padding:23px 28px}.wizard .entryHead{margin-bottom:10px}
+#review .part{padding-block:13px}.inputArea[disabled] button{cursor:default}
+@media(max-width:1090px){
+ .bulk{grid-template-columns:1fr 1fr}.bulk .entry:nth-child(4){grid-column:1/-1}
+ .caseGrid,.bulk .caseGrid{grid-template-columns:1fr 1fr}
+ .quick{grid-template-columns:1.25fr 1fr;gap:12px}.entry,.wizard .entry{padding:17px}
+ .wizard{grid-template-columns:221px 1fr}.entry .mat{gap:5px}
+}
+@media(max-width:840px){
+ .quick,.bulk,.wizard{grid-template-columns:minmax(0,1fr);gap:13px}.quick .reportPane{position:static}.bulkBottom{position:static;padding:12px}
+ .bulkBottom #summary{font-size:12px}.steps .cover,.steps #summary{display:none}
+ .rail{grid-template-columns:repeat(4,1fr);gap:3px;padding:5px}
+ .station{font-size:12px;flex-direction:column;padding:7px 0;gap:3px}.station .ic{display:none}
+ #layouts{gap:1px}.wrap #layouts button{font-size:13px;padding:7px;gap:5px}.entry input:not([type=checkbox]),.entry textarea,.entry select{font-size:16px}
+}
+@media(max-width:630px){
+ #layouts{order:3;flex:1 0 100%;padding:3px}.wrap #layouts button{flex:1;white-space:nowrap;gap:4px;padding:8px 1px;font-size:12px}
+ #layouts i{width:18px;height:18px;line-height:18px;font-size:11px}
+ .entry,.wizard .entry,.bulk .entry{padding:13px}.intro h2{font-size:18px}body.editing .intro{margin:11px 0}
+ .entry input,.entry select{padding-inline:6px}.fields,.bulk .caseGrid{gap:12px 8px}.bulk .caseGrid .full{grid-column:1/-1}
+ .choices{gap:5px}.choice{padding:7px 9px;font-size:12px}
+ .submitBtn,#nextStep{font-size:14px;padding:10px 14px}.quick .submitBtn,.bulkBottom .submitBtn{width:100%}
+ .entry .mat{grid-template-columns:minmax(0,1fr) 55px 42px}.entry .mat select{font-size:12px}
+ .entry #date,.entry #due{font-size:14px;max-width:100%;min-width:0}.entry .grid{gap:8px}
+ .textbtn{padding-inline:1px}.intro .flex{gap:6px}.backBtn{padding-right:6px}
+ .toast{bottom:100px}
+}
+
+body.editing main,body.editing .wrap{max-width:1250px}.wrap>.sample{display:block}
+body.editing .intro{margin:14px 0}.intro h2{font-size:21px}
+.pathBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:6px;gap:6px;margin-bottom:16px}
+.flowItem{display:flex;gap:11px;justify-content:center;align-items:center;border:none;padding:10px 4px;font-size:14px;color:var(--text2);white-space:nowrap}
+.flowItem i{display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:13px;width:26px;height:26px;background:var(--bg3);color:var(--ink)}
+.flowItem[aria-current=step]{color:white;background:linear-gradient(110deg,var(--mid),var(--btn));box-shadow:0 3px 8px #73218424}
+.flowItem[aria-current=step] i{color:var(--base);background:var(--pop)}
+.pair{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:18px;align-items:start}
+.flowEntry{padding:20px 23px}.flowEntry .entryHead{margin-bottom:6px}
+.flowEntry .instruction{color:var(--text2);font-size:13px;margin-bottom:15px}
+.flowEntry .fields{gap:14px}.flowEntry #activeFields textarea{height:112px}
+.flowEntry .choice{padding:7px 10px;font-size:12px}
+#early{color:var(--ink);border-color:var(--btn);padding:10px 16px}
+#saveHint{margin-top:9px}
+#preview{position:sticky;top:12px}.cover{padding:15px 20px}
+#preview .cover .code{font-size:13px}#preview .cover h2{font-size:19px;margin:5px 0}
+#summary{padding:0 18px 14px}#summary .part{padding:10px 0}
+#summary .currentPart{box-shadow:inset 3px 0 var(--btn);background:var(--dim);margin:0 -18px;padding-inline:18px}
+#summary .inhead{margin-bottom:5px}#summary .inhead button:disabled{font-size:11px;background:var(--bg3);border-radius:5px;padding:3px 7px;cursor:default}
+#summary .notes{font-size:13px;color:var(--text2);line-height:1.7}
+#summary .notes+.notes{margin-top:4px}#summary .scope{font-weight:bold;color:var(--ink);font-size:12px;margin-top:10px}
+#previewSwitch{display:none}
+.checkBlock{margin-bottom:15px;padding:10px 0;border-bottom:1px solid var(--line)}
+.checkBlock p,.checking .shareBox p{margin-top:6px;font-size:14px}
+.issue{color:var(--am);text-align:left;margin-top:12px;display:block;width:100%}
+@media(max-width:1000px){.pair{gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flowEntry{padding:16px}.flowEntry .fields{gap:10px}.flowItem{gap:6px}}
+@media(max-width:840px){
+ .pair{grid-template-columns:minmax(0,1fr)}#preview{order:-1;position:static}
+ .pair:not(.checking) #preview:not(.show) .inner,.pair:not(.checking) #preview:not(.show) #liveSite{display:none}
+ .pair:not(.checking) #previewSwitch{display:block;background:#ffffff1a;color:white;font-size:12px;padding:5px 10px;border:1px solid #fff6}
+ .pair:not(.checking) #preview:not(.show) #liveTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pair #preview .cover{padding:10px 15px}.pair #preview .cover h2{font-size:16px;margin:3px 0}
+ .pathBar{gap:3px;padding:4px;margin-bottom:11px}.flowItem{flex-direction:column;font-size:12px;gap:4px;padding:7px 0}
+ .flowEntry .fields{gap:11px}.flowEntry #activeFields textarea{height:86px}
+}
+@media(max-width:490px){
+ .flowItem{font-size:11px}.flowItem i{width:21px;height:21px;font-size:11px}
+ .flowEntry{padding:14px}.flowEntry .choice{padding:6px 8px}.intro h2{font-size:18px}body.editing .intro{margin:10px 0}
+ #early,#nextStep{font-size:13px;padding:11px 12px}.flowEntry .instruction{margin-bottom:10px;font-size:12px}
+ .flowEntry .submitLine{gap:5px}.flowEntry .fields input[type=date]{font-size:14px}
+ .pair #preview .cover .code{font-size:12px}
+}
+
+body[data-theme="calm"]{--bg:#f2f6f8;--bg3:#e2f4f1;--base:#1b3450;--mid:#135968;--btn:#08786f;--bright:#4196be;--ink:#076a67;--pop:#bdebe6;--dim:#f5f8fa;--text:#1c3245;--text2:#385167;--text3:#566e7e;--line:#dce5eb;--warn:#995400;--ok:#087760;--rd:#be3945;--hl:#285c9a;--sky:#e9f2ff;--sun:#fff3dc;--leaf:#e4f6ef;--lilac:#f1eefb;--lav:#7153aa;--shadow:0 2px 5px #162d4306}
+@media(prefers-color-scheme:dark){body[data-theme="calm"]{--bg:#111c28;--bg2:#1b2b39;--bg3:#184441;--text:#eff6fa;--text2:#d2e0ed;--text3:#adbfce;--line:#354959;--ink:#6edccd;--ok:#6edccd;--warn:#ffc56a;--rd:#ff9a9e;--hl:#90bffe;--dim:#20323f;--sky:#223b59;--sun:#4c3616;--leaf:#143e39;--lilac:#353452;--lav:#c7bafa}}
+header{background:var(--bg2);color:var(--text);border-bottom:1px solid var(--line)}
+.logo{background:var(--base);color:white;border-bottom:4px solid #33baa6}
+.wrap{min-height:55px}.wrap>.sample{background:var(--dim);color:var(--text2);display:block}
+.title{margin:15px 0 7px}h1{font-size:24px}.title #new{box-shadow:none;background:var(--bg2);color:var(--ink);border:1px solid var(--line);font-size:14px;padding:8px 15px}
+.title #new:hover{background:var(--bg3)}
+#nav button{font-weight:600}#nav .active{color:var(--ink)}
+.reportPane,.workspace,.panel,.metric{border-radius:11px;box-shadow:var(--shadow)}
+.cover{background:var(--bg2);color:var(--text);border-top:4px solid #219e92;border-bottom:1px solid var(--line);padding:14px 19px}
+.cover:before,.cover:after{display:none}.cover .code{color:var(--ink);font-size:13px}
+.cover h2{font-size:19px}.cover p{color:var(--text2)}
+.cover .pager button,.cover #previewSwitch,.dual.open .mobileBack{color:var(--ink);border-color:var(--line);background:var(--dim)}
+.cover .pager button:hover{background:var(--bg3)!important}
+.inhead b .ic{background:var(--sky);color:var(--hl);padding:5px;width:28px;height:28px;border-radius:8px}
+.fixbox>div:first-child .inhead .ic{background:var(--sun);color:var(--warn)}
+.fixbox>div+div .inhead .ic{background:var(--leaf);color:var(--ok)}
+.inner>.part:last-child .inhead .ic{background:var(--lilac);color:var(--lav)}
+.totalAC{color:var(--text);background:var(--dim)}.lineAC[aria-current=true]{box-shadow:inset 4px 0 #1caa9a}
+.counter,.counter[aria-pressed=true],.counter:hover{background:var(--bg2);color:var(--text);border-radius:10px;border:1px solid var(--line);box-shadow:var(--shadow);padding-block:11px}
+.counter i,.counter[aria-pressed=true] i{background:color-mix(in srgb,var(--accent) 13%,var(--bg2));color:var(--accent);width:38px;height:38px;border-radius:10px}
+.counter .ic{width:21px;height:21px}
+.counter[aria-pressed=true],.counter:hover{background:color-mix(in srgb,var(--accent) 5%,var(--bg2));border-color:var(--accent)}
+.counter strong{font-size:25px}.counter small{font-weight:500;color:var(--text3)}
+.chip{border-radius:15px}.lineAC{padding-block:12px}.headrow{padding-block:10px}
+.monthTop{margin:2px 0 14px}.monthTop select{font-weight:bold}.monthTop button{padding:7px 13px}
+.numbers .metric{grid-template-columns:1fr auto;align-items:center;padding:13px 15px;gap:10px}
+.numbers .metric b{font-size:22px}.numbers .metric:first-child b{color:var(--hl)}
+.vizGrid{display:grid;grid-template-columns:1fr 1.08fr 1fr;gap:14px;margin-bottom:15px}
+.viz{min-width:0}.viz h3{font-size:16px}.vizTop{margin-bottom:14px;min-height:32px}
+.vizTop select{padding:5px 8px;font-size:12px}
+.donutWrap{display:flex;gap:14px;align-items:center;padding-top:6px}.ring{width:42%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;max-width:163px}
+.ring div{width:74%;aspect-ratio:1;border-radius:50%;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring strong{font-size:26px;line-height:1.2}.legend{flex:1;min-width:125px}
+.legend button,.rank{display:flex;align-items:center;gap:7px;width:100%;padding:9px 3px;border:0;font-size:13px;text-align:left;font-weight:500}
+.legend i{width:10px;height:10px;border-radius:3px;flex:none}.legend b{margin-left:auto}
+.rank{display:grid;grid-template-columns:minmax(85px,1.45fr) minmax(40px,1fr) 31px;gap:10px}
+.rank b{text-align:right}.track{height:10px;background:var(--dim);border-radius:2px;overflow:hidden}.track i{display:block;height:100%;border-radius:2px}
+.viz button[aria-pressed=true]{background:var(--bg3);outline:1px solid var(--btn)}
+.meetnote{margin:-4px 0 12px}.scopeTitle{margin-bottom:12px}.scopeTitle button{font-size:13px;padding:6px 10px}
+.monthLine{display:grid;grid-template-columns:65px minmax(0,1fr) 106px 112px 92px 14px;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 3px;text-align:left;font-weight:500;overflow-wrap:anywhere}
+.monthLine small{display:block}.monthLine>span:nth-child(5){text-align:right}
+
+@media(max-width:1150px){.vizGrid{grid-template-columns:1fr 1fr}.vizGrid .viz:last-child{grid-column:1/-1}.numbers .metric{grid-template-columns:1fr;gap:4px}.donutWrap{justify-content:center}}
+@media(max-width:800px){.vizGrid{grid-template-columns:1fr}.vizGrid .viz:last-child{grid-column:auto}.numbers{grid-template-columns:1fr 1fr}.counter{padding:10px 7px!important;gap:6px}.counter i,.counter[aria-pressed=true] i{width:28px;height:28px}.counter .ic{width:17px}.counter strong{font-size:21px}.numbers .metric b{font-size:20px}.legend button,.rank{min-height:42px}.monthLine{grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:13px}.monthLine>span:nth-child(2){grid-row:2;grid-column:1/-1}.monthLine>span:nth-child(3){grid-row:1;grid-column:2}.monthLine>span:last-child{display:none}.monthLine>span:nth-child(4){grid-row:3;grid-column:1}.monthLine>span:nth-child(5){grid-row:3;grid-column:2}.wrap>.sample{font-size:10px}.title #new{padding:8px 10px;font-size:13px}.monthTop h2{font-size:17px}}
+@media(max-width:420px){.counter{font-size:11px}.counter strong{font-size:19px}.counter small{font-size:10px}.numbers .metric{padding:12px}.ring strong{font-size:22px}}
+@media print{.monthLine,.rank,.legend button{display:grid!important}.ring,.rank,.legend,.track{print-color-adjust:exact}.monthLine{break-inside:avoid}}
+@media(min-width:801px){.monthLine{grid-template-columns:65px minmax(0,1fr) 106px 148px 92px 14px}.monthLine>span:nth-child(4){white-space:nowrap}}
+@media(max-width:630px){.monthTop{position:relative}.monthTop>button{font-size:12px;padding:4px 10px}.monthTop .flex small{flex-basis:100%}.monthTop .flex{flex:1}.meetnote span{display:block;text-indent:-1em}}
+/* 月別タブと印刷用書式 */
+.titleButtons #makeAgenda{font-size:14px;padding:8px 15px}
+.importBox{margin-top:20px;border-top:1px solid var(--line);padding-top:13px}
+.importBox summary{cursor:pointer;color:var(--ink);font-weight:bold}
+.importBox p,.importBox input,.importBox textarea{margin:10px 0;display:block;width:100%;font-size:13px}
+.agendaPaper+.agendaPaper{break-before:page}
+.agendaHead,.agendaLine{display:grid;grid-template-columns:40% 60%;border:1px solid var(--paperLine)}
+.agendaHead{background:var(--paperTint);color:var(--paperGreen);font-size:12pt;break-after:avoid}
+.agendaHead b{padding:2mm 3mm}
+.agendaLine{min-height:var(--rowHeight);font-size:11pt;border-top:none;break-inside:avoid}
+.agendaLine>div{padding:3mm;min-width:0;display:flex;flex-direction:column;gap:1.6mm}
+.agendaLine>div+div,.agendaHead b+b{border-left:1px solid var(--paperLine)}
+.agendaLine .num{font-size:9pt;color:var(--paperGreen);letter-spacing:.07em}
+.rules{display:flex;min-height:16mm;flex:1;flex-direction:column;justify-content:flex-end}
+.rules i{display:block;height:33.33%;flex:1;max-height:9mm;border-bottom:.65pt solid #cedbe1}
+@media screen and (max-width:630px){
+ .titleButtons{flex:1;justify-content:flex-end;gap:6px}.titleButtons #makeAgenda{font-size:13px;padding:8px 10px}
+ .title:has(#makeAgenda:not([hidden])){display:grid;grid-template-columns:1fr}
+ .title:has(#makeAgenda:not([hidden])) .titleButtons{justify-content:space-between}
+ .agendaLine{font-size:12px;min-height:110px}.agendaLine>div{padding:8px}.agendaHead{font-size:13px}
+}
+.sheet.compact .event{margin-top:2.4mm;padding-bottom:1.7mm}
+.sheet.compact .eventBody{padding-block:1mm}
+.sheet.compact .eventAction{row-gap:.4mm}
+.sheet.compact .eventTitle{padding-block:1mm}
+.sheet.compact .paperHeading{padding:2mm 0}
+.sheet.compact .paperStats>div{padding-block:1mm}
+.sheet{--paperInk:#152e43;--paperGreen:#096b66;--paperLine:#bbcdd4;--paperTint:#edf5f5;color:var(--paperInk);background:white;max-width:210mm;margin:0 auto 20px;padding:5%;box-shadow:0 1px 7px #1c354b17;font-size:10pt;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sheet p{white-space:pre-wrap}.sheet h2,.sheet h3{color:inherit}
+.paperHeading,.eventTitle,.eventBody{display:flex;align-items:center;justify-content:space-between;gap:3mm}
+.paperHeading{border-top:1.1mm solid var(--paperGreen);padding:4mm 0 3mm;break-inside:avoid}
+.eyebrow,.sheetNo{color:var(--paperGreen);font-weight:bold;font-size:9pt}
+.sheetNo{white-space:nowrap}.sheetNo b{font-size:18pt;margin-left:3mm;vertical-align:middle;color:var(--paperInk)}
+.sheet h2{font-size:18pt;letter-spacing:.08em}.sheet h3{font-size:11pt;line-height:1.55}
+.paperStats{display:grid;grid-template-columns:1fr 1fr 1.3fr;border:1px solid var(--paperLine);background:#f5f8fa}
+.paperStats>div{padding:2.2mm 3mm;font-size:9pt}.paperStats>div+div{border-left:1px solid var(--paperLine)}
+.paperStats strong{font-size:15pt;display:block;color:var(--paperGreen)}
+.paperNote{font-size:9pt;color:#785316;margin:2mm 0 0}
+.event{break-inside:avoid;margin-top:4mm;border-bottom:1px solid var(--paperLine);padding-bottom:3mm}
+.eventTitle{padding:1.5mm 2mm;border-left:1mm solid var(--paperGreen);background:var(--paperTint);font-weight:bold;font-size:9.5pt}
+.eventTitle b{white-space:nowrap;color:var(--paperGreen)}
+.eventBody{align-items:start;padding:2mm}.eventBody p{font-size:9.5pt;margin-top:.8mm}
+.paperCost{flex:0 0 35mm;text-align:right;font-size:9pt}.paperCost strong{font-size:11pt;display:block}
+.eventAction{display:grid;grid-template-columns:23mm 1fr;gap:1mm 2mm;padding:0 2mm}
+.eventAction b{color:var(--paperGreen);font-size:9.5pt}
+.annex h3{margin:5mm 0 2mm;border-left:3px solid var(--paperGreen);padding-left:2mm;break-after:avoid}
+.sheet table{width:100%;border-collapse:collapse;font-size:9.5pt}
+.sheet td,.sheet th{border-bottom:1px solid var(--paperLine);text-align:left;padding:2.3mm 1.6mm}
+.sheet th,.paperTotal{background:var(--paperTint);font-weight:bold}.sheet th{color:var(--paperGreen)}
+.sheet tr,.paperMemo{break-inside:avoid}.materialsTable :is(td,th):nth-child(n+3),.paperTotal td:last-child{text-align:right}
+.sheet td:not(:nth-child(2)),.sheet th{white-space:nowrap}.sheet .past{color:#a6323c;font-weight:bold}
+.paperMemo div{height:10mm;border-bottom:1px solid var(--paperLine)}
+@media screen and (max-width:630px){
+ .sheet{padding:12px;font-size:12px}.sheet h2{font-size:18px}.sheet h3{font-size:14px}
+ .paperHeading,.eventBody,.eventTitle{flex-wrap:wrap;gap:4px}.sheetNo b{font-size:14px}
+ .paperStats>div{padding:6px;font-size:11px}.paperStats strong{font-size:15px}
+ .paperCost{flex:auto;text-align:left}.paperCost strong{font-size:13px;display:inline;margin-left:8px}
+ .eventTitle,.eventBody,.eventAction{padding:6px}.eventAction{grid-template-columns:64px 1fr;gap:5px}
+ .sheet table{font-size:11px}.sheet th,.sheet td{padding:5px 2px}.sheet td:not(:nth-child(2)),.sheet th{white-space:normal}
+}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+ body.printing{background:white!important;print-color-adjust:exact}
+ .printing header,.printing .title,.printing .menu,.printing .periods,.printing .printActions,.printing .choose,.printing .printGuide,.printing footer,.printing .toast{display:none!important}
+ .printing main,.printing .printGrid,.printing .previewSide,.printing #paper,.printing .sheet{display:block;margin:0;padding:0;width:100%;max-width:none;box-shadow:none}
+ .annex{break-before:page}
+}
+.periods{display:flex;align-items:stretch;gap:8px;margin-bottom:16px}
+.periods button{display:grid;justify-items:center;align-content:center;flex:1;line-height:1.25;min-height:60px;padding:6px 2px;border-radius:10px;box-shadow:var(--shadow)}
+.periods .arrow{flex:0 0 48px;color:var(--ink)}.periods .arrow .ic{height:24px;width:24px}
+.periods span{font-size:12px;color:var(--text3);font-weight:500}.periods b{font-size:20px}
+.periods button[aria-pressed=true]{color:white;background:var(--btn);border-color:var(--btn)}
+.periods button[aria-pressed=true] span{color:#e3fffa}
+.periods .allDates{flex:0 0 85px}
+.periods button:disabled,.printing button:disabled{opacity:.45;cursor:default}
+.numbers{grid-template-columns:repeat(3,1fr)}
+.rwHead{min-width:0}
+.rwHead{margin:18px 0 12px;gap:12px;flex-wrap:wrap}
+.rwHead h2{font-size:20px}.rwHead input{max-width:100%}
+.rwGroup{margin-bottom:16px;padding:0;overflow:hidden}
+.rwGroup h3{padding:12px 18px;background:var(--bg3);color:var(--tl);font-size:15px}
+.rwGroup+.rwGroup h3{color:var(--am);background:var(--bg)}
+.rwLine{display:grid;grid-template-columns:1fr 2fr 2.5fr;align-items:center;gap:16px;padding:16px 18px;overflow-wrap:anywhere}
+.rwLine+.rwLine{border-top:1px solid var(--line)}.rwGroup>.sub{padding:18px}
+.rwLine strong{color:var(--bl)}.rwLine .sub{font-size:13px;margin-top:4px}
+.rwReason{border-left:2px solid var(--line);padding-left:16px}
+.rwReason small{font-weight:bold;color:var(--text3)}.rwReason p{white-space:pre-wrap;margin:3px 0 0}
+@media(max-width:820px){.rwLine{grid-template-columns:1fr;gap:10px}.rwLine>div:first-child{display:flex;align-items:baseline;gap:12px}.rwReason{padding-left:10px}.rwHead input{width:100%}}
+.printActions{margin:18px 0 14px}.printActions h2{font-size:19px}
+.sheetSync{margin:12px 0;padding:8px 12px;gap:8px;flex-wrap:wrap;background:var(--bg2);color:var(--text2);font-size:13px;border:1px solid var(--line);border-radius:9px}.sheetSync strong{color:var(--tl)}.sheetSync button{font-size:13px;padding:5px 12px;min-height:34px}
+@media print{.sheetSync{display:none!important}}
+#doPrint{font-size:15px;padding:11px 23px}#printCount b{font-size:17px;color:var(--ink)}
+#printCount small{display:block;font-size:12px;color:var(--warn)}
+.printGrid{display:grid;grid-template-columns:minmax(330px,0.78fr) minmax(0,1.75fr);gap:20px;align-items:start}
+.choose{padding:16px}.choose .flex{gap:5px}.choose button{padding:6px 9px;font-size:12px}
+.choose h3{font-size:15px}#checks{margin-top:12px}
+.printRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;cursor:pointer;padding:13px 10px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.printRow input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--btn)}
+.printRow small{display:block;color:var(--text3);font-size:12px}
+.printRow strong{color:var(--ink);font-size:13px}.printRow b{display:block;margin:3px 0}
+.printRow:has(:checked){background:color-mix(in srgb,var(--bg3) 55%,var(--bg2))}
+.printRow:hover{background:var(--bg3)}.printGuide{margin:0 auto 10px;font-size:13px;max-width:210mm}
+.previewSide{min-width:0}.printGuide span{color:var(--text3)}
+@media(max-width:960px){.printGrid{grid-template-columns:1fr}.printActions>.flex{width:100%;justify-content:space-between}}
+@media(max-width:630px){
+ #nav{gap:0}#nav button{gap:4px;padding:10px 3px}#nav .ic{width:16px}
+ .periods{gap:4px;flex-wrap:wrap;margin-bottom:12px}.periods .arrow{flex-basis:32px}
+ .periods button{min-height:52px;border-radius:7px}.periods b{font-size:16px}.periods span{font-size:10px}
+ .periods .allDates{flex:1 0 100%;min-height:34px;font-size:13px}
+ .numbers{grid-template-columns:1fr 1fr}.numbers .metric:last-child{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}
+ .printActions{margin:10px 0}.printActions h2{font-size:17px}.choose{padding:12px}
+ #doPrint{padding:10px 12px;font-size:14px}#printCount{font-size:13px}#printCount b{font-size:15px}
+}
+@media(max-width:410px){#nav button .ic{display:none}#nav button{font-size:13px}.periods .arrow{flex-basis:27px}}
+@media(max-width:560px){#nav button .ic{display:none}#nav button{font-size:12px;padding:12px 2px}#nav{gap:1px}}
+@media(max-width:365px){#nav button{font-size:11px}}
+.periodChoice #multiPrint{font-weight:700}
+.periodChoice #multiPrint[aria-pressed=false]{border-color:var(--tl);color:var(--tl)}
+.batchDates{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;padding:12px 16px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);margin-bottom:16px}
+.batchDates label{font-size:12px;font-weight:700;display:grid;gap:3px;min-width:0}
+.batchDates input{width:100%;min-width:0;padding:6px 8px;font-size:14px}
+.batchDates button{font-size:13px;padding:8px 14px}.batchDates .sub{align-self:center;margin:0}
+.batchMonth{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 10px;background:var(--bg3);color:var(--ink);border-radius:7px}
+.batchMonth input{width:19px;height:19px;accent-color:var(--btn);margin:0}
+.batchMonth span{margin-left:auto;font-size:13px}.batchSection+.batchSection{margin-top:16px}
+#printCount .batchSummary{color:var(--text2);font-weight:500;overflow-wrap:anywhere}
+@media screen and (max-width:650px){.periodChoice #multiPrint{grid-column:1/-1}.batchDates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:8px}.batchDates button,.batchDates p{grid-column:1/-1}.batchDates input{font-size:13px;padding:5px 2px}}
+@media print{.batchDates{display:none!important}}
+.periodChoice{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.periodChoice button{font-size:13px}
+.periodChoice button[aria-pressed=true]{background:var(--btn);color:white;border-color:var(--btn)}
+.caseSummary{display:block;font-size:13px;color:var(--text2);line-height:1.5}
+.agendaSite{display:grid;gap:1mm;line-height:1.28;font-size:10.5pt;color:#1f3864}
+.agendaSite b.num{font-size:8.5pt}
+.agendaPaper .agendaHead,.agendaPaper .agendaLine{grid-template-columns:44% 56%}
+.agendaPaper .agendaHead{font-size:10.5pt}
+.reportSheet{--navy:#1f3864;--rule:#a8b9cf;--name:#d9e2f3;--value:#f3f6fb;--amber:#ffd966;--sand:#ffe699;--cream:#fff9e6;color:#172436;line-height:1.31;font-size:10pt;padding:10mm;font-family:"Yu Gothic","Meiryo",sans-serif}
+.reportSheet+.reportSheet{break-before:page}
+.reportTitle{display:flex;align-items:baseline;gap:4mm;border-bottom:1mm solid var(--navy);padding-bottom:1.7mm;color:var(--navy)}
+.reportTitle h2{font-size:16pt;line-height:1.25}.reportTitle b{font-size:10pt}.reportTitle span{margin-left:auto;font-size:9pt}
+.reportTotal{font-size:9pt;font-weight:bold;margin:1.7mm 0 2.8mm}
+.reportGroup{break-inside:avoid;border:1px solid var(--rule);border-top:0}
+.reportGroup+.reportGroup{margin-top:3.8mm}
+.reportCell{display:grid;grid-template-columns:27mm 1fr;align-items:stretch;background:var(--value)}
+.reportCell>*{padding:1mm 2.2mm}
+.reportCell>b{background:var(--name);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;padding-inline:0.5mm}
+.reportCell>div{border-left:1px solid var(--rule)}
+.reportCell+.reportCell{border-top:.6px solid var(--rule)}
+.reportCell:is(.field0,.field1,.field2,.causeRow,.field3)+.reportCell{border-top:0}
+.reportCell:is(.field0,.field1,.field2,.causeRow,.field3)+.reportCell>b{border-top:1px solid #384657}
+.reportCell:is(.field0,.field1,.field2,.causeRow,.field3)+.reportCell>div{border-top:1px solid #84909d}
+.reportHeader,.reportHeader>b{background:var(--navy);color:white;font-weight:700}
+.reportHeader>div{border-left-color:#7086a8;display:flex;align-items:center;flex-wrap:wrap;gap:1mm 3mm;min-width:0;overflow-wrap:anywhere}
+.reportStaff{display:flex;flex-wrap:wrap;gap:1mm 3mm;margin-left:auto;max-width:100%;font-size:.96em}
+.reportStaff>span{display:flex;gap:1.4mm;align-items:baseline;min-width:0}
+.reportHeader .reportStaff small{color:inherit;font-size:.95em;font-weight:500;white-space:nowrap}
+.field4{background:var(--cream)}.field4>b{background:var(--sand)}.field5,.field5>b{background:var(--amber);font-weight:bold}
+.reportSheet.dense{font-size:9.3pt;line-height:1.22}
+.dense .reportCell>*{padding-block:.55mm}
+.dense .reportGroup+.reportGroup{margin-top:2.1mm}
+@media screen and (max-width:720px){
+ .periodChoice{display:grid;grid-template-columns:1fr 1fr}.periodChoice button{padding:6px 4px;font-size:12px}
+ .reportSheet,.reportSheet.dense{font-size:12px;line-height:1.45;padding:12px}
+ .reportTitle{flex-wrap:wrap;gap:4px 10px}.reportTitle h2{font-size:16px}.reportTitle b,.reportTitle span,.reportTotal{font-size:11px}
+ .reportCell{grid-template-columns:58px minmax(0,1fr)}.reportHeader{grid-template-columns:1fr}
+ .reportHeader>b{justify-content:start;padding-left:6px}.reportHeader>div{border:0}
+ .reportStaff{margin-left:0;flex-basis:100%}
+ .reportCell>*{padding:4px 5px}.agendaSite{font-size:12px}.agendaPaper .agendaHead{font-size:12px}
+}
+@media print{.periodChoice{display:none!important}}
+.printCase{border-top:1px solid var(--line);padding-bottom:9px}.printCase .printRow{border:none;padding-block:8px}.revLinks{display:flex;gap:7px;padding-top:6px;justify-content:flex-end}.revLinks button{font-size:13px;padding:7px 10px}.revLinks .editMats,.title #new{background:var(--btn);color:white}
+.sourceName{padding:10px 12px;border-radius:8px;background:var(--bg3);color:var(--ink);overflow-wrap:anywhere}.sourceName small,.detailCost small{display:block;font-size:12px;margin-top:3px}
+.stockBar{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin:12px 0 6px;align-items:center}.stockBar select{max-width:125px}
+#stockList{max-height:208px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.stockItem{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:8px 11px;font-size:13px}
+.stockItem:hover,.stockItem:focus{background:var(--bg3)}
+.stockItem b{display:block;overflow-wrap:anywhere}.stockItem small{font-weight:500;color:var(--text3)}.unit{color:var(--ink)}
+.usedHeader{margin:16px 0 8px}.usedHeader button{color:var(--ink);padding:6px 10px;font-size:13px}
+.usedLine{border:1px solid var(--line);background:var(--dim);padding:10px 12px 12px;border-radius:9px;margin-bottom:10px}
+.usedLine label{font-size:12px;min-width:0}.usedLine input{width:100%;padding-inline:8px}.removeMat{background:none;border:none;color:var(--rd);padding:3px 0 6px;font-size:12px}
+.costInputs{margin-top:8px;display:grid;grid-template-columns:1fr .9fr 1.5fr auto;gap:8px;align-items:end}
+.costInputs strong{padding:9px 0;color:var(--ink);text-align:right;min-width:80px}
+.flowEntry #activeFields textarea{min-height:125px;height:auto}
+#early{background:var(--btn);color:white}.detailCost{grid-template-columns:1fr auto minmax(72px,auto)}
+@media(max-width:670px){.stockItem{grid-template-columns:1fr;gap:1px}.stockBar select{max-width:90px}.stockBar input,.stockBar select{font-size:13px!important}.costInputs{grid-template-columns:1fr 1fr 1.5fr}.costInputs strong{grid-column:1/-1;padding:0}.usedLine input{font-size:14px!important}.stockBar{gap:4px}.stockItem .unit{text-align:right}}
+@media print{.revLinks{display:none!important}}
+.meetingGroup{margin-top:15px}
+.meetingGroup h3{font-size:14px;color:var(--ink);padding:7px 10px;background:var(--bg3);border-radius:6px}
+.meetingGroup p{padding:6px 6px 8px;line-height:1.55}
+.skipGroup h3{background:var(--dim);color:var(--text2)}
+.checkGroup h3{background:var(--sun);color:var(--warn)}
+.meetingGroup .printRow{padding:10px 7px}
+.meetingGroup .printRow input{min-width:18px}
+.choose .onlyCad{background:var(--btn);color:white}
+@media(max-width:820px){#nav{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:0}#nav button{justify-content:center;font-size:13px;padding:9px 2px}}
+.millTip{margin-top:14px;padding:12px;background:var(--dim);border-radius:8px;font-size:13px;color:var(--text2)}
+.millSheet+.millSheet{break-before:page}
+.millCard{border:1px solid #9daebd;break-inside:avoid;margin:3mm 0 7mm;font-size:11pt}
+.millHead{background:#1f3864;color:#fff;font-weight:bold;padding:2.8mm 3mm;line-height:1.4}
+.millLine{display:grid;grid-template-columns:33mm 1fr;border-top:1px solid #84909d}
+.millLine>b{border-right:1px solid #93a5b7;background:#e1eaf6;display:grid;align-items:center;justify-items:center;color:#1c3555;padding:2mm;font-size:10pt}
+.millLine>p{padding:3mm;min-height:14mm;line-height:1.6}
+.millWrite{min-width:0;display:grid;padding:2mm;min-height:30mm}
+.millWrite textarea{background:#fff;color:#172436;border:1px solid #d9e3e8;resize:vertical;width:100%;font:inherit;min-height:25mm}
+.millWrite p{display:none;padding:0 1mm;line-height:8mm}
+@media screen and (max-width:640px){.millLine{grid-template-columns:78px 1fr}.millHead,.millLine>p,.millLine>b,.millWrite textarea{font-size:13px}.millWrite{padding:4px}.millLine>p{padding:7px}.millSheet h2{font-size:16px}}
+@media print{.millWrite textarea{display:none}.millWrite p{display:block}.millWrite p:empty::before,.millWrite p:empty::after{content:'';display:block;height:8.4mm;border-bottom:.6pt solid #cad6dd}}
+#ledgerBar:empty{display:none}#ledgerBar a{color:var(--tl);font-weight:bold}
+.manualAdd{background:var(--bg3);color:var(--tl);border-color:var(--tl);font-weight:bold}
+.manualEdit{margin:0 0 8px 36px;color:var(--tl)}
+.extraDialog{width:min(94vw,680px);max-height:92vh;overflow:auto;background:var(--bg2);color:var(--text);border:1px solid var(--line);margin:auto;padding:22px}
+.extraDialog::backdrop{background:#10293875}.extraDialog h2{font-size:20px}
+.extraDialog .fields{margin:15px 0;gap:10px}.extraDialog label{display:grid;gap:5px;color:var(--text2);font-weight:600}
+.extraDialog input,.extraDialog textarea{width:100%;min-width:0;font-weight:400}
+.extraDialog textarea{min-height:50px}.extraDialog .between{margin-top:14px}
+@media print{#ledgerBar,.extraDialog,.manualAdd,.manualEdit{display:none!important}}
+.paperTools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:6px 0 10px}
+.paperTools .omitPaper,.removeReport{color:var(--rd)}
+.sameSite{color:var(--am);font-weight:700}
+.omitted{background:var(--bg2);padding:10px 13px;margin:10px 0;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
+.omitted summary{font-weight:700;cursor:pointer;color:var(--text2)}.omitted>div{border-top:1px solid var(--line);margin-top:9px;padding:10px}
+.inboxHead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.inboxHead button{font-size:13px;padding:7px 10px}.inboxHead span{font-size:13px;color:var(--text2);margin-right:auto}
+.inboxHead .main{color:white}.routeHint{padding:7px 10px;background:var(--bg3);font-size:13px;display:flex;gap:8px;flex-wrap:wrap}
+#lines .lineAC>span:nth-child(2) small{white-space:normal}
+.caseLine{display:grid;grid-template-columns:minmax(0,1fr) 54px;align-items:stretch}
+.caseLine .lineAC{min-width:0}
+.lineAC .jobName,.lineAC .personName{font-size:14px;overflow-wrap:anywhere}
+.lineAC .jobName{font-weight:650}
+.lineAC .personName{color:var(--text2)}
+.routeHint:empty{display:none}
+.nameInfo{padding:9px 16px;font-size:12px;line-height:1.6;overflow-wrap:anywhere;background:var(--dim);color:var(--text2)}
+.nameInfo b,.progressLink{color:var(--tl)}
+.nameInfo.review b{color:var(--am)}
+.nameInfo small{display:block;font-size:12px}
+.nameInfo button{margin:6px 6px 0 0;font-size:13px;padding:7px 10px;text-align:left}
+.nameInfo.full{grid-column:1/-1;border-radius:8px}
+.progressLink{font-size:12px;text-underline-offset:3px}
+.toolbar .search{min-width:0}
+.toolbar .search input{max-width:100%}
+@media(min-width:631px){
+ .workspace .lineAC{grid-template-columns:62px minmax(0,1.18fr) minmax(0,1fr) 60px 64px 76px;column-gap:8px}
+ .workspace .headrow{padding-right:70px}
+}
+@media(min-width:981px) and (max-width:1170px){
+ .workspace .lineAC{grid-template-columns:54px minmax(0,1.16fr) minmax(0,1fr) 54px 56px 63px;column-gap:5px}
+ .workspace .headrow{padding-right:64px}
+}
+@media(max-width:630px){
+ .workspace .lineAC .jobName{grid-area:3 / 1 / 4 / -1;text-align:left}
+ .workspace .lineAC .personName{font-size:13px}
+ .workspace .lineAC .salesName{grid-area:4 / 1 / 5 / 2}
+ .workspace .lineAC .cadName{grid-area:4 / 2 / 5 / 3}
+ .workspace .lineAC .personName:before{content:attr(data-role) ' ';color:var(--text3);font-size:11px}
+ .workspace .lineAC .strongNum{grid-area:1 / 2 / 2 / 3;text-align:right;font-size:12px}
+ .workspace .lineAC .strongNum:before{content:'材料原価　';color:var(--text3)}
+ .workspace .toolbar select{width:148px}
+}
+.caseLine .rowTools{display:grid;align-items:center;border-bottom:1px solid var(--line);padding-right:8px}
+.caseLine:has([aria-current=true]) .rowTools{background:var(--bg3)}
+.rowDelete{font-size:12px;min-height:34px;color:var(--rd);padding:4px 5px;background:var(--bg)}
+.rowDelete:hover,.rowDelete:focus-visible{border-color:var(--rd);color:var(--rd)}
+.headrow.lineAC{padding-right:70px}
+.reworkOption{display:flex;align-items:center;gap:8px;align-self:end;min-height:43px}
+.reworkOption input{width:18px;height:18px;accent-color:var(--btn)}
+#linkedClaims{margin:14px 0}.fromReport{display:grid;grid-template-columns:1fr 1.5fr auto;gap:15px;padding:14px 0;border-top:1px solid var(--line);align-items:center;overflow-wrap:anywhere}
+.fromReport p{white-space:pre-wrap}
+#linkedClaims .sub{margin:10px 18px 12px}
+#linkedClaims .fromReport{padding:14px 18px}
+@media(max-width:750px){.fromReport{grid-template-columns:1fr;gap:6px}.rowDelete{min-height:40px}}
+@media(min-width:981px) and (max-width:1170px){.headrow.lineAC{padding-right:64px}}
+@media print{.omitted,.paperTools,#ledgerBar{display:none!important}}
+.costFlags{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px;margin:10px 0 14px}
+.costFlags label{display:flex;flex-direction:row;align-items:center;gap:8px;padding:12px 9px;border:1px solid var(--line);border-radius:9px;cursor:pointer;background:var(--bg);font-size:14px}
+.costFlags label:has(:checked){border-color:var(--tl);background:var(--bg3)}
+.costFlags label:has(:disabled){cursor:default}
+.costFlags input[type=checkbox]{width:19px;height:19px;min-height:19px;accent-color:var(--btn);margin:0;flex:none}
+.costFlags small{display:block;color:var(--text2);margin-top:4px;font-size:12px;font-weight:400}
+.costTags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.costTags i{font-style:normal;font-size:11px;line-height:1.55;border-radius:4px;font-weight:700;padding:1px 5px;white-space:nowrap;color:var(--tl);background:var(--bg3);border:1px solid currentColor}
+.costTags .labor{color:var(--am)}.costTags .insured{color:var(--bl)}
+.costSum{gap:6px;flex-wrap:wrap}
+.reportCell.flagsPrint>div{font-weight:700;color:#111;overflow-wrap:anywhere}
+.reportCell.flagsPrint>b{font-weight:bold}
+#stockEntry[hidden]{display:none}
+.incident .inhead{margin-bottom:5px}
+.incident .inhead b{font-size:13px;color:var(--ink)}
+.incident .incidentTitle{font-size:18px;line-height:1.55;letter-spacing:.015em;font-weight:700;color:var(--text);white-space:pre-line;margin:0;overflow-wrap:anywhere}
+.incident .incidentBody{margin-top:12px;padding:10px 14px 12px;border-left:3px solid var(--tl);border-radius:0 7px 7px 0;background:var(--bg2)}
+.incidentBody h4{font-size:12px;line-height:1.5;color:var(--tl);margin:0 0 4px;letter-spacing:.04em}
+.incident .incidentBody p{font-size:14px;line-height:1.8;margin:0;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:600px){.incident .incidentTitle{font-size:17px}.incident .incidentBody{padding:9px 11px}}
+.workspace .lineAC .personName{font-weight:600}
+.workspace .lineAC .unassigned{font-size:12px;color:var(--text3);font-weight:400}
+.roleNames{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap}
+.roleNames span{display:flex;align-items:baseline;gap:8px;color:var(--text2);font-size:12px}
+.roleNames b{color:var(--text);font-size:15px}
+.roleNames .unassigned{color:var(--text3);font-weight:400}
+.roleNames button{padding:3px 7px;font-size:12px;color:var(--ink);background:var(--bg2);border-color:var(--line)}
+.roleHelp{font-size:12px;color:var(--text2);line-height:1.65}
+@media(min-width:631px){.workspace .lineAC>span:nth-child(4),.workspace .lineAC>span:nth-child(5){text-align:center}}
+@media(max-width:630px){.workspace .lineAC:not(.headrow){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.workspace .lineAC .cadName{text-align:right}.workspace .lineAC .strongNum{overflow-wrap:anywhere}}
+</style><style>@media screen {
+  #ledgerBar:not(:empty){padding:10px;background:#fff4df;color:#843c08;border:1px solid #d79634}
+  html,body,body[data-theme="calm"] {background:#edf2ee;--bg:#edf2ee}
+  body main {width:100%;max-width:none;margin:0 auto;padding:0 6px 20px}
+  main>.title {margin-top:0;padding-top:0}
+  @media(max-width:760px) {body main {padding:2px 4px 16px}}
+}
+</style></head><body>
+<main><div class="between title"><div class="sectionName" id="heading"><h1>ミス・再発防止</h1></div><div class="flex titleButtons"><button class="main" id="makeAgenda" onclick="go(4)">会議用資料を作る</button><button class="main" id="new">＋ 新規報告</button></div></div>
+<div class="menu between"><nav id="nav" aria-label="ミス・再発防止"></nav><div id="pick" class="flex"></div></div><div id="ledgerBar"></div><div id="page"></div>
+<footer>「クレーム報告書」の受付分と手入力を表示しています。編集内容は管理台帳に保存します。</footer></main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+const groups=['CAD','工場','営業','配送','その他'],kinds=['CADデータ・入力','金物・資材拾い','仕様書・加工指示','受発注','配送・積込','その他'];
+const periods=Array.from({length:156},(_,i)=>{
+ const year=2023+Math.floor(i/12),m=i%12+1,ym=year+'-'+String(m).padStart(2,'0');
+ return [year+'年'+m+'月',ym+'-01',ym+'-'+new Date(year,m,0).getDate()]
+});
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date()),states=['受付','対策を検討中','対策済み'];
+const reports=[];
+let view=0,filter=0,month=periods.findIndex(p=>p[1].slice(0,7)===today.slice(0,7)),query='',draft=null,timer;
+const notes=periods.map(()=>''),starts=periods.map(()=>''),closed=periods.map(()=>false);
+let allDates=false;
+const monthRows=()=>reports.filter(r=>inMonth(r,month));
+const listRows=()=>(allDates?reports:monthRows()).filter(r=>[true,r.route==='office',r.route==='factory',incomplete(r),twins.has(r.id),r.origin==='intake',r.origin==='manual'][source]);
+const opts=(arr,v)=>arr.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('');
+const money=n=>'¥'+n.toLocaleString('ja-JP');
+const price=([m,,c])=>c??null;
+const sum=rs=>rs.flatMap(r=>r.mat).reduce((n,line)=>n+lineCost(line),0);
+const pending=r=>r.state!==states[2],late=r=>pending(r)&&r.due&&r.due<today;
+const missing=r=>r.mat.filter(line=>price(line)==null).length;
+const inMonth=(r,m)=>r.date>=periods[m][1]&&r.date<=periods[m][2];
+const short=d=>d.slice(5).replace('-','/');
+function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2500)}
+function go(i){
+ if(saving||dirty()&&!confirm('入力中の内容を破棄して戻りますか？'))return;
+ if(i===3&&view!==3)startPrint();
+ if(i===5&&view!==5)factoryDefaults();
+ if(i===4&&view!==4)startAgenda();
+ draft=null;view=i;draw();scrollTo(0,0)
+}
+function draw(){
+
+ document.body.classList.toggle('editing',!!draft);
+ sourceBar();
+ $('new').hidden=!!draft||view>=4;$('makeAgenda').hidden=!!draft||view>=4;
+ document.body.classList.toggle('printing',view>=3&&!draft);
+ $('nav').innerHTML=['報告一覧','共有・実施確認','月報','印刷','CAD会議資料','工場用','再加工'].map((s,i)=>'<button onclick="go('+i+')" class="'+(view===i&&!draft?'active':'')+'">'+icon(['list','share','chart','printer','book','factory','rework'][i])+s+'</button>').join('');
+ if(draft)renderReportForm();else [list,sharing,monthly,printPreview,agenda,factoryPage,reworkPage][view]();
+}
+function metric(label,value,unit,cls='',idx=-1){
+ const tag=idx<0?'div':'button';
+ return '<'+tag+' class="metric '+(idx>=0&&filter===idx?'selected':'')+'" '+(idx>=0?'onclick="filter='+idx+';list()"':'')+'>'+label+'<b class="'+cls+'">'+value+'<em>'+unit+'</em></b></'+tag+'>'
+}
+function rows(rs){
+return rs.map(r=>`<button class="row" onclick="edit(${r.id})"><span><small>${short(r.date)}　${esc(r.site)}　<span style="display:inline-block">·　${esc(r.kind)}</span></small><strong>${esc(r.title)}</strong>
+<small>${esc(r.dept)}から報告　${r.mat.length?'材料 '+r.mat.length+' 品　':''}${missing(r)?'<b class="am">単価未設定</b>':''}${r.shared?'共有中':''}</small></span>
+<span style="text-align:right"><span class="badge ${pending(r)?'am':''}">${esc(r.state)}</span>
+${pending(r)&&r.due?'<small class="'+(late(r)?'red':'')+'">'+short(r.due)+(late(r)?' 期限超過':' まで')+'</small>':''}</span></button>`).join('')||'<p class="row">該当する報告はありません。</p>'
+}
+let focusId=null,order='発生日が新しい順',compactOpen=false,prevY=0;
+const narrow=matchMedia('(max-width:980px)');
+const no=r=>r.origin==='intake'?'受付'+(r.id-100000000):r.id>=1000000000?'手動'+String(r.id).slice(-5):'C-'+String(r.id).padStart(4,'0');
+const glyphs={
+ rework:'M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6',
+ factory:'M3 21V10l6-4v5l6-4v5l2-9h3l1 18H3ZM6 16h2m3 0h2m3 0h2',
+ printer:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6Zm11-3h1',
+ shield:'M12 2 3 6v5c0 6 4 9 9 11 5-2 9-5 9-11V6L12 2Zm-4 10 3 3 5-6',
+ list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
+ share:'M8 7a3 3 0 1 0 .01 0M16 8a2.5 2.5 0 1 0 .01 0M2 21v-2a6 5 0 0 1 12 0v2M16 15q6 0 6 6',
+ chart:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+ clock:'M12 2a10 10 0 1 0 .01 0M12 6v6l4 2',
+ alert:'M10 4q2-3 4 0l8 14q1 3-2 3H4q-3 0-2-3L10 4ZM12 9v5m0 3v.2',
+ price:'M3 3h10l9 9-10 10-9-9ZM8 8a1 1 0 1 0 .01 0',
+ search:'M10 3a7 7 0 1 0 .01 0M15 15l6 6',
+ prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
+ book:'M5 3h11l3 3v15H5ZM9 9h6m-6 4h6m-6 4h4',
+ fix:'M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4 3-3Z',
+ box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 5l9 5'
+};
+const icon=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[k]+'"/></svg>';
+function sourceBar(){
+ ledgerStatus();
+ $('pick').hidden=!!draft||view!==0;
+ const names=['すべて','事務所','工場','要確認・未記入','同日・同じ現場','受付シート','手入力'];
+ $('pick').innerHTML='<label for="src">絞り込み</label><select id="src" onchange="source=this.selectedIndex;filter=0;query=\'\';list()">'+opts(names,names[source])+'</select>'
+}
+const conditions=[()=>true,pending,late,missing];
+function list(){
+ compactOpen=false;sourceBar();
+ const counters=['すべての報告','対策未完了','期限超過','単価未設定'].map((label,i)=>`<button class="counter" aria-pressed="${filter===i}" onclick="filter=${i};list()" style="--accent:${['var(--hl)','var(--warn)','var(--rd)','var(--lav)'][i]}"><i>${icon(['list','clock','alert','price'][i])}</i>${label}<strong>${listRows().filter(conditions[i]).length}<small>件</small></strong></button>`).join('');
+ $('page').innerHTML=`${monthTabs()}${omittedBox()}<div class="counters">${counters}</div><div class="dual" id="dual"><div class="workspace">
+ <div class="toolbar"><h2>案件一覧　<span id="hits"></span></h2><label class="search">${icon('search')}<input id="q" type="search" aria-label="報告の検索" placeholder="工務店・現場・営業・CADで検索" value="${esc(query)}" oninput="query=this.value;paint()"></label>
+ <select aria-label="並べ替え" onchange="order=this.value;focusId=null;paint();$('tableScroll').scrollTop=0">${opts(['発生日が新しい順','発生日が古い順','期限が近い順','原価が高い順'],order)}</select></div>
+ <div class="tableScroll" id="tableScroll"><div class="lineAC headrow"><span>発生日</span><span>工務店名</span><span>現場名</span><span>営業担当</span><span>担当CAD</span><span>材料原価</span></div>
+ <div id="lines"></div></div><div class="footline between" id="foot"></div></div>
+ <article id="reportPane" class="reportPane"></article></div>`;
+ paint()
+}
+const badge=r=>'<span class="chip" style="--tone:'+['var(--hl)','var(--warn)','var(--ok)'][states.indexOf(r.state)]+'">'+esc(r.state)+'</span>';
+const due=r=>pending(r)?r.due?'<span class="'+(late(r)?'warnText':'')+'">'+short(r.due)+(late(r)?' 超過':' まで')+'</span>':'期限未定':'—';
+let siteCatalog=[],originalRows=[];
+function companyKey(s){
+ return String(s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/様$/,'').replaceAll('株式会社','(株)').replaceAll('有限会社','(有)')
+}
+const knownBuilders=new Map();
+function useCatalog(catalog){
+ siteCatalog=catalog.siteCatalog;originalRows=catalog.originalRows;
+ knownBuilders.clear();
+ for(const [official,line,...aliases] of catalog.builderNames){
+  for(const name of [official,...aliases]){
+   const key=companyKey(name);
+   knownBuilders.set(key,knownBuilders.has(key)&&knownBuilders.get(key)!==official?null:official)
+  }
+ }
+}
+function builderName(name){return knownBuilders.get(companyKey(name))||name}
+function standardSite(site){
+ const parts=site.split(' ／ ');
+ if(parts.length<2)return site;
+ parts[0]=builderName(parts[0]);return parts.join(' ／ ')
+}
+function searchKey(s){return String(s||'').normalize('NFKC').toLowerCase().replaceAll('株式会社','(株)').replaceAll('有限会社','(有)').replace(/\s/g,'')}
+function siteParts(r){
+ const parts=(r.site||'').split(/\s*／\s*/);
+ return parts.length===1?['',parts[0]]:[parts[0],parts.slice(1).join(' ／ ')]
+}
+function byIncident(a,b){
+ return Number(!a.date)-Number(!b.date)||b.date.localeCompare(a.date)||b.id-a.id
+}
+function paint(){
+ const arr=listRows().filter(r=>conditions[filter](r)&&searchKey([no(r),r.id,r.date,r.answer,r.title,r.site,r.sourceSite,r.detail,r.action,r.measure,r.kind,r.owner,r.salesName,r.cadName].join(' ')).includes(searchKey(query)));
+ if(order==='発生日が古い順')arr.sort((a,b)=>Number(!a.date)-Number(!b.date)||a.date.localeCompare(b.date)||a.id-b.id);
+ if(order==='期限が近い順')arr.sort((a,b)=>(pending(a)&&a.due||'z').localeCompare(pending(b)&&b.due||'z'));
+ if(order==='原価が高い順')arr.sort((a,b)=>sum([b])-sum([a]));
+ const r=arr.find(x=>x.id===focusId)||arr[0];
+ $('hits').textContent=arr.length+' 件';
+ if(!r){
+ $('lines').innerHTML='<div class="fallback">該当する報告はありません。<br><button class="space" onclick="resetAll()">絞り込みを解除</button></div>';
+ $('reportPane').innerHTML='<div class="fallback">一覧で報告を選択してください</div>';$('foot').innerHTML='';return
+ }
+ focusId=r.id;
+ $('lines').innerHTML=arr.map(x=>`<div class="caseLine"><button class="lineAC" data-id="${x.id}" aria-current="${x.id===focusId}" onclick="showCase(${x.id})">
+ <span>${x.date?(allDates?x.date.slice(2).replaceAll('-','/'):short(x.date)):'要確認'}<small>${no(x)}</small></span>
+ <span class="builderName"><strong>${esc(siteParts(x)[0]||'未記入')}</strong>${costTags(x)}${twins.has(x.id)?'<small class="sameSite">同日・同じ現場</small>':''}</span>
+ <span class="jobName">${esc(siteParts(x)[1]||'未記入')}</span>
+ ${[['salesName','営業担当'],['cadName','担当CAD']].map(([key,label])=>'<span data-role="'+label+'" class="personName '+key+(x[key]?'':' unassigned')+'">'+esc(x[key]||'未記入')+'</span>').join('')}<span class="strongNum">${materialAmount(x)}</span></button><div class="rowTools"><button class="rowDelete" data-delete="${x.id}" aria-label="${no(x)}を削除" onclick="hideRow(${x.id},true)">削除</button></div></div>`).join('');
+ $('foot').innerHTML='<span>表示中の案件</span><span>材料原価（判明分）<b>'+knownTotal(arr)+'</b></span>';
+ $('reportPane').innerHTML=detail(r,arr);
+ const t=$('tableScroll'),b=$('lines').querySelector('[aria-current=true]');
+ if(!narrow.matches&&t.scrollHeight>t.clientHeight&&b){
+ const a=b.getBoundingClientRect(),c=t.getBoundingClientRect(),h=t.firstElementChild.clientHeight;
+ if(a.top<c.top+h)t.scrollTop+=a.top-c.top-h;else if(a.bottom>c.bottom)t.scrollTop+=a.bottom-c.bottom
+ }
+}
+function resetAll(){resetFilters();list()}
+function showCase(id){
+ if(!compactOpen)prevY=scrollY;
+ focusId=id;compactOpen=true;$('dual').classList.add('open');paint();
+ if(narrow.matches)$('reportPane').scrollIntoView({block:'start'})
+}
+function backTable(){
+ compactOpen=false;$('dual').classList.remove('open');
+ const b=$('lines').querySelector('[aria-current=true]');
+ scrollTo(0,prevY);if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+}
+// 閲覧用に、題名を言い直した冒頭だけを除く。報告の原文は変更しない。
+function incidentKey(text){
+ return text.normalize('NFKC').replace(/[\s、。]/g,'').replace(/無(?=い|かった|く)/g,'な')
+  .replace(/てなかった$|ていなかった$|てない$/,'ていない')
+  .replace(/なかった$/,'ない').replace(/ていた$/,'ている')
+  .replace(/現場に来ていない$/,'現場に届いていない')
+}
+function incidentDetail(r){
+ const body=(r.detail||'').trim(),title=incidentKey(r.title||'');
+ if(!title||!body)return body;
+ if(incidentKey(body)===title)return '';
+ const first=body.match(/^[^。\r\n]+(?:。|\r?\n)/u);
+ return first&&incidentKey(first[0])===title?body.slice(first[0].length).trimStart():body
+}
+function incidentBody(r){
+ const body=incidentDetail(r);
+ return body?'<section class="incidentBody"><h4>経緯・影響</h4><p>'+esc(body)+'</p></section>':''
+}
+function detail(r,arr){
+ const idx=arr.indexOf(r);
+ function ctrl(k,n){return '<button aria-label="'+(k==='prev'?'前の報告':'次の報告')+'" '+(n?'onclick="showCase('+n.id+')"':'disabled')+'>'+icon(k)+'</button>'}
+ function head(k,label,btn,step){return '<div class="inhead"><b>'+icon(k)+label+'</b>'+(btn?'<button onclick="edit('+r.id+','+step+')">'+btn+' ›</button>':'')+'</div>'}
+ return `<div class="cover"><div class="between"><button class="mobileBack" onclick="backTable()">‹ 一覧</button><span class="code">報告書　${no(r)}</span>
+ <div class="pager">${ctrl('prev',arr[idx-1])}${idx+1} / ${arr.length}${ctrl('next',arr[idx+1])}</div></div>
+ <h2>${esc(siteParts(r)[0]||'工務店未記入')}　／　${esc(siteParts(r)[1]||'現場未記入')}</h2>
+ <div class="roleNames"><span>営業担当<b class="${r.salesName?'':'unassigned'}">${esc(r.salesName||'未記入')}</b></span>
+ <span>担当CAD<b class="${r.cadName?'':'unassigned'}">${esc(r.cadName||'未記入')}</b></span>
+ <button onclick="edit(${r.id});$('salesName').disabled||$('${!r.salesName||r.cadName?'salesName':'cadName'}').focus()">担当を編集</button></div></div>
+ <div class="inboxHead"><span>${originText(r)}　ID ${r.id}　${routes[r.route]}</span><button class="main" onclick="edit(${r.id})">内容を編集</button><button class="removeReport" onclick="hideRow(${r.id},true)">削除</button></div>
+ <div class="routeHint">${twins.has(r.id)?'<b class="sameSite">同日・同じ現場の報告があります</b>':''}${!r.date?'日付要確認　'+esc(r.rawDate||'未記入'):''}${r.inRework?"再加工にも表示　":""}${r.changed?'編集済み':''}${r.noPrint?'　印刷対象外':''}${r.noMeeting?'　会議対象外':''}</div>
+ ${nameInfo(r,false)}
+ <div class="inner"><div class="part"><div class="between">${badge(r)}<span class="sub">${esc(displayDate(r))}　／　${esc(r.dept||"報告部署未記入")}</span></div></div>
+ <div class="part incident">${head('book','題名','報告を編集',0)}<h3 class="incidentTitle">${esc(r.title||'題名未入力')}</h3>${incidentBody(r)}<div class="metaAC">${esc(r.kind)}　・　起因部署　${esc(r.cause)}</div></div>
+ <div class="part fixbox"><div>${head('fix','当座の対応')}<p>${esc(r.action||'未記入')}</p></div>
+ <div>${head('shield','解決策・再発防止策','編集',2)}${r.answer?'<p>解決策　'+esc(r.answer)+'</p>':''}<p>${esc(r.measure||'原因・対応策は未記入')}</p><div class="metaAC">担当　${esc(r.owner)}　${pending(r)?due(r):'対策済み'}${r.shared?'　共有中':''}</div></div></div>
+ <div class="part">${head('box','材料・手間賃・保険','明細を編集',1)}${itemTable(r)}</div></div>`
+}
+function itemTable(r){
+ if(!r.mat.length)return totals(r);
+ return '<div class="detailCost costHead"><span>品名・寸法</span><span>数量</span><span>材料原価</span></div>'+r.mat.map(m=>'<div class="detailCost"><span>'+esc(m[0]||'品名未入力')+'<small>'+esc(m[4]||'')+'</small></span><span>'+esc(m[1])+esc(m[3])+'</span><span>'+(price(m)==null?'未設定':money(lineCost(m)))+'</span></div>').join('')+totals(r)
+}
+function sharing(){
+ $('page').innerHTML='<div class="between"><h2>共有中の対策</h2><small>報告元の案件に実施状況を記録します。</small></div>'+ (reports.filter(r=>r.shared).map(r=>`<section class="panel space"><div class="between"><span class="badge">${esc(r.kind)}</span><small>${esc(r.site)}</small></div><h2 class="space">${esc(r.title)}</h2>
+ <p class="notes space">${esc(r.measure)}</p><div class="flex actions">
+ <button ${r.read?'disabled':''} onclick="mark(${r.id},'read')">${r.read?'✓ 既読':'読んだ'}</button>
+ <button class="${r.done?'green':'main'}" ${r.done?'disabled':''} onclick="mark(${r.id},'done')">${r.done?'✓ この案件で実施済み':'この案件で対策を実施した'}</button></div></section>`).join('')||'<p class="panel space">共有中の対策はありません。</p>')
+}
+async function mark(id,key){if(await commit(reports.find(r=>r.id===id),{[key]:true})){sharing();toast('記録しました')}}
+let step=0;
+let baseline='';
+function dirty(){return draft&&JSON.stringify(draft)!==baseline}
+function isLocked(){return draft.id&&periods.some((_,i)=>closed[i]&&inMonth(reports.find(r=>r.id===draft.id),i))}
+function edit(id,s=0){
+ if(id)focusId=id;
+ const r=reports.find(r=>r.id===id);
+ draft=r?structuredClone(r):{id:0,date:today,site:'',kind:'未分類',dept:'',title:'',action:'',answer:'',measure:'',due:'',state:'受付',mat:[],shared:false,read:false,done:false,detail:'',cause:'未確認',owner:'未定',route:'check',salesName:'',cadName:''};
+ baseline=JSON.stringify(draft);step=[0,2,3][s];draw();scrollTo(0,0)
+}
+$('new').onclick=()=>edit(0);
+
+function materialValid(){
+ const el=$('materials')?.querySelector('input:invalid');
+ if(el){el.reportValidity();return false}return true
+}
+function sectionName(kind,name,extra=''){
+ return '<div class="entryHead"><h3>'+icon(kind)+name+'</h3>'+extra+'</div>'
+}
+function required(title){return '<span class="caption">'+title+'<small>必須</small></span>'}
+function nameInfo(r,editing){
+ const review=r.nameMatch==='review'&&!r.siteLocked;
+ const label=r.siteLocked?'手入力を優先':r.nameMatch==='matched'?'進捗表と照合済み':review?'現場名を要確認':'進捗表に一致する物件なし';
+ const raw=r.sourceSite&&r.sourceSite!==r.site?'<small>受付時　'+esc(r.sourceSite)+'</small>':'';
+ const buttons=editing&&r.nameOptions?.length?r.nameOptions.map((s,i)=>'<button type="button" onclick="pickProgress('+i+')">'+esc(s)+'</button>').join(''):'';
+ if(!r.id)return '';
+ return '<div class="nameInfo'+(editing?' full':'')+(review?' review':'')+'"><b>'+label+'</b>'+(editing?'　ここで変更した工務店名・現場名は再取込でも維持します。':review&&r.nameOptions?.length?'　「内容を編集」で候補を選べます。':'')+raw+buttons+'</div>'
+}
+function pickProgress(i){
+ const [b,j]=siteParts({site:draft.nameOptions[i]});
+ $('builder').value=b;$('site').value=j;setJob();summary()
+}
+function setJob(){
+ const builder=$('builder').value.trim(),site=$('site').value.trim();
+ draft.site=builder||site?builder+' ／ '+site:''
+}
+function baseInfo(){
+ const [builder,site]=siteParts(draft);
+ return field('発生日','date','date','min="2023-01-01" max="2035-12-31"')+field('報告部署','dept',['',...groups])+
+ '<label>振り分け<select id="route" onchange="draft.route=this.value">'+Object.entries(routes).map(([v,label])=>'<option value="'+v+'" '+(draft.route===v?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+ '<label class="reworkOption"><input type="checkbox" id="inRework" '+(draft.inRework?'checked':'')+' onchange="draft.inRework=this.checked">再加工にも表示する</label>'+
+ `<label>工務店名<input id="builder" value="${esc(builder)}" oninput="setJob()"></label><label>現場名<input id="site" value="${esc(site)}" oninput="setJob()"></label>`+
+ nameInfo(draft,true)+
+ field('営業担当','salesName','text','placeholder="未記入"')+field('担当CAD','cadName','text','placeholder="未記入"')+
+ '<div class="roleHelp full">手入力した担当名は再取り込み後も保持します。'+(draft.assignee?'　受付時の担当者名　'+esc(draft.assignee):'')+'</div>'+
+ field('題名（何が起きたか）','title','area','placeholder="例　母屋の継ぎ手の下に束がない"',true)
+}
+function pickKind(i){
+ draft.kind=kinds[i]===draft.kind?'未分類':kinds[i];
+ document.querySelectorAll('.choice').forEach((el,j)=>el.setAttribute('aria-pressed',draft.kind===kinds[j]));
+ summary()
+}
+function categories(){
+ return '<div class="full"><div class="caption">分類 <span class="sub">あとで選択可</span></div><div class="choices">'+kinds.map((k,i)=>'<button type="button" class="choice" aria-pressed="'+(draft.kind===k)+'" onclick="pickKind('+i+')">'+k+'</button>').join('')+'</div></div>'
+}
+function actionField(){return field('当座の対応','action','area','placeholder="現場への連絡、再加工、配送など"',true)+field('会議資料の解決策','answer','area','',true)}
+function detailField(){return field('経緯・影響','detail','area','placeholder="題名を繰り返さず、発生までの経緯や現場への影響を記入"',true)}
+function recordMeasures(){
+ const a=$('reason').value,b=$('measure').value;
+ draft.measure=(a?'【原因】'+a:'')+(b?'【対策】'+b:'')
+}
+function followUp(){
+ const [reason,plan]=splitPrevention(draft.measure);
+ const parts='<label class="full">原因<textarea id="reason" rows="2" oninput="recordMeasures()">'+esc(reason)+'</textarea></label><label class="full">対応策・再発防止策<textarea id="measure" rows="3" oninput="recordMeasures()">'+esc(plan)+'</textarea></label>';
+ return '<div class="fields">'+field('状態','state',states)+field('起因部署','cause',['未確認',...groups])+parts+field('対策担当部署','owner',['未定',...groups])+field('対策期限','due','date')+
+ `<div class="full shareBox"><label><input type="checkbox" id="share" ${draft.shared?'checked':''} onchange="draft.shared=this.checked;summary()">確認後、対策を共有する</label><small>案件名・分類・概要・再発防止策のみ共有します。</small></div></div>`
+}
+const matBox=()=>'<div id="materials"></div><div id="totals"></div>';
+const submitButton=()=>isLocked()?'<b>月報確定済み・閲覧のみ</b>':'<button class="main submitBtn" onclick="save()">'+(draft.id?'変更を保存':'報告を登録')+'</button>';
+function field(label,key,type='text',extra='',wide=false){
+ const val=esc(draft[key]),attr='id="'+key+'" oninput="draft[this.id]=this.value" ';
+ const el=Array.isArray(type)?'<select '+attr+'>'+opts(type.includes(draft[key])?type:[draft[key],...type],draft[key])+'</select>':type==='area'?'<textarea rows="3" '+attr+extra+'>'+val+'</textarea>':'<input type="'+type+'" '+attr+extra+' value="'+val+'">';
+ return '<label class="'+(wide?'full':'')+'">'+label+el+'</label>'
+}
+const flowNames=['第一報','状況・対応','材料・手間賃・保険','対策・共有','最終確認'];
+const flowIcons=['book','fix','box','shield','list'];
+function goPart(i){
+ if(!materialValid())return;
+ step=i;renderReportForm();scrollTo(0,0)
+}
+function togglePreview(){
+ const el=$('preview');
+ el.classList.toggle('show');
+ $('previewSwitch').setAttribute('aria-expanded',el.classList.contains('show'));
+ $('previewSwitch').textContent=el.classList.contains('show')?'入力へ戻る':'報告書を見る'
+}
+function renderReportForm(){
+ const r=draft,locked=isLocked();
+ const contents=[
+ '<div class="fields">'+baseInfo()+categories()+'</div>',
+ '<div class="fields">'+detailField()+actionField()+'</div>',
+ matBox(),followUp(),'<div id="check"></div>'
+ ];
+ const notes=['空欄があっても保存できます。振り分けは後から変更できます。','分かっている経緯と、現場で行った対応を記入します。','該当する項目にチェックを入れてください。手間賃と保険は金額の入力不要です。','共有する場合は、再発防止策と共有する内容を確認してください。','報告内容と共有範囲を確認し、必要な箇所に戻って修正できます。'];
+ const back=step?'<button id="prevStep" onclick="goPart('+(step-1)+')">‹ 戻る</button>':'';
+ const early=step<4&&!locked?'<button id="early" onclick="save()">'+(r.id?'変更を保存':'ここまでで登録')+'</button>':'';
+ const next=step===4?submitButton():'<button class="main" id="nextStep" onclick="goPart('+(step+1)+')">'+(step===0?'詳細へ進む':flowNames[step+1]+'へ')+' ›</button>';
+ $('page').innerHTML=`<div class="between intro"><div class="flex"><button class="backBtn" onclick="go(view)">${icon('prev')}${view===3?'印刷へ戻る':view===4?'CAD会議資料':view===5?'工場用':view===2?'月報':'一覧'}</button><h2>${r.id?no(r)+' を編集':'新しい報告'}</h2></div>
+ <span class="badge">管理台帳に保存</span></div>
+ <div class="pathBar" role="group" aria-label="入力ステップ">${flowNames.map((s,i)=>`<button class="flowItem" aria-current="${i===step?'step':'false'}" onclick="goPart(${i})"><i>${i+1}</i><span>${s}</span></button>`).join('')}</div>
+ <div class="pair ${step===4?'checking':''}">
+ <section class="panel entry flowEntry">
+ ${sectionName(flowIcons[step],flowNames[step],'<span class="badge">'+(locked?'確定済み・閲覧のみ':(step+1)+' / 5')+'</span>')}
+ <p class="instruction">${notes[step]}</p>
+ <div id="activeFields">${contents[step]}</div>
+ <div class="between submitLine">${back+early+next}</div>
+ ${step===0&&!locked?'<p class="sub" id="saveHint"></p>':''}
+ </section>
+ <aside class="reportPane" id="preview"><div class="cover"><div class="between"><span class="code">報告書プレビュー</span><button id="previewSwitch" aria-expanded="false" aria-controls="summary" onclick="togglePreview()">報告書を見る</button></div><h2 id="liveTitle"></h2><p id="liveSite"></p></div>
+ <div class="inner" id="summary"></div></aside></div>`;
+ if($('materials'))materials();
+ if(locked)$('activeFields').querySelectorAll('input,textarea,select,.choice,#materials button').forEach(el=>el.disabled=true);
+ summary();$('page').oninput=summary
+}
+const costChoices=[
+ ['noMaterials','材料なし','現場手直しのみ・材料なし','材料原価 0円',''],
+ ['carpenterFee','大工手間賃あり','大工手間賃あり','金額は入力不要','labor'],
+ ['insurance','保険適用','保険適用','保険を使う案件','insured']
+];
+function costTags(r){
+ const tags=costChoices.filter(([key])=>r[key]).map(([,label,,,cls])=>'<i class="'+cls+'">✓ '+label+'</i>').join('');
+ return tags?'<span class="costTags">'+tags+'</span>':''
+}
+function materialAmount(r){
+ if(!r.mat.length)return r.noMaterials?'0円':'未入力';
+ if(missing(r)===r.mat.length)return '単価未設定';
+ return money(sum([r]))+(missing(r)?'（判明分）':'')
+}
+function knownTotal(rs){
+ return rs.some(r=>r.noMaterials||r.mat.length>missing(r))?money(sum(rs)):'未入力'
+}
+function costCounts(rs){
+ return costChoices.map(([key,label])=>[label,rs.filter(r=>r[key]).length]).filter(([,n])=>n).map(([label,n])=>label+' '+n+'件').join('　')
+}
+function totals(r){
+ return '<div class="between costSum"><span>材料原価　<b>'+materialAmount(r)+'</b></span>'+costTags(r)+'</div>'+(missing(r)?'<small class="am">単価未設定の '+missing(r)+' 品を除く</small>':'')
+}
+function costOptions(){
+ return '<div class="costFlags" role="group" aria-label="材料・手間賃・保険（複数選択可）">'+costChoices.map(([key,label,,note])=>
+  '<label><input type="checkbox" id="'+key+'" '+(draft[key]?'checked':'')+' onchange="setCostFlag(this)"><span><b>'+label+'</b><small id="'+key+'Note">'+(key==='noMaterials'?'現場手直しのみ・0円':note)+'</small></span></label>'
+ ).join('')+'</div>'
+}
+function setCostFlag(el){
+ if(isLocked()||(el.id==='noMaterials'&&draft.mat.length)){el.checked=!!draft[el.id];return}
+ draft[el.id]=el.checked;
+ $('stockEntry').hidden=!!draft.noMaterials;
+ summary()
+}
+function summary(){
+ if(!draft||!$('summary'))return;
+ const r=draft;
+ if($('totals'))$('totals').innerHTML=totals(r);
+ $('liveTitle').textContent=r.title||'概要未入力';$('liveSite').textContent=r.site||'案件未選択';
+ const line=(i,name,body)=>`<section class="part ${step===i?'currentPart':''}"><div class="inhead">
+ <b>${icon(flowIcons[i])}${name}</b><button onclick="goPart(${i})" ${step===i?'disabled':''}>${step===i?'入力中':isLocked()?'見る ›':'編集 ›'}</button></div>${body}</section>`;
+ const blank=t=>esc(t)||'<span class="sub">未入力</span>';
+ const core=line(0,'第一報','<div class="between">'+badge(r)+'<span class="sub">'+esc(r.date||'日付未入力')+'　／　'+esc(r.dept)+'　／　'+esc(r.kind)+'</span></div>');
+ const response=line(1,'発生状況・当座の対応',(incidentDetail(r)?'<p class="notes"><b>経緯・影響　</b>'+esc(incidentDetail(r))+'</p>':'')+'<p class="notes"><b>対応　</b>'+blank(r.action)+'</p><p class="notes"><b>解決策　</b>'+blank(r.answer)+'</p>');
+ const material=line(2,'材料・手間賃・保険',r.mat.some(x=>!validQty(x[1]))?'<b class="red">数量を確認してください</b>':itemTable(r)+(missing(r)?'<div class="am sub">単価未設定 '+missing(r)+' 品を合計から除いています。</div>':''));
+ const prevention=line(3,'再発防止策','<p class="notes">'+blank(r.measure)+'</p><div class="metaAC">起因　'+esc(r.cause)+'　／　担当　'+esc(r.owner)+'　／　期限　'+esc(r.due||'未定')+'</div>');
+ $('summary').innerHTML=core+response+material+prevention+'<p class="scope">'+(r.shared?'対策を共有する':'共有しない')+'</p>';
+ if($('saveHint'))$('saveHint').textContent=r.shared?'登録すると、入力済みの詳細も保存し、対策を共有します。':r.detail||r.action||r.mat.length||r.measure?'入力済みの詳細もまとめて保存します。対策は共有しません。':'登録後、同じ報告に材料や対策を追記できます。';
+ if($('check')){
+ const problems=[];
+ if(!r.date||!r.site.trim()||!r.title.trim())problems.push([0,'未入力の項目があります（後から追記できます）']);
+ else if(!periods.some((_,i)=>inMonth(r,i)))problems.push([0,'集計期間外の発生日です']);
+ if(missing(r))problems.push([2,'単価未設定の材料が '+missing(r)+' 品あります。後から入力できます']);
+ if((r.shared||!pending(r))&&!r.measure.trim())problems.push([3,'再発防止策を記入してください']);
+ $('check').innerHTML=`<div class="checkBlock"><b>保存先</b><p>管理台帳</p></div>
+ <div class="checkBlock"><b>材料費</b>${totals(r)}</div>
+ <div class="shareBox"><b>${r.shared?'対策を共有する':'共有しない'}</b><p>${r.shared?'案件名・分類・概要・再発防止策を共有します。材料費は含みません。':'報告を保存しても、共有一覧には掲載されません。'}</p></div>
+ ${problems.map(([i,t])=>'<button class="issue" onclick="goPart('+i+')">'+t+' ›</button>').join('')}`
+ }
+}
+function catalogLabel(row){
+ const [,sheet,num,cls,part,grade,w,h,l]=row;
+ return [cls,part,grade,[w,h,l].filter(Boolean).join('×')].filter(Boolean).join('　')
+}
+function filterStock(){
+ const norm=s=>s.normalize('NFKC').replace(/[×xX＊*]/g,' ').toLowerCase().trim();
+ const q=norm($('stockQuery').value).split(/\s+/);
+ const group=$('stockType').value;
+ const rows=forSite().map((row,i)=>({row,i})).filter(({row})=>(!group||row[1]===group)&&q.every(token=>norm(row.slice(1,10).join(' ')).includes(token)));
+ $('stockCount').textContent=rows.length+'件';
+ $('stockList').innerHTML=rows.map(({row:r,i})=>`<button type="button" class="stockItem" onclick="addLine(${i})">
+ <span><small>${esc(r[1])}　No.${esc(r[2])}</small><b>${esc(catalogLabel(r))}</b></span>
+ <span class="unit">${r[10]?money(Number(r[10]))+' / '+esc(r[9]):'単価未設定'}　＋</span></button>`).join('')||'<p class="sub">候補がありません。下の「手入力」で追加できます。</p>'
+}
+function addLine(i){
+ if(draft.noMaterials||isLocked())return;
+ const a=forSite()[i];
+ if(a){
+  const ref=a[0]+' '+a[1]+' No.'+a[2];
+  const found=draft.mat.findIndex(m=>m[5]===ref);
+  if(found!==-1){$('qty'+found).focus();toast('追加済みです。数量を変更できます。');return}
+  draft.mat.push([catalogLabel(a),1,a[10]?Number(a[10]):null,a[9]||'',a[10]?'Z明細 ／ '+ref:(a[11]||'原価単価なし'),ref])
+ }else draft.mat.push(['',1,null,'本','手入力',null]);
+ renderLines();const j=draft.mat.length-1;
+ const input=$((a?'qty':'name')+j);input.focus();input.select()
+}
+function materials(){
+ const rows=forSite();
+ $('materials').innerHTML=`<div class="sourceName"><b>${esc(draft.site||'案件未選択')}</b><small>${rows.length?'Zドライブの邸別明細　・　取込済み '+rows.length+'件':'一致する邸別明細がありません。手入力で登録できます。'}</small></div>
+  ${costOptions()}<div id="stockEntry" ${draft.noMaterials?'hidden':''}>
+  ${rows.length?`<div class="stockBar"><input type="search" id="stockQuery" placeholder="品名・品番・寸法で検索" aria-label="材料検索" oninput="filterStock()">
+ <select id="stockType" aria-label="材料区分" onchange="filterStock()"><option value="">全区分</option>${opts([...new Set(rows.map(x=>x[1]))],'')}</select><small id="stockCount"></small></div>
+ <div id="stockList"></div>`:''}
+ <div class="between usedHeader"><h3>今回使った材料</h3><button id="customLine" onclick="addLine(-1)">＋ 手入力</button></div>
+  <div id="usedLines"></div></div>`;
+ if(rows.length)filterStock();renderLines()
+}
+function renderLines(){
+ $('noMaterials').disabled=!!draft.mat.length||!!isLocked();
+ $('noMaterialsNote').textContent=draft.mat.length?'材料の明細を削除すると選べます':'現場手直しのみ・0円';
+ $('usedLines').innerHTML=draft.mat.map(([name,q,unit,u,source,ref],j)=>`<div class="usedLine">
+ <div class="between"><small id="origin${j}">${esc(source)}</small><button class="removeMat" onclick="draft.mat.splice(${j},1);renderLines()">削除</button></div>
+ <label>品名・寸法<input id="name${j}" required placeholder="例　間柱 30×105×3000" value="${esc(name)}" oninput="editMat(${j},0,this.value)"></label>
+ <div class="costInputs">
+ <label>数量<input id="qty${j}" type="number" min="0.001" step="0.001" max="99999" required value="${q||''}" oninput="editMat(${j},1,this.valueAsNumber)"></label>
+ <label>単位<input id="unit${j}" required maxlength="8" value="${esc(u)}" oninput="editMat(${j},3,this.value)"></label>
+ <label>原価単価（円）<input id="cost${j}" type="number" min="0" step="0.000001" max="99999999" placeholder="未設定" value="${unit??''}" oninput="editMat(${j},2,this.value===''?null:this.valueAsNumber)"></label>
+ <strong id="amount${j}"></strong></div></div>`).join('')||'<p class="sub">上の候補を選ぶか、手入力で材料を追加できます。</p>';
+ draft.mat.forEach((_,j)=>subtotal(j));summary()
+}
+function editMat(j,k,v){
+ const m=draft.mat[j];m[k]=v;
+ if(k===0||k===3){m[2]=null;m[5]=null;$('cost'+j).value=''}
+ if(k!==1){m[4]=m[5]?'単価を手入力 ／ '+m[5]:'手入力';$('origin'+j).textContent=m[4]}
+ subtotal(j)
+}
+function subtotal(j){
+ const m=draft.mat[j];
+ $('amount'+j).textContent=!validQty(m[1])?'数量確認':m[2]==null?'単価未設定':money(lineCost(m))
+}
+function validQty(q){return Number.isFinite(q)&&q>0&&q<=99999}
+async function save(){
+ const r=draft,idx=reports.findIndex(o=>o.id===r.id),old=reports[idx];
+ function fail(i,msg){step=[0,2,3][i];renderReportForm();const target=i===1?$('materials'):i===2?$('measure'):!r.date||!periods.some((_,m)=>inMonth(r,m))?$('date'):!r.site.trim()?$('site'):$('title');target?.scrollIntoView({block:'center'});target?.focus();toast(msg)}
+ if(isLocked())return;if(!r.id&&!r.title.trim()&&!r.site.trim()&&!r.detail.trim()&&!r.action.trim()&&!(r.answer||'').trim()&&!r.measure.trim()&&!r.mat.length)return fail(0,'内容か現場名などを一つ入力してください');
+ if(periods.some((p,i)=>closed[i]&&(inMonth(r,i)||(old&&inMonth(old,i)))))return fail(0,'確定月の報告は変更できません');
+ if(r.date&&!periods.some((_,i)=>inMonth(r,i)))return fail(0,'発生日を確認してください');
+ if(!materialValid())return;
+ if(r.mat.some(([name,q,c,u])=>!name.trim()||!u.trim()||!validQty(q)||(c!=null&&(!Number.isFinite(c)||c<0))))return fail(1,'品名・数量・単位・原価を確認してください');
+ if(!checkSite(r)&&r.mat.some(m=>m[5]!=null))return fail(0,'現場名が元の明細と異なります。元の現場名に戻すか、選択した材料を外してください');
+ if(old&&['measure','kind','title','site','shared'].some(k=>old[k]!==r[k]))r.read=r.done=false;
+ const saved=await commit(old,r);if(!saved)return;
+ const m=periods.findIndex((_,i)=>inMonth(saved,i));
+ if(m>=0)month=m;
+ sliceBy=sliceValue='';focusId=saved.id;draft=null;filter=0;query='';source=0;
+ if(view===3){if(!old)selected.add(saved.id);if(!printRows().some(x=>x.id===saved.id)){fromSheet=false;multiPrint=true}}
+ else if(view===0&&m<0)allDates=true;
+ if(saved.route==='factory')chosen.delete(saved.id);
+ if(saved.route==='office')factoryChosen.delete(saved.id);
+ if(view===5){millNotes.delete(saved.id+'-cause');millNotes.delete(saved.id+'-prevention')}
+ draw();if(view===0&&narrow.matches)showCase(saved.id);
+ toast('案件一覧に保存しました。')
+}
+let sliceBy='',sliceValue='',department='cause';
+const statusColors=['#4284cb','#e09a38','#219d89'];
+const chartColors=['#4986cc','#249c94','#9080c1','#e3a147','#549cb5','#7890a2','#8192ab'];
+function chooseGroup(key,value){
+ if(key===sliceBy&&value===sliceValue){sliceBy=sliceValue=''}else{sliceBy=key;sliceValue=value}
+ monthly()
+}
+function statePie(rs){
+ let last=0,stops=[];
+ const legend=states.map((name,i)=>{
+  const n=rs.filter(r=>r.state===name).length,to=last+100*n/(rs.length||1);
+  stops.push(statusColors[i]+' '+last+'% '+to+'%');last=to;
+  return `<button aria-pressed="${sliceBy==='state'&&sliceValue===name}" onclick="chooseGroup('state',states[${i}])"><i style="background:${statusColors[i]}"></i>${name}<b>${n} 件</b></button>`
+ }).join('');
+ return `<section class="panel viz"><div class="between vizTop"><h3>対策の進み具合</h3><small>全 ${rs.length} 件</small></div><div class="donutWrap">
+ <div class="ring" style="background:${rs.length?'conic-gradient('+stops.join(',')+')':'var(--line)'}"><div><strong>${rs.filter(pending).length} 件</strong><small>未完了</small></div></div><div class="legend">${legend}</div></div></section>`
+}
+function distribution(rs,key){
+ const bucket=new Map();
+ rs.forEach(r=>bucket.set(r[key],(bucket.get(r[key])||0)+1));
+ const vals=[...bucket].sort((a,b)=>b[1]-a[1]),max=Math.max(1,...bucket.values());
+ const title=key==='kind'?'<h3>分類別の件数</h3>':`<h3>部署別の件数</h3><select aria-label="部署の集計方法" onchange="department=this.value;if(['dept','cause'].includes(sliceBy))sliceBy=sliceValue='';monthly()"><option value="cause">起因部署</option><option value="dept" ${department==='dept'?'selected':''}>報告部署</option></select>`;
+ return `<section class="panel viz"><div class="between vizTop">${title}</div>${vals.map(([k,v])=>{
+ const color=key==='kind'?chartColors[kinds.indexOf(k)]||'#8799ad':['#438bb1','#5faa97','#8a82ba','#e3a147','#628e9d'][groups.indexOf(k)]||'#93a1b3';
+ return `<button class="rank" aria-pressed="${sliceBy===key&&sliceValue===k}" data-group="${esc(k)}" onclick="chooseGroup('${key}',this.dataset.group)"><span>${esc(k)}</span><span class="track"><i style="width:${100*v/max}%;background:${color}"></i></span><b>${v} 件</b></button>`
+ }).join('')||'該当なし'}</section>`
+}
+function monthReport(id){
+ allDates=false;filter=0;query='';source=0;focusId=id;go(0);showCase(id)
+}
+function monthLines(rs){
+ const arr=rs.filter(r=>!sliceBy||r[sliceBy]===sliceValue).sort((a,b)=>Number(!!late(b))-Number(!!late(a))||Number(pending(b))-Number(pending(a)));
+ return `<section class="panel"><div class="between scopeTitle"><h3>対象の報告　${arr.length} 件</h3>${sliceBy?'<button onclick="chooseGroup(\'\',\'\')">'+esc(sliceValue)+'　× 解除</button>':'<small>グラフの項目で絞り込み</small>'}</div>
+ ${arr.map(r=>`<button class="monthLine" onclick="monthReport(${r.id})"><span>${short(r.date)}</span><span><b>${esc(r.title)}</b><small>${esc(r.site)}</small>${costTags(r)}</span><span>${badge(r)}</span><span>${esc(r.owner)}　${due(r)}</span><span>${materialAmount(r)}</span><span>›</span></button>`).join('')||'この条件の報告はありません。'}</section>`
+}
+function monthly(){
+ const rs=reports.filter(r=>inMonth(r,month)),[label,a,b]=periods[month],n=rs.reduce((t,r)=>t+missing(r),0),locked=closed[month],disabled=locked?'disabled':'';
+ $('page').innerHTML=`${monthTabs()}<div class="between monthTop"><div class="flex"><h2>クレーム月報</h2><span class="badge">${locked?'確定':'暫定'}</span><small>${a} 〜 ${b}</small></div><button onclick="go(3)">印刷する報告を選ぶ</button></div>
+ <div class="stats numbers">${metric('報告件数',rs.length,'件')+metric('期限超過',rs.filter(late).length,'件',rs.some(late)?'red':'')+metric('材料原価（判明分）',knownTotal(rs),'')}</div>
+ <p class="sub meetnote">集計元　案件一覧　／　削除済みを除く　${costCounts(rs)}${n?'<span class="am">　単価未設定の '+n+' 品は金額に含みません。</span>':''}</p>
+ <div class="vizGrid">${statePie(rs)+distribution(rs,'kind')+distribution(rs,department)}</div>
+ ${monthLines(rs)}
+ <details class="panel space"><summary style="cursor:pointer;font-weight:bold">上棟数・振り返り・月報の確定</summary>
+ <div class="grid space"><label>上棟数<input type="number" min="0" id="starts" placeholder="棟数" ${disabled} value="${esc(starts[month])}" oninput="monthDraft.add(month);starts[month]=this.value;rate()"></label><div><b>報告件数 ／ 上棟数</b><h2 id="rate"></h2></div>
+ <label class="full">月別メモ<textarea rows="3" ${disabled} placeholder="振り返りや翌月の重点対策" oninput="monthDraft.add(month);notes[month]=this.value">${esc(notes[month])}</textarea></label></div>
+ <button class="space" ${disabled} onclick="saveMonth(false)">月報を保存</button> <button class="main space" onclick="closePeriod()">${locked?'確定を解除':'月報を確定'}</button></details>`;
+ rate()
+}
+function rate(){
+ const n=Number(starts[month]),count=reports.filter(r=>inMonth(r,month)).length;
+ $('rate').textContent=n>0&&Number.isInteger(n)?(100*count/n).toFixed(1)+'%':'—'
+}
+function closePeriod(){
+ if(!closed[month]){
+  if(reports.some(r=>inMonth(r,month)&&missing(r)))return toast('単価未設定の材料があります。明細を確認してください');
+  if(!$('starts').checkValidity())return toast('上棟数を確認してください')
+ }
+ if(confirm(closed[month]?'月報を暫定に戻しますか？':'月報を確定しますか？ 解除するまで、この期間の報告は閲覧のみになります。')){
+  saveMonth(!closed[month])
+ }
+}
+// 一覧を共通の編集元にし、印刷と会議の選択は独立して保持する。
+const ledger={periods:[],last:0,error:'',busy:false};
+let source=0,archive=[],twins=new Set(),generation=0,saving=false,printing=false,initialized=false;
+const routes={office:'事務所',factory:'工場',check:'要確認'};
+const fields='date site salesName cadName title detail action answer measure cause state owner due kind dept route inRework mat noMaterials carpenterFee insurance archived noPrint noMeeting shared read done'.split(' ');
+const originText=r=>({intake:'受付',manual:'手入力'}[r.origin]||'新規');
+const displayDate=r=>r.date||'日付要確認';
+const incomplete=r=>(r.nameMatch==='review'&&!r.siteLocked)||!r.date||!r.site||r.site.split("／").some(v=>!v.trim())||!r.salesName||!r.cadName||!r.title||r.route==='check';
+// 親画面が発行した専用の通信経路で取得する。認証情報や原価を端末に保存しない。
+let channel,reqNo=0,monthState={},monthDraft=new Set();
+const waiting=new Map();
+function api(path,body={}){
+ return new Promise((resolve,reject)=>{
+  if(!channel)return reject(Error('画面を開き直してください'));
+  const id=++reqNo;
+  const timer=setTimeout(()=>{waiting.delete(id);reject(Error('結果を確認できません。再読込して保存状態を確認してください。'))},120000);
+  waiting.set(id,msg=>{clearTimeout(timer);msg.error?reject(Error(msg.error)):resolve(msg.value)});
+  channel.postMessage({id,path,body})
+ })
+}
+function ledgerStatus(){
+ $('ledgerBar').textContent=ledger.error||'';
+ if(!initialized&&ledger.error)$('page').innerHTML='<button onclick="readHome()">再読み込み</button>';
+}
+function updateMonthData(next){
+ let changed=false;
+ periods.forEach(([label,start],i)=>{
+   if(monthDraft.has(i))return;
+   const key=start.slice(0,7),v=next[key]||{};
+   if(v.rev!==monthState[key]?.rev)changed=true;
+   monthState[key]=v;
+   notes[i]=v.notes||'';starts[i]=v.starts||'';closed[i]=!!v.closed;
+ });
+ return changed
+}
+async function saveMonth(close){
+ const i=month,key=periods[i][1].slice(0,7);
+ if(saving||!$('starts').checkValidity())return toast('保存状態と上棟数を確認してください');
+ saving=true;generation++;
+ const body={month:key,notes:notes[i],starts:starts[i],closed:close,rev:monthState[key]?.rev||0};
+ try{
+   const result=await api('save',body);
+   monthState[key]={...body,rev:result.rev};
+   if(notes[i]===body.notes&&starts[i]===body.starts)monthDraft.delete(i);
+   closed[i]=close;
+   if(view===2&&i===month)monthly();
+   toast('月報を保存しました')
+ }catch(e){alert(e.message)}
+ finally{saving=false;generation++}
+}
+function receiveClaims(e){
+ if(e.source!==parent||parent===window||e.data!=='claims-ready'||!e.ports.length||channel)return;
+ channel=e.ports[0];
+ channel.onmessage=({data})=>{
+   if(data.print){window.print();return}
+   const done=waiting.get(data.id);
+   if(done){waiting.delete(data.id);done(data)}
+ };
+ let prior=false;
+ function flag(){
+   const active=!!(saving||dirty()||monthDraft.size||$('extraDialog')?.open);
+   if(active!==prior){channel.postMessage({dirty:active});prior=active}
+ }
+ setInterval(flag,250);
+ document.addEventListener('input',()=>queueMicrotask(flag));
+ window.addEventListener('beforeunload',ev=>{if(saving||dirty()||monthDraft.size){ev.preventDefault();ev.returnValue=''}});
+ readHome()
+}
+window.addEventListener('message',receiveClaims);
+function setRows(rows){
+ const prior=new Map(reports.map(r=>[r.id,r]));
+ for(const row of rows){
+  const old=prior.get(row.id);
+  if(old&&(row.archived||old.measure!==row.measure||old.route!==row.route)){
+   millNotes.delete(row.id+'-cause');millNotes.delete(row.id+'-prevention')
+  }
+ }
+ reports.splice(0,reports.length,...rows.filter(r=>!r.archived).sort(byIncident));
+ archive=rows.filter(r=>r.archived);
+ twins=sameSite(reports);
+ for(const picks of [selected,chosen,factoryChosen])for(const id of picks){
+  const r=reports.find(x=>x.id===id);
+  if(!r||(picks===selected?r.noPrint:r.noMeeting)||(picks===chosen&&r.route==='factory')||(picks===factoryChosen&&r.route==='office'))picks.delete(id)
+ }
+}
+function blocked(){return draft||saving||printing||$('extraDialog')?.open||document.activeElement?.matches('#page input:not([type=checkbox]),#page textarea,#page select')}
+async function readHome(refresh=false){
+ if(ledger.busy||blocked()&&!refresh)return;
+ const start=generation;
+ ledger.busy=true;
+ if(refresh)ledgerStatus();
+ try{
+  const result=await api(refresh?'refresh':'read');
+  if(start!==generation||blocked())return;
+  ledger.error=result.error||result.progressError||'';ledger.last=result.last;
+  ledger.progressDate=result.progressAsOf?new Date(result.progressAsOf).toLocaleDateString('ja-JP'):'';
+  const rows=result.rows.filter(r=>r.origin==='intake'||r.origin==='manual');
+  result.windows??=[];
+  const previous=new Map([...reports,...archive].map(x=>[x.id,x.rev]));
+  const first=!initialized;
+  useCatalog(result.catalog);
+  const changedMonth=updateMonthData(result.months);
+  if(!first&&!changedMonth&&previous.size===rows.length&&rows.every(r=>previous.get(r.id)===r.rev)&&JSON.stringify(result.windows)===JSON.stringify(ledger.periods))return;
+  ledger.periods=result.windows;setRows(rows);
+  if(first){initialized=true;initialTab()}
+  else if(view===6)showLinkedClaims();
+  else{
+   if(view===4||view===5)for(const r of currentEntries())if(!previous.has(r.id)){
+    if(view===4&&meetingGroup(r.category)==='cad')chosen.add(r.id);
+    if(view===5&&meetingGroup(r.category)==='skip')factoryChosen.add(r.id)
+   }
+   redrawPaper()
+  }
+ }catch(e){ledger.error=e.message||'更新できません。表示中の案件を保持しています。'}
+ finally{ledger.busy=false;ledgerStatus()}
+}
+async function commit(old,value){
+ if(saving)return;
+ saving=true;generation++;
+ try{
+  const changes={};
+  for(const k of fields)if(value[k]!==undefined&&JSON.stringify(value[k])!==JSON.stringify(old?.[k]))changes[k]=value[k];
+  if(old&&!Object.keys(changes).length)return old;
+  const saved=await api('save',{id:old?.id||0,rev:old?.rev||0,changes});
+  setRows([...reports,...archive].filter(r=>r.id!==saved.id).concat(saved));
+  if(saved.backupError)alert(saved.backupError);
+  return saved
+ }catch(e){const msg=e.message||'保存できませんでした';if($('extraDialog'))$('extraDialog').querySelector('[role=alert]').textContent=msg;else alert(msg)}
+ finally{saving=false;generation++}
+}
+function redrawPaper(){
+ const y=scrollY,a=$('batchFrom')?.value,b=$('batchTo')?.value,top=$('tableScroll')?.scrollTop,opened=compactOpen;
+ draw();
+ if(a&&b&&$('batchFrom')){$('batchFrom').value=a;$('batchTo').value=b}
+ if($('tableScroll')&&top!==undefined)$('tableScroll').scrollTop=top;
+ if(view===0&&opened&&$('dual')){compactOpen=true;$('dual').classList.add('open')}
+ scrollTo(0,y)
+}
+function sameSite(rows){
+ const counts=new Map(),marks=new Set();
+ for(const r of rows){
+  if(!r.date||!r.site.trim())continue;
+  const key=r.date+'|'+r.site.normalize('NFKC').replace(/[\s／/]+/g,'').toLowerCase();
+  if(counts.has(key)){marks.add(counts.get(key));marks.add(r.id)}
+  else counts.set(key,r.id)
+ }
+ return marks
+}
+function showHidden(){
+ return view===0?archive:reports.filter(r=>view===3?r.noPrint:r.noMeeting&&(r.route==='check'||r.route===(view===4?'office':'factory')))
+}
+function omittedBox(){
+ const rows=showHidden();
+ if(!rows.length)return '';
+ return `<details class="omitted"><summary>${view===0?'削除済みの報告':'外した報告'}　${rows.length}件</summary>`+rows.map(r=>
+ `<div><b>${no(r)}　${esc(displayDate(r))}　${esc(r.site)}</b><p>${esc(r.title)}</p><button onclick="hideRow(${r.id},false)">元に戻す</button></div>`).join('')+'</details>'
+}
+async function hideRow(id,hide){
+ const r=[...reports,...archive].find(x=>x.id===id);
+ if(!r)return;
+ const flag=view===0?'archived':view===3?'noPrint':'noMeeting';
+ if(hide&&!confirm(no(r)+'　'+displayDate(r)+'　'+r.site+'\n'+r.title+'\n\n'+(view===0?'この報告を削除しますか？\n印刷・CAD会議資料・工場用・再加工の関連報告・月報からも外れます。\n一覧上部の「削除済みの報告」から復元できます。':'この資料の候補から外しますか？\n後から戻せます。')+'\n元の受付は変更しません。'))return;
+ if(!await commit(r,{[flag]:hide}))return;
+ if(!hide){
+  if(view===0){resetFilters();focusId=id}
+  else{
+   if(r.date)month=periods.findIndex((_,i)=>inMonth(r,i));
+   if(view===3){multiPrint=true;fromSheet=false;selected.add(id)}else(view===4?chosen:factoryChosen).add(id)
+  }
+ }
+ redrawPaper();toast(hide?(view===0?'削除しました。一覧の「削除済みの報告」から復元できます。':'対象から外しました。'):'元に戻しました。')
+}
+function resetFilters(){allDates=true;source=0;filter=0;query=''}
+function toolsFor(r,material=''){
+ return `<div class="revLinks paperTools" data-tools="${r.id}">${twins.has(r.id)?'<small class="sameSite">同日・同じ現場</small>':''}<button onclick="edit(${r.id})">内容を編集</button>${material}<button class="omitPaper" onclick="hideRow(${r.id},true)">${view===3?'印刷':'資料'}から外す</button></div>`
+}
+// 過去に保存した締め期間は印刷時だけ利用する。
+let ledgerPeriod='2026-11';
+function activePeriod(){return ledger.periods.find(p=>p.key===ledgerPeriod)||ledger.periods[0]}
+function periodContains(r){const p=activePeriod();return p&&r.date>=p.start&&r.date<=p.end}
+function periodLabel(p){return monthName(p.key)+'分　'+short(p.start)+'〜'+short(p.end)}
+function changeLedgerPeriod(key){
+ ledgerPeriod=key;fromSheet=true;multiPrint=false;
+ month=periods.findIndex(p=>p[1].startsWith(key+'-'));selected=new Set(printRows().filter(r=>r.origin!=="intake").map(r=>r.id));printPreview()
+}
+function manualButton(dest,label){
+ return '<button class="manualAdd" data-add="'+dest+'" onclick="openExtra(this.dataset.add)">＋ '+label+'</button>'
+}
+function manualEdit(r){
+ return toolsFor(r)
+}
+function openExtra(dest,id){
+ const r=id?reports.find(x=>x.id===id):null;
+ const [cause,plan]=splitPrevention(r?.measure);
+ const [builder,...site]=(r?.site||'').split(' ／ ');
+ const [label,first,last]=periods[month];
+ const date=r?.date||(view===3&&multiPrint?today:today>=first&&today<=last?today:first);
+ const el=document.createElement('dialog');el.id='extraDialog';el.className='extraDialog panel';
+ const field=(name,label,value,required=false)=>`<label>${label}${required?'（必須）':''}<input name="${name}" ${required?'required':''} value="${esc(value)}"></label>`;
+ const area=(name,label,value,required=false)=>`<label class="full">${label}${required?'（必須）':''}<textarea name="${name}" rows="2" ${required?'required':''}>${esc(value)}</textarea></label>`;
+ el.innerHTML=`<form><h2>${dest==='factory'?'工場用':'事務所用'}　${r?'手入力分を編集':'手入力で追加'}</h2>
+ <p class="sub">管理台帳に保存します。元の受付は変更しません。</p>
+ <div class="fields"><label class="full">発生日（必須）<input type="date" name="date" min="2023-01-01" max="2035-12-31" required value="${date}"></label>
+ ${field('builder','工務店名',builder,true)}${field('site','現場名',site.join(' ／ '),true)}
+ ${field('salesName','営業担当',r?.salesName)}${field('cadName','担当CAD',r?.cadName)}
+ ${area('content','発生内容',r?.title,true)}${area('action','現場対応・解決策',r?.action)}
+ ${area('cause','原因',cause)}${area('plan','再発防止策',plan)}</div>
+ <p role="alert" class="am"></p><div class="between"><button type="button" onclick="this.closest('dialog').close()">キャンセル</button><button class="main" type="submit">${r?'変更を保存':'保存して印刷対象に追加'}</button></div></form>`;
+ document.body.append(el);
+ el.onclose=()=>{el.remove()};
+ el.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();
+  const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()]));
+  const fail=msg=>el.querySelector('[role=alert]').textContent=msg;
+  if(!v.site||!v.builder||!v.content)return fail('工務店名・現場名・発生内容を入力してください。');
+  const site=v.builder+' ／ '+v.site;
+  const copy=reports.find(x=>x.id!==id&&x.date===v.date&&x.site===site&&x.title===v.content);
+  if(copy)return fail('同じ日付・現場・内容の報告があります。'+no(copy)+' を確認してください。');
+  const row=await commit(null,{route:dest,dept:dest==='factory'?'工場':'CAD',kind:'未分類',date:v.date,site,...(v.salesName?{salesName:v.salesName}:{}),...(v.cadName?{cadName:v.cadName}:{}),title:v.content,action:v.action,measure:(v.cause?'【原因】'+v.cause:'')+(v.plan?'【対策】'+v.plan:'')});
+  if(!row)return;
+  if(view===3){fromSheet=false;multiPrint=true;selected.add(row.id)}
+  else{month=periods.findIndex((_,i)=>inMonth(row,i));(dest==='factory'?factoryChosen:chosen).add(row.id)}
+  el.close();draw();toast('一覧に追加し、印刷対象に選びました。')
+ };
+ el.showModal()
+}
+function checkSite(r){
+ const names=new Set([standardSite(r.site).trim()]);
+ // 自動変換した現場は、手直し前に限り受付時の名前でも既存の材料明細を探す。
+ const saved=reports.find(x=>x.id===r.id);
+ if(saved?.nameMatch==='matched'&&!saved.siteLocked&&saved.sourceSite&&saved.site===r.site){
+  names.add(standardSite(saved.sourceSite).trim())
+ }
+ const match=originalRows.filter(x=>names.has(standardSite(x.site).trim()))
+ return match.length===1?match[0]:null
+}
+function forSite(){
+ const ref=checkSite(draft);
+ return ref?siteCatalog.filter(x=>x[0]===no(ref)):[]
+}
+function lineCost(m){return Math.round((m[2]||0)*Number(m[1])+1e-8)}
+function printData(){
+ return reports.filter(r=>!r.noPrint&&r.date).map(r=>{
+  const list=r.mat.map(m=>m[0]+'　'+m[1]+m[3]+'　'+(m[2]==null?'単価未設定':money(m[2])+' × '+m[1]+' ＝ '+money(lineCost(m)))).join('\n');
+  const total=materialAmount(r);
+  const marks=costChoices.filter(([key])=>key!=='noMaterials'&&r[key]).map(([,label,full])=>'✓ '+full).join('　');
+  return {...r,header:[r.dept,r.site].filter(Boolean).join(' ／ ')+'（'+no(r)+'）　分類：'+r.kind,cost:sum([r]),fields:[['概要',r.title],['内容',incidentDetail(r)],['解決策',[...new Set([r.action,r.answer].filter(Boolean))].join('　')],['対応策',r.measure],['材料',list||(r.noMaterials?'✓ 使用した材料なし':'未入力')],...(marks?[['該当項目',marks]]:[]),['材料原価',total]]}
+ }).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+}
+let chosen=new Set(),factoryChosen=new Set();
+function allEntries(){
+ return reports.filter(r=>!r.noMeeting&&r.date).map(r=>{
+  const [builder,job]=siteParts(r),rest=[job];
+  return {id:r.id,date:r.date,content:r.title||r.detail,answer:r.answer||splitPrevention(r.measure)[1]||r.action||'',action:r.action,builder,site:rest.join(' ／ '),category:r.route==='factory'?'加工関連ミス':r.route==='office'?'事務所':'',manual:r}
+ }).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+}
+function currentEntries(){return allEntries().filter(r=>inMonth(r,month))}
+function selectedMill(){return allEntries().filter(r=>factoryChosen.has(r.id)&&meetingGroup(r.category)!=='cad')}
+function factoryRows(){
+ return currentEntries().filter(r=>meetingGroup(r.category)!=='cad')
+}
+function factoryDefaults(){
+ factoryChosen=new Set(factoryRows().filter(r=>meetingGroup(r.category)==='skip').map(r=>r.id))
+}
+const millNotes=new Map();
+function factoryPage(){
+ const rs=factoryRows();
+ const count=rs.filter(r=>meetingGroup(r.category)==='skip').length;
+ $('page').innerHTML=monthTabs()+omittedBox()+`<div class="printActions between">
+ <div><h2>クレーム報告書（工場用）</h2><p class="sub">案件一覧の工場用と要確認の報告を表示。印刷のチェックは会議資料と別に選べます。</p></div>
+ <div class="flex">${manualButton("factory","手入力で追加")}<button onclick="go(4)">CAD会議資料へ</button><button id="doPrint" class="main" onclick="window.print()">${icon('printer')} 印刷する</button></div></div>
+ <div class="printGrid"><section class="panel choose">
+ <div class="between"><h3>${periods[month][0]}　加工関連 ${count}件</h3>
+ <div class="flex"><button onclick="factoryDefaults();factoryPage()">標準に戻す</button><button onclick="factoryChosen.clear();factoryPage()">全解除</button></div></div>
+ <div id="checks">${rs.concat(selectedMill().filter(r=>!inMonth(r,month))).map(r=>`<label class="printRow"><input type="checkbox" data-mill="${r.id}" ${factoryChosen.has(r.id)?'checked':''} onchange="if(this.checked)factoryChosen.add(${r.id});else factoryChosen.delete(${r.id});millPreview()">
+ <span><small>${r.date.replaceAll("-","/")}　${r.manual.origin==="manual"?"手入力　":""}　${meetingGroup(r.category)==='check'?'要確認　':''}${esc(r.category||'分類なし')}</small>
+ <b>${siteName(r)}</b><span class="caseSummary">${esc(r.content)}</span></span></label>${manualEdit(r)}`).join('')||'<p class="sub">この月に該当する報告はありません。</p>'}</div>
+ <p class="millTip">原因と再発防止策はプレビューに直接入力できます。記入内容はこの画面だけで有効です。再読み込みで消えます。</p></section>
+ <section class="previewSide"><div class="printGuide between"><b id="millCount"></b><span>A4 縦　工場用</span></div><div id="paper"></div></section></div>`;
+ millPreview()
+}
+function noteCell(r,key,label){
+ const k=r.id+'-'+key,value=millNotes.get(k)??(r.manual?splitPrevention(r.manual.measure)[key==='cause'?0:1]:'');
+ return `<div class="millLine"><b>${label}</b><div class="millWrite"><textarea aria-label="${short(r.date)} ${label}" rows="2" placeholder="ここに記入" oninput="millNotes.set('${k}',this.value);this.nextElementSibling.textContent=this.value">${esc(value)}</textarea><p>${esc(value)}</p></div></div>`
+}
+function millCard(r){
+ const field=(label,value)=>`<div class="millLine"><b>${label}</b><p>${esc((value||'').trim()||'未記入')}</p></div>`;
+ return `<article class="millCard"><div class="millHead"><span>${r.date.replaceAll('-','/')}</span>　${siteName(r)}</div>
+ ${field('発生内容',r.content)}${field('現場対応',r.action)}${r.manual.answer&&r.answer!==r.action?field('報告時の解決策',r.answer):''}
+ ${noteCell(r,'cause','原因')}${noteCell(r,'prevention','再発防止策')}</article>`
+}
+function millPreview(){
+ const rs=selectedMill();
+ $('millCount').textContent='印刷プレビュー　'+rs.length+'件';$('doPrint').disabled=!rs.length;
+ const pages=[];
+ for(let i=0;i<rs.length;i+=2){
+  pages.push(`<section class="sheet millSheet"><div class="paperHeading"><div><div class="eyebrow">${[...new Set(rs.map(r=>monthName(r.date)))].join("・")}　／　全${rs.length}件</div><h2>クレーム報告書（工場用）</h2></div><b>${1+i/2} / ${Math.ceil(rs.length/2)}</b></div>${rs.slice(i,i+2).map(millCard).join('')}</section>`)
+ }
+ $('paper').innerHTML=pages.join('')||'<p class="panel fallback">印刷する報告を選んでください。</p>'
+}
+function meetingGroup(category){
+ const tags=String(category||'').normalize('NFKC').split(/[,、・;／/\n]+/).map(s=>s.replace(/\s/g,'')).filter(Boolean);
+ if(!tags.length)return 'check';
+ const machining=tags.filter(t=>t==='加工ミス'||t==='加工関連ミス');
+ if(machining.length===tags.length)return 'skip';
+ return machining.length?'check':'cad'
+}
+function startAgenda(){
+ chosen=new Set(currentEntries().filter(r=>meetingGroup(r.category)==='cad').map(r=>r.id))
+}
+function meetingLists(rows){
+ const cad=rows.filter(r=>meetingGroup(r.category)==='cad');
+ const review=rows.filter(r=>meetingGroup(r.category)==='check');
+ const skip=rows.filter(r=>meetingGroup(r.category)==='skip');
+ const group=(name,groupRows,kind,description)=>groupRows.length?`<section class="meetingGroup ${kind}">
+ <h3>${name}　${groupRows.length}件</h3>${description?'<p class="sub">'+description+'</p>':''}
+ ${groupRows.map(agendaRow).join('')}</section>`:'';
+ return group('要確認',review,'checkGroup','複数分類または分類なし。会議に含める報告を選んでください。')+
+ group('加工ミス・加工関連ミス',skip,'skipGroup','通常は対象外です。必要なときだけチェックを入れてください。')+
+ group('CAD会議の候補',cad,'cadGroup','')
+}
+function agenda(){
+ const rows=currentEntries();
+ $('page').innerHTML=monthTabs()+omittedBox()+`<div class="printActions between">
+ <div><h2>CAD会議　配布資料</h2><p class="sub">案件一覧から作成します。月を移動しても選択は残ります。</p></div>
+ <div class="flex">${manualButton("office","手入力で追加")}<button onclick="go(0)">報告一覧へ</button><button id="doPrint" class="main" onclick="window.print()">${icon('printer')} 印刷する</button></div></div>
+ <div class="printGrid"><section class="choose panel">
+ <div class="between"><h3>${periods[month][0]}　${rows.length}件</h3><div class="flex"><button class="onlyCad" onclick="pickAgenda(true)">この月のCAD候補を選択</button><button onclick="pickAgenda(false)">全解除</button></div></div>
+ <div id="checks">${meetingLists(rows)||'<p class="sub space">この月の報告はありません。</p>'}</div>
+ <div id="otherAgenda"></div>
+ </section><section class="previewSide"><div class="printGuide between"><b id="countAgenda" role="status"></b><span>A4 縦　手書き用</span></div>
+ <div id="paper"></div></section></div>`;
+ refreshAgenda()
+}
+function siteName(r){return esc(r.builder||'工務店未記入')+' ／ '+esc(r.site||'現場未記入')}
+function agendaRow(r){
+ return `<label class="printRow"><input type="checkbox" data-entry="${r.id}" ${chosen.has(r.id)?'checked':''} onchange="if(this.checked)chosen.add(${r.id});else chosen.delete(${r.id});refreshAgenda()">
+ <span><small>${r.date.replaceAll('-','/')}　${esc(r.category||'分類なし')}</small><b>${siteName(r)}</b><span class="caseSummary">${esc(r.content||'内容未記入')}</span></span></label>${manualEdit(r)}`
+}
+function pickAgenda(all){
+ if(all)currentEntries().forEach(r=>meetingGroup(r.category)==='cad'?chosen.add(r.id):chosen.delete(r.id));else chosen.clear();
+ document.querySelectorAll('#checks input').forEach(el=>el.checked=chosen.has(Number(el.dataset.entry)));
+ refreshAgenda()
+}
+function refreshAgenda(){
+ const rs=allEntries().filter(r=>chosen.has(r.id));
+ const other=rs.filter(r=>!inMonth(r,month));
+ $('otherAgenda').innerHTML=other.length?'<h3 class="space">ほかの月で選択中</h3>'+other.map(agendaRow).join(''):'';
+ $('countAgenda').textContent='印刷プレビュー　'+rs.length+'件';
+ $('doPrint').disabled=!rs.length;
+ $('paper').innerHTML=rs.length?agendaPaper(rs,false):'<div class="panel fallback">会議で話し合う報告を選んでください。</div>'
+}
+function agendaPaper(rows,demo){
+ const pages=[],total=Math.ceil(rows.length/6);
+ for(let i=0;i<total;i++){
+  const rs=rows.slice(i*6,i*6+6);
+  const label=[...new Set(rs.map(r=>r.date.slice(0,7)))].map(k=>k.slice(0,4)+'年'+Number(k.slice(5))+'月').join('・');
+  const table=rs.map((r,k)=>`<div class="agendaLine"><div><div class="agendaSite"><b class="num">${String(i*6+k+1).padStart(2,'0')}　${short(r.date)}</b><b>${siteName(r)}</b></div><p>${esc(r.content)}</p></div><div><p>${esc(r.answer)}</p><div class="rules" aria-hidden="true"><i></i><i></i><i></i></div></div></div>`).join('');
+  pages.push(`<section class="sheet agendaPaper" style="--rowHeight:${rs.length===6?37:rs.length===5?44:rs.length===4?54:62}mm">
+  <div class="paperHeading"><div><div class="eyebrow">${label}　／　全${rows.length}件${demo?'　・　架空データ':''}</div><h2>CAD会議　クレーム報告</h2></div><div class="sheetNo">${i+1} / ${total}</div></div>
+  <div class="agendaHead"><b>工務店名 ／ 現場名・内容</b><b>解決策</b></div>${table}</section>`)
+ }
+ return pages.join('')
+}
+function allPrintRows(){return printData()}
+let fromSheet=true,multiPrint=false;
+function printRows(){
+ return allPrintRows().filter(r=>multiPrint||(fromSheet?periodContains(r):inMonth(r,month)))
+}
+function startPrint(){
+ const matched=ledger.periods.find(p=>periods[month][1].startsWith(p.key+'-'));
+ if(matched)ledgerPeriod=matched.key;
+ fromSheet=false;multiPrint=false;
+ selected=new Set(printRows().filter(r=>r.origin!=="intake").map(r=>r.id))
+}
+function setPeriod(sheet){
+ if(sheet&&fromSheet||!sheet&&!fromSheet&&!multiPrint)return;
+ fromSheet=sheet;multiPrint=false;
+ if(sheet){
+  month=periods.findIndex(p=>p[1].startsWith(activePeriod().key+'-'));selected=new Set(printRows().filter(r=>r.origin!=="intake").map(r=>r.id))
+ }
+ printPreview()
+}
+function showMultiPrint(){
+ if(multiPrint)return;
+ fromSheet=false;multiPrint=true;printPreview()
+}
+function printScope(){
+ return `<div class="periodChoice" role="group" aria-label="印刷対象の期間">
+ ${ledger.periods.length?`<button aria-pressed="${fromSheet}" onclick="setPeriod(true)">保存済みの締め期間</button>
+ <select aria-label="保存済みの締め期間" onchange="changeLedgerPeriod(this.value)">${ledger.periods.map(p=>'<option value="'+p.key+'" '+(p.key===ledgerPeriod?'selected':'')+'>'+periodLabel(p)+'</option>').join('')}</select>`:''}
+ <button aria-pressed="${!fromSheet&&!multiPrint}" onclick="setPeriod(false)">発生月別　1日〜末日</button>
+ <button id="multiPrint" aria-pressed="${multiPrint}" onclick="showMultiPrint()">月をまたいで印刷</button></div>`
+}
+function monthName(key){return key.slice(0,4)+'年'+Number(key.slice(5,7))+'月'}
+function printMonths(rows){
+ const groups=new Map();
+ for(const r of rows){
+  const key=r.date.slice(0,7);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r)
+ }
+ return groups
+}
+function printSelectionList(rows){
+ if(!multiPrint)return rows.map(printRow).join('');
+ return [...printMonths(rows)].map(([key,items])=>`<div class="batchSection">
+ <label class="batchMonth"><input type="checkbox" data-batch="${key}" onchange="pickMonth(this.dataset.batch,this.checked)">
+ <strong>${monthName(key)}</strong><span></span></label>${items.map(printRow).join('')}</div>`).join('')
+}
+function pickMonth(key,on){
+ printRows().filter(r=>r.date.startsWith(key+'-')).forEach(r=>on?selected.add(r.id):selected.delete(r.id));
+ refreshPreview()
+}
+function periodTools(rows){
+ if(!multiPrint||!rows.length)return '';
+ const picked=rows.filter(r=>selected.has(r.id)),span=picked.length?picked:rows;
+ return `<div class="batchDates">
+ <label>開始日<input id="batchFrom" type="date" required value="${span[0].date}"></label>
+ <label>終了日<input id="batchTo" type="date" required value="${span.at(-1).date}"></label>
+ <button onclick="pickDates()">期間内を一括選択</button>
+ <p class="sub">期間内の報告にチェックを入れ、期間外は外します。</p></div>`
+}
+function pickDates(){
+ const start=$('batchFrom'),end=$('batchTo');
+ if(!start.reportValidity()||!end.reportValidity())return;
+ if(start.value>end.value){toast('終了日は開始日以降にしてください。');return}
+ const rows=printRows().filter(r=>start.value<=r.date&&r.date<=end.value);
+ selected=new Set(rows.map(r=>r.id));refreshPreview();
+ if(!rows.length)toast('指定期間に報告はありません。')
+}
+function splitPrevention(value){
+ const cause=[],actions=[];
+ let current=actions;
+ for(const chunk of String(value??'').split(/(【(?:原因|対策|対応策|再発防止策)】)/)){
+  if(chunk==='【原因】')current=cause;
+  else if(/^【(?:対策|対応策|再発防止策)】$/.test(chunk))current=actions;
+  else if(chunk.trim())current.push(chunk.trim())
+ }
+ return [cause.join('　'),actions.join('　')]
+}
+function worksheetRow(r){
+ function line(label,value,cls){
+  const body=cls==='field4'?esc(value).replaceAll('\n','<br>'):esc(value.replace(/\r?\n/g,''));
+  return `<div class="reportCell ${cls}"><b>${esc(label)}</b><div>${body||'―'}</div></div>`
+ }
+ const rows=r.fields.map(([label,value],i)=>{
+  if(label!=='対応策')return line(label,value,label==='該当項目'?'flagsPrint':label==='材料原価'?'field5':'field'+i);
+  const [cause,action]=splitPrevention(value);
+  return line('原因',cause,'causeRow')+line('対応策',action,'field3')
+ }).join('');
+ const staff=`<span class="reportStaff"><span><small>営業担当</small><b>${esc(r.salesName||'未記入')}</b></span><span><small>担当CAD</small><b>${esc(r.cadName||'未記入')}</b></span></span>`;
+ return `<article class="reportGroup" data-report="${no(r)}"><div class="reportCell reportHeader"><b>${r.date.replaceAll('-','/')}</b><div><span>${esc(r.header)}</span>${staff}</div></div>${rows}</article>`
+}
+// A4の印刷領域に合わせ、月の境目に空白ページを挟まず発生日順に配置する。
+function groupPapers(rows){
+ const probe=document.createElement('div');
+ probe.className='sheet reportSheet';
+ probe.style.cssText='position:fixed;left:-300mm;top:0;visibility:hidden;width:186mm;max-width:none;padding:0;margin:0;pointer-events:none';
+ probe.setAttribute('aria-hidden','true');
+ document.body.append(probe);
+ const batches=[];
+ try{
+  const measure=dense=>{
+   probe.classList.toggle('dense',dense);
+   probe.innerHTML=rows.map(worksheetRow).join('');
+   return Array.from(probe.children,el=>el.getBoundingClientRect().height+parseFloat(getComputedStyle(el).marginTop))
+  };
+  const normal=measure(false),compact=measure(true);
+  const limit=247*96/25.4;
+  for(let i=0;i<rows.length;){
+   let size=1,height=compact[i];
+   while(size<4&&i+size<rows.length&&height+compact[i+size]<=limit){height+=compact[i+size];size++}
+   const dense=size===4||normal.slice(i,i+size).reduce((sum,n)=>sum+n,0)>limit;
+   batches.push({group:rows.slice(i,i+size),dense});i+=size
+  }
+ }finally{probe.remove()}
+ return batches
+}
+function printCostNote(rs){
+ const blank=rs.filter(r=>!r.noMaterials&&!r.mat.length).length;
+ const unpriced=rs.reduce((n,r)=>n+missing(r),0);
+ return (blank?'　／　材料未入力 '+blank+'件':'')+(unpriced?'　／　単価未設定 '+unpriced+'品':'')
+}
+function reportPaper(rs){
+ const months=[...printMonths(rs).keys()];
+ const scope=fromSheet?periodLabel(activePeriod()):(months.length<=2?months.map(monthName).join('・'):monthName(months[0])+'〜'+monthName(months.at(-1)))+' 発生分';
+ const batches=groupPapers(rs);
+ return batches.map(({group,dense},i)=>`<section class="sheet reportSheet ${dense?'dense':''}">
+ <div class="reportTitle"><h2>クレーム報告書</h2><b>${scope}</b><span>暫定　${i+1} / ${batches.length}</span></div>
+ <div class="reportTotal">選択 ${rs.length}件　／　材料原価（判明分） ${knownTotal(rs)}${printCostNote(rs)}</div>
+ ${group.map(worksheetRow).join('')}</section>`).join('')
+}
+let selected=new Set();
+function changeMonth(i){
+ if(i<0||i>=periods.length)return;
+ if(view===3){fromSheet=false;multiPrint=false}
+ month=i;if(view===5)factoryRows().filter(r=>meetingGroup(r.category)==='skip').forEach(r=>factoryChosen.add(r.id));allDates=false;filter=0;query='';sliceBy=sliceValue='';
+ draw()
+}
+function monthTabs(){
+ const start=Math.max(0,Math.min(month-1,periods.length-5));
+ const all=view===0&&allDates;
+ const tabs=periods.slice(start,start+5).map(([label],k)=>{
+  const i=start+k;
+  const [year,m]=label.split('年');
+  return `<button aria-label="${label}" aria-pressed="${!all&&i===month}" onclick="changeMonth(${i})"><span>${year}年</span><b>${m}</b></button>`
+ }).join('');
+ return `<div class="periods" role="group" aria-label="表示月">
+ <button class="arrow" aria-label="前の月" ${month===0?'disabled':''} onclick="changeMonth(month-1)">${icon('prev')}</button>
+ ${tabs}
+ <button class="arrow" aria-label="次の月" ${month===periods.length-1?'disabled':''} onclick="changeMonth(month+1)">${icon('next')}</button>
+ ${view===0?`<button class="allDates" aria-pressed="${all}" onclick="allDates=!allDates;filter=0;query='';list()">全期間</button>`:''}</div>`
+}
+function printRow(r){
+ return `<div class="printCase"><label class="printRow"><input type="checkbox" data-case="${r.id}" ${selected.has(r.id)?'checked':''} onchange="togglePrint(${r.id},this.checked)">
+ <span><span class="between"><small>${r.date.replaceAll('-','/')}　${no(r)}</small><strong>${esc(r.header.split("分類：").at(-1))}</strong></span>
+ <b>${esc(r.site)}</b>${costTags(r)}<span class="caseSummary">${esc(r.fields[0][1].replaceAll('\n',''))}</span></span></label>
+ ${toolsFor(r,`<button class="editMats" onclick="edit(${r.id},1)">材料・手間賃・保険を編集</button>`)}</div>`
+}
+function printPreview(){
+ const rs=printRows();
+ $('page').innerHTML=(fromSheet||multiPrint?'':monthTabs())+omittedBox()+`<div class="printActions between">
+ <div><h2>クレーム報告書</h2><p class="sub">${multiPrint?'月名や報告にチェックを入れると、選んだ分を発生日順にまとめて印刷できます。':fromSheet?'別の期間を指定するときは「月をまたいで印刷」を選んでください。':'月を移動してもチェックは残ります。選んだ報告を一度に印刷できます。'}</p></div>
+ <div class="flex"><div id="printCount" role="status"></div>
+ <button class="main" id="doPrint" onclick="window.print()">${icon('printer')} 印刷する</button></div></div>
+ ${printScope()}${periodTools(rs)}<div class="periodChoice">${manualButton('office','事務所用を手入力')}${manualButton('factory','工場用を手入力')}<small class="sub">受付分は必要な報告を選択。手入力分は一覧にも保存します。</small></div><div class="printGrid"><section class="panel choose">
+ <div class="between"><h3>${multiPrint?'印刷候補':fromSheet?monthName(activePeriod().key)+'分':periods[month][0]}　${rs.length}件</h3>
+ <div class="flex"><button id="checkAll" onclick="pickAll(true)">全選択</button><button id="clearAll" onclick="pickAll(false)">全解除</button></div></div>
+ <div id="checks">${printSelectionList(rs)||'<p class="sub space">この月の報告はありません。</p>'}</div>
+ <div id="elsewhere"></div></section>
+ <section class="previewSide"><div class="printGuide between"><b>印刷プレビュー</b><span>A4 縦　両面印刷は長辺とじ</span></div>
+ <div id="paper"></div></section></div>`;
+ refreshPreview()
+}
+function pickAll(yes){
+ if(yes)printRows().forEach(r=>selected.add(r.id));else selected.clear();
+ document.querySelectorAll('#checks input').forEach(el=>el.checked=yes);
+ refreshPreview()
+}
+function togglePrint(id,on){
+ if(on)selected.add(id);else selected.delete(id);
+ refreshPreview()
+}
+function refreshPreview(){
+ const rs=allPrintRows().filter(r=>selected.has(r.id));
+ const other=fromSheet||multiPrint?[]:rs.filter(r=>!inMonth(r,month));
+ const months=printMonths(rs);
+ const counts=[...months].map(([key,items])=>monthName(key)+' '+items.length+'件').join(' ／ ');
+ $('elsewhere').innerHTML=other.length?'<h3 class="space">ほかの月で選択中　'+other.length+'件</h3>'+other.map(printRow).join(''):'';
+ const shown=printRows(),totals=printMonths(shown);
+ document.querySelectorAll('#checks [data-case]').forEach(el=>el.checked=selected.has(Number(el.dataset.case)));
+ document.querySelectorAll('#checks [data-batch]').forEach(el=>{
+  const n=months.get(el.dataset.batch)?.length||0,total=totals.get(el.dataset.batch).length;
+  el.checked=n===total;el.indeterminate=n>0&&n<total;
+  el.parentElement.querySelector('span').textContent=n+' / '+total+' 件'
+ });
+ $('doPrint').disabled=$('clearAll').disabled=!rs.length;
+ $('checkAll').disabled=shown.every(r=>selected.has(r.id));
+ $('paper').innerHTML=rs.length?reportPaper(rs):'<p class="panel fallback">印刷する報告にチェックを入れてください。</p>';
+ const pages=$('paper').querySelectorAll('.reportSheet').length;
+ $('printCount').innerHTML=`<b>選択中　${rs.length}件${pages?'　全'+pages+'ページ':''}</b><small class="batchSummary">${counts}</small>`;
+ $('doPrint').innerHTML=icon('printer')+(months.size>1||multiPrint?' まとめて印刷':' 印刷する')
+}
+const rework={rows:null,busy:false,last:0,error:'',query:'',uncertain:0,updated:0};
+const reworkCols='ABDEFGHIJKLMNOPQRSTUVZ';
+const reworkTypes=['再加工材','不良（使用不可）材'];
+const reworkNames=['再加工材','使用不可材','区分を確認'];
+function reworkValues(c){
+ return c.map(v=>String(v?.f??v?.v??'').trim())
+}
+function reworkDate(cell){
+ const match=/^Date\((\d{4}),(\d{1,2}),(\d{1,2})\)$/.exec(cell?.v||'');
+ return match?match[1]+'-'+String(+match[2]+1).padStart(2,'0')+'-'+match[3].padStart(2,'0'):''
+}
+function decodeRework(table){
+ const dims=['樹種','暗号','材巾（㎜）','材成（㎜）','長さ（㎜）','本数又は、枚数'];
+ const labels=['タイムスタンプ','日付（加工日・報告日）','報告内容','加工工場','担当部署名','受注先名','現場名',...dims,'再加工に至った原因',...dims,'使用不可の理由','日付（加工日・報告日）'];
+ if(table.cols.map(c=>c.id).join('')!==reworkCols||labels.some((label,i)=>label!==table.cols[i].label.trim()))throw Error('再加工報告の列が変わっています');
+ if(!table.rows.length)throw Error('再加工報告を取得できませんでした');
+ const rows=[];let uncertain=0;
+ const base=3;
+ table.rows.forEach(({c},index)=>{
+  const a=reworkDate(c[1]),b=reworkDate(c[21]),date=b||a;
+  if(!date||a&&b&&a!==b){if(c.some(v=>v?.v!=null))uncertain++;return}
+  if(date<periods[0][1]||date>periods.at(-1)[2])return;
+  const values=reworkValues(c);
+  const type=reworkTypes.indexOf(values[2]);
+  rows.push({date,line:base+index,key:c[0]?.v,values,type:type<0?2:type})
+ });
+ return {rows:rows.sort((a,b)=>a.date.localeCompare(b.date)||a.line-b.line),uncertain}
+}
+function fillRework(){showReworkRows()}
+async function readRework(){
+ if(view!==6||rework.busy)return;
+ rework.busy=true;rework.error='';rework.updated=Date.now();showReworkStatus();
+ try{
+  const next=decodeRework(await api('rework'));
+  Object.assign(rework,next,{last:Date.now()});
+  if(view===6){showReworkRows();fillRework()}
+ }catch(e){rework.error=e instanceof TypeError?'データ形式を確認してください':e.message}
+ finally{rework.busy=false;showReworkStatus()}
+}
+function showReworkStatus(){
+ if(view!==6||!$('reworkStatus'))return;
+ const s=rework,when=s.last?'　最終取得 '+new Date(s.last).toLocaleString('ja-JP'):'';
+ $('reworkStatus').textContent=(s.busy?'読み込み中…':s.error?'更新できません。'+s.error:'5分ごとに自動更新')+when+
+ (s.uncertain?'　日付要確認 '+s.uncertain+'件は月別対象外':'');
+ $('reworkStatus').classList.toggle('am',!!(s.error||s.uncertain));
+ $('reworkRefresh').disabled=s.busy;
+ if(!s.rows)$('reworkList').textContent=s.busy?'再加工報告を確認しています。':'取得できませんでした。「今すぐ更新」で再試行してください。'
+}
+function openLinkedClaim(id){
+ resetFilters();focusId=id;go(0);showCase(id)
+}
+function showLinkedClaims(){
+ if(view!==6||!$('linkedClaims'))return;
+ const rows=reports.filter(r=>r.inRework&&inMonth(r,month));
+ const q=rework.query.trim();
+ const found=rows.filter(r=>[no(r),r.date,r.site,r.title,r.detail,r.action,r.answer,r.measure,r.dept,r.kind,routes[r.route]].join(' ').includes(q));
+ $('linkedClaims').innerHTML=`<section class="panel rwGroup"><h3>報告一覧からの関連案件　${found.length}${q?'/'+rows.length:''}件</h3>
+ <p class="sub">発生月で表示します。報告一覧の「内容を編集」で「再加工にも表示する」を選ぶとここに反映されます。下の再加工報告の件数には加算しません。</p>
+ ${found.map(r=>{
+  const [reason,plan]=splitPrevention(r.measure);
+  const line=(name,v)=>v?'<p><b>'+name+'　</b>'+esc(v)+'</p>':'';
+  return `<article class="fromReport" data-linked="${r.id}">
+  <div><small>${short(r.date)}　${no(r)}　${routes[r.route]}</small><h4>${esc(r.site||'現場未記入')}</h4><p>${esc(r.title||'内容未記入')}</p></div>
+  <div>${line('経緯・影響',incidentDetail(r))}${line('現場対応',r.action)}${line('解決策',r.answer)}${line('原因',reason||'未記入')}${line('対応策',plan||'未記入')}</div>
+  <button onclick="openLinkedClaim(${r.id})">報告一覧で開く</button></article>`
+ }).join('')}</section>`
+}
+function reworkPage(){
+
+ $('page').innerHTML=monthTabs()+`<div class="sheetSync between"><div><strong>再加工報告</strong>　<span role="status" id="reworkStatus"></span></div>
+ <button id="reworkRefresh" onclick="readRework();readHome()">今すぐ更新</button></div>
+ <div class="between rwHead"><div><h2>再加工報告</h2><p class="sub">加工日・報告日で集計します。CAD会議・工場用のクレーム件数には含みません。</p></div>
+ <input type="search" aria-label="再加工報告を検索" placeholder="現場名・工場・原因で検索" value="${esc(rework.query)}" oninput="rework.query=this.value;showReworkRows();showLinkedClaims()"></div>
+ <div id="linkedClaims"></div><div id="reworkList"></div>`;
+ showLinkedClaims();showReworkStatus();showReworkRows();
+ if(Date.now()-rework.updated>=300000||rework.error)readRework();else fillRework()
+}
+function reworkItem(r){
+ const v=r.values;
+ const [wood,,w,h,l,n]=v.slice(r.type===1?14:7);
+ const reason=r.type===0?v[13]:r.type===1?v[20]:[v[13],v[20]].filter(Boolean).join(' ／ ');
+ const factory=[v[3],v[4]].filter(Boolean).join(' ／ ');
+ const name=[builderName(v[5]),v[6]].filter(Boolean).join(' ／ ');
+ const dims=[w,h,l].some(Boolean)?[w,h,l].map(x=>x||'—').join(' × ')+' mm':'';
+ const mat=r.type===2?v[2]:[wood,dims,n?'数量 '+n:'',w&&h&&l&&n?'':'寸法・数量は原票を確認'].filter(Boolean).join('　');
+ return `<article class="rwLine">
+ <div><strong>${short(r.date)}</strong><div class="sub">${esc(factory||'工場・部署未記入')}</div></div>
+ <div><b>${esc(name||'工務店・現場未記入')}</b><div class="sub">${esc(mat||'材料詳細なし')}</div></div>
+ <div class="rwReason"><small>${['再加工に至った原因','使用不可の理由','報告理由'][r.type]}</small><p>${esc(reason||'未記入')}</p></div></article>`
+}
+function showReworkRows(){
+ if(view!==6||!rework.rows)return;
+ const rows=rework.rows.filter(r=>inMonth(r,month));
+ const found=rows.filter(r=>searchKey([r.date,builderName(r.values[5]),...r.values].join(' ')).includes(searchKey(rework.query)));
+ $('reworkList').innerHTML=reworkNames.map((name,i)=>{
+  const all=rows.filter(r=>r.type===i),group=found.filter(r=>r.type===i);
+  if(i>0&&!all.length)return '';
+  return `<section class="panel rwGroup"><h3>${name}　${group.length}${rework.query.trim()?'/'+all.length:''}件</h3>
+  ${group.map(reworkItem).join('')||'<p class="sub">'+(all.length?'検索条件に合う報告はありません。':'この月の再加工材の報告はありません。')+'</p>'}</section>`
+ }).join('')
+}
+function beginRework(){
+ const check=()=>{if(view===6&&Date.now()-rework.updated>=299000)readRework()};
+ setInterval(check,15000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ window.addEventListener('online',readRework)
+}
+$('heading').insertAdjacentHTML('afterbegin',icon('shield'));
+document.body.dataset.theme='calm';
+const initialTab=()=>{
+ if(location.hash==='#batch-print'){go(3);if(view===3&&!draft)showMultiPrint()}
+ else go(({'#rework':6,'#factory':5,'#meeting':4,'#print':3,'#ledger':0})[location.hash]||0)
+};
+window.addEventListener('hashchange',initialTab);
+window.addEventListener('beforeprint',()=>printing=true);
+window.addEventListener('afterprint',()=>printing=false);
+beginRework();
+$('page').innerHTML='<section class="panel">案件一覧を開いています…</section>';
+setInterval(()=>{if(!document.hidden&&channel&&!monthDraft.size)readHome()},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&channel&&!monthDraft.size)readHome()});
+</script></body></html>

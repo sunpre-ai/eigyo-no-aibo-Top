@@ -1,0 +1,22 @@
+{
+  "id": "top/claims-register-20261223",
+  "date": "2026-12-23",
+  "title": "ミス・再発防止の報告一覧で編集と印刷ができます",
+  "changes": [
+    "管理者とCADリーダーは受付済みの報告を編集し、手入力で報告を追加できます。",
+    "営業担当と担当CADを表示し、月をまたぐ印刷、CAD会議資料、工場用資料、再加工の確認ができます。",
+    "削除した報告は一覧から復元できます。"
+  ],
+  "action": "「ミス・再発防止」の報告一覧を開いてください。",
+  "requires": [],
+  "files": [
+    "app/index.html",
+    "app/update.html",
+    "app/configuration.js",
+    "app/service-worker.js",
+    "app/workspace.css",
+    "app/claims.js",
+    "app/claims.html",
+    "tests/claims.test.cjs"
+  ]
+}
