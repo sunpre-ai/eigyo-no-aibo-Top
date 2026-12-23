@@ -28,21 +28,37 @@
       return false;
     }
     if (active?.frame.isConnected && active.token === token) return true;
+    return mount(token, document.getElementById('content'), document.getElementById('app'));
+  }
+  // ホームが読めない場合も、管理用APIが現在の利用者を確認できた場合だけ開く。
+  async function openFromStartup(token, host) {
+    const ops = window.aiboOperations;
+    if (!token || ops.productionRead || ops.token() !== token || host.hidden || active) return false;
+    const first = await ops.invoke('getClaimRegister', [token, 'read']);
+    if (!Array.isArray(first?.rows) || ops.token() !== token || host.hidden || active) return false;
+    return mount(token, document.getElementById('claims-startup-content'), host, first);
+  }
+  function leaveStartup() {
+    if (!active?.standalone) return true;
+    if (active.dirty && !confirm('編集中の内容があります。保存せずに移動しますか？')) return false;
     release();
-    const content = document.getElementById('content');
+    return true;
+  }
+  function mount(token, content, host, first) {
+    release();
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms');
     frame.id = 'claim-register';
     frame.title = 'ミス・再発防止';
     frame.style.cssText = 'display:block;width:100%;border:0';
-    const state = { frame, token, dirty: false };
+    const state = { frame, token, dirty: false, standalone: !!first };
     active = state;
     state.observer = new MutationObserver(() => {
-      if (active === state && (!frame.isConnected || document.getElementById('app').hidden))
+      if (active === state && (!frame.isConnected || host.hidden))
         release();
     });
     state.observer.observe(content, { childList: true });
-    state.observer.observe(document.getElementById('app'), {
+    state.observer.observe(host, {
       attributes: true,
       attributeFilter: ['hidden'],
     });
@@ -66,6 +82,12 @@
           return;
         }
         try {
+          if (first && path === 'read') {
+            port1.postMessage({ id, value: first });
+            first = null;
+            return;
+          }
+          first = null;
           const value =
             path === 'save'
               ? await ops.invoke('saveClaimRegister', [token, body])
@@ -113,5 +135,5 @@
       active.port?.postMessage({ print: true });
     }
   });
-  window.aiboClaims = { open };
+  window.aiboClaims = { open, openFromStartup, leaveStartup };
 })();
