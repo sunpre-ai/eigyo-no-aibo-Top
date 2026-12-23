@@ -68,6 +68,23 @@ test('担当英字を持つCAD画面で63期・受付番号を固定し、英字
   c.role='営業';assert.equal(c.quoteReceiptCadPicker(p),'');assert.equal(c.quoteReceiptCadSettings(),'');
   c.role='CAD';c.data.quoteAssignmentPeople={};assert.equal(c.quoteReceiptCadPicker(p),'');
 });
+test('振り分け専用の候補は進行中の見積だけに表示し、担当英字の追加は表示しない',()=>{
+  const person={name:'架空担当',alias:'甲'};
+  const data={quoteAssignmentPeople:{assignmentCadCodes:[{name:person.name,code:'C'}],cadForLeader:[person]}};
+  const c=vm.createContext({role:'CAD',data,escape:String,document:{addEventListener(){}}});
+  vm.runInContext(part,c);
+  const p={id:'Q-test',source:'見積',outcome:'見積',sharedSummary:true};
+  assert.match(c.quoteReceiptCadPicker(p),/C（架空担当）/);
+  assert.match(c.quoteReceiptCadPicker({...p,cad:'甲'}),/selected>C（架空担当）/);
+  assert.equal(c.quoteReceiptCadSettings(),'');
+  for(const fields of [{source:'データ'},{outcome:'受注'},{submitted:true},{quoteVersions:[{submitted:true}]},{archived:true},{linkedId:'O'},{cancelled:true}]){
+    assert.equal(c.quoteReceiptCadPicker({...p,...fields}),'');
+  }
+  for(const mode of ['readOnlyReview','adminPreview']){
+    data[mode]=true;assert.equal(c.quoteReceiptCadPicker(p),'');delete data[mode];
+  }
+  c.role='営業';assert.equal(c.quoteReceiptCadPicker(p),'');
+});
 test('見積の取得を待つ間にカレンダーだけを表示し、予定登録は待つ', () => {
   const jobs = [];
   const data = {today:'2026-12-05', quoteTabStart:{calendarId:'office@example.test'}};
