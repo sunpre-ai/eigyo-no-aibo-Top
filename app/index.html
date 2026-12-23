@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-due-drawing-20261222"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="quote-cad-routing-20261223"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -806,8 +806,9 @@ function quoteReceiptCadSettings(){
     (available.length&&letters.length?'<form data-add-quote-cad-code><label>英字<select name="code" required><option value="">選択</option>'+letters.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>担当CAD<select name="alias" required><option value="">選択</option>'+available.map(p=>'<option value="'+escape(p.alias)+'">'+escape(p.name)+'</option>').join('')+'</select></label><button>担当英字を追加</button></form>':'')+'</details>';
 }
 function quoteReceiptCadPicker(p){
-  const people=data.quoteAssignmentPeople, codes=people?.receiptCadCodes;
+  const people=data.quoteAssignmentPeople, codes=people?.receiptCadCodes || people?.assignmentCadCodes;
   if(role!=='CAD'||!codes||data.adminPreview||data.readOnlyReview||p.outcome!=='見積'||p.archived||p.cancelled||p.linkedId||p.sourceMissing)return '';
+  if(people.assignmentCadCodes && (p.source!=='見積'||p.submitted||p.quoteVersions?.at(-1)?.submitted||data.quoteBoard?.trash?.[p.id]?.deleted))return '';
   const choices=codes.flatMap(c=>{
     const matches=people.cadForLeader.filter(member=>member.name===c.name);
     return matches.length===1?[{...c,alias:matches[0].alias}]:[];
@@ -4220,7 +4221,7 @@ function salesQuoteEntryPanel() {
     (d.drawingOnly ? 'checked' : '') + '>伏図のみ</label></div>' +
     (automatic && !preview ? '<div class="intake-plan" data-intake-panel aria-live="polite">'+intakePlanPanel(d)+'</div>' : '')+
     '<div>' + input('deadline', '見積期限（必須）', 'date', 'required min="'+escape(d.receivedDate)+'"') + '<div class="deadline-shortcuts" aria-label="本日からの見積期限の候補"><button type="button" data-sales-quote-days="1">明日</button><button type="button" data-sales-quote-days="3">3日後</button><button type="button" data-sales-quote-days="7">1週間後</button></div><p class="small">選んだ日付は変更できます。</p></div>' +
-    (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
+    (role === 'CAD' || data.quoteCadAssignmentByLeader ? '<p>担当CADは水金さんまたは北川さんが決定します。登録後、水金さんへお知らせします。</p>' :     '<label>CAD担当（未定でも受付可）<select name="cad"><option value="">未定</option>' + (data.quoteCadPeople || []).map(p =>
       '<option value="' + escape(p.alias) + '" ' + (d.cad === p.alias ? 'selected' : '') + '>' + escape(p.name) + '</option>').join('') + '</select></label>' ) +
     '</div><label>備考（任意）<textarea name="note" rows="3" maxlength="1000" placeholder="差し替え図面や引き継ぎ事項">'+escape(d.note || '')+'</textarea></label><p class="small">金額・原価は備考に記入しないでください。</p><div id="sales-quote-customer-check">'+quoteCustomerCheckHtml(d.customer)+'</div><p class="small">CADが決まると担当者へ見積依頼のお知らせが届きます。</p><details class="entry-options"><summary>分かる範囲で追加入力（坪数・仕様など）</summary><div class="grid">' +
     input('floor', '階数', 'text', 'maxlength="30" list="sales-quote-floors"') + '<datalist id="sales-quote-floors"><option value="平屋"></option><option value="2階建て"></option><option value="3階建て"></option></datalist>' + input('spec', '仕様', 'text', 'maxlength="200"') +
