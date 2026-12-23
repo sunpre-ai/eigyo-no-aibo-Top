@@ -1,5 +1,8 @@
 .pwa-workspace.claims-open main #app { padding-bottom: 0; }
 .pwa-workspace.claims-open main { padding-bottom: 0; }
+#pwa-startup.with-claims { max-width:none; padding:8px; margin:0; }
+#pwa-startup.with-claims .pwa-startup-rows, #pwa-startup.with-claims h2 { display:none; }
+#pwa-startup.with-claims #pwa-startup-status { display:inline; margin-right:12px; }
 @media(min-width:761px) {
   .pwa-workspace.claims-open #app .layout { grid-template-columns:clamp(188px,14.5vw,232px) minmax(0,1fr);gap:16px; }
 }

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="claims-20261223-1"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+<!doctype html><html lang="ja"><head><meta name="aibo-screen-version" content="claims-retry-20261223-2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 button[data-progress-saved]{background:#176551;color:#fff}
 #pwa-work-notebook-review{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #b4c7bf;border-radius:14px;background:#fff;color:inherit}#pwa-work-notebook-review::backdrop{background:#1b2d2773}#pwa-work-notebook-review form label{display:block;margin:10px 0}#pwa-work-notebook-review [data-review-choices]{display:grid;gap:6px}#pwa-work-notebook-review [data-review-choices] button{text-align:left;white-space:normal}#pwa-work-notebook-review [data-review-close]{margin-top:10px}
 
@@ -82,6 +82,8 @@ button[data-progress-saved]{background:#176551;color:#fff}
   <h2>ホーム</h2><p id="pwa-startup-status" role="status" aria-live="polite"></p>
   <div class="pwa-startup-rows" aria-hidden="true"><span></span><span></span><span></span></div>
   <button id="pwa-retry-dashboard" type="button" hidden>業務データを再取得</button>
+  <button id="claims-startup" type="button" hidden>ミス・再発防止を開く（管理者・CADリーダー）</button>
+  <div id="claims-startup-content"></div>
 </section><section id="app" hidden><div class="app-toolbar"><strong id="user"></strong><span id="pwa-operation-status" role="status" aria-live="polite"></span><button id="pwa-refresh-shell" type="button" hidden>新しい画面へ更新</button><button id="notifications" class="notification-button" aria-label="新着通知">🔔 お知らせ<span id="notification-count" class="notification-count" hidden></span></button></div><div id="pwa-refresh-progress" class="pwa-refresh-progress" role="status" aria-live="polite" hidden></div><p id="project-data-warning" class="panel" role="status" hidden>案件IDの未設定または重複があるため、一部の案件は表示を保留しています。案件の更新にも影響するため、管理者に確認してください。</p><div id="schedule-priority" hidden aria-live="polite"></div><div id="today-erections" hidden></div><div id="pwa-list-sync" class="pwa-list-sync" hidden><span id="pwa-list-sync-time" role="status"></span><button type="button" id="pwa-list-refresh">最新に更新</button></div><div id="pwa-confirm-feedback" role="status" aria-live="polite" hidden></div><div id="pwa-confirm-announcement" role="status" aria-live="polite"></div><details class="app-controls"><summary>表示・データ更新・設定</summary><p class="small">画面版：2026.12.15・紐付け保存後の待ち時間改善</p><div class="row"><label>表示する役割<select id="role"></select></label><button id="refresh">案件データを更新</button><a class="screen-refresh" href="./update.html" target="_blank" rel="noopener">🔄 画面を最新版に更新</a><button id="logout">ログアウト</button></div><div class="row past-control"><strong id="case-count"></strong><span id="past-note" class="small"></span><button id="past-toggle" aria-pressed="false">過去物件を表示</button></div></details><section id="admin-preview-banner" class="panel warn" hidden></section><div class="layout"><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ ほかの画面を開く</button><nav id="main-nav" aria-label="画面"><button class="home" data-tab="home">🏠 ホーム</button><button data-tab="overview">進捗・予定</button><button id="schedule-nav" data-tab="schedule">🗓 予定</button><button data-tab="cad-monthly" id="cad-monthly-nav">📐 CAD月間実績</button><button data-tab="cad-team" id="cad-team-nav">👥 CADチーム</button><button data-tab="cases">📁 案件</button><button data-tab="quotes">📝 見積用</button><button data-tab="cancellations">📦 受注キャンセル</button><button data-tab="prevention" id="prevention-nav">🛡 ミス・再発防止</button><button data-tab="questions">💬 確認依頼</button><button data-tab="troubles">🆘 困っていること</button><button data-tab="daily" id="daily-nav">📝 日報</button><button data-tab="performance" id="performance-nav">🏆 月間成績</button><button data-tab="prospects" id="prospect-nav">🌱 新規開拓</button><button type="button" data-tab="updates" id="release-notes-nav">更新情報<span class="release-notes-new" id="release-notes-new" hidden></span></button></nav><div id="pwa-work-notebook-alert" class="panel warn" hidden><p id="pwa-work-notebook-message" role="alert"></p><button id="pwa-work-notebook-review-open" type="button" hidden>日程の候補を確認</button><div id="pwa-work-notebook-progress-links" class="row" hidden></div></div>
 <dialog id="pwa-work-notebook-review" aria-labelledby="pwa-work-notebook-review-title">
   <h2 id="pwa-work-notebook-review-title">日程の要確認</h2>
@@ -5348,6 +5350,8 @@ function pwaOpenDaily(){
 window.aiboOperations.showMode();
 const pwaStartup=$('pwa-startup');
 function pwaStartupState(text,retry=false){
+  $('claims-startup').hidden=true;
+  pwaStartup.classList.remove('with-claims');
   $('login').hidden=true;
   pwaStartup.hidden=false;
   $('pwa-startup-status').textContent=text;
@@ -5367,6 +5371,9 @@ async function openPwaDashboard(){
   } catch(error){
     if(token===expectedToken){
       pwaStartupState('業務データを取得できませんでした。',true);
+      if(error.code==='BUSINESS_ERROR' && token && !data && !previewSelection &&
+          !window.aiboOperations.productionRead && window.aiboClaims?.openFromStartup)
+        $('claims-startup').hidden=false;
       message(error.message);
     }
   }
@@ -5387,7 +5394,27 @@ function showPwaLogin(){
     pwaStartupState('ログインを確認しています…');
   });
 }
-$('pwa-retry-dashboard').onclick=openPwaDashboard;
+$('pwa-retry-dashboard').onclick=()=>{
+  if(window.aiboClaims?.leaveStartup()!==false) return openPwaDashboard();
+};
+$('claims-startup').onclick=async()=>{
+  const button=$('claims-startup'), retry=$('pwa-retry-dashboard'), expected=token;
+  if(!expected || button.hidden || button.disabled || previewSelection || data) return;
+  button.disabled=retry.disabled=true;
+  message('');
+  $('pwa-startup-status').textContent='ミス・再発防止の利用権限と報告を確認しています…';
+  try{
+    if(!await window.aiboClaims.openFromStartup(expected,pwaStartup))throw Error();
+    button.hidden=true;
+    pwaStartup.classList.add('with-claims');
+    $('pwa-startup-status').textContent='ホームの取得に失敗したため、ミス・再発防止だけを表示しています。';
+  }catch(error){
+    if(token===expected && !pwaStartup.hidden)
+      $('pwa-startup-status').textContent='報告一覧を開けませんでした。権限と接続を確認してください。';
+  }finally{
+    button.disabled=retry.disabled=false;
+  }
+};
 if($('pwa-list-refresh'))$('pwa-list-refresh').onclick=pwaRefreshCurrentList;
 window.addEventListener('aibo-session-expired',()=>{
   pwaClearPreparedLists();

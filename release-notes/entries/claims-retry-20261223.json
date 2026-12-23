@@ -1,0 +1,19 @@
+{
+  "id": "top/claims-retry-20261223",
+  "date": "2026-12-23",
+  "title": "ホームの読み込みに失敗したときも報告一覧を開けます",
+  "changes": [
+    "管理者とCADリーダーは、ホームの業務データを取得できないときに、ミス・再発防止を個別に開けます。",
+    "進捗表と照合できないときは保存済みの担当者を表示します。"
+  ],
+  "action": "ホームの取得エラー時は「ミス・再発防止を開く」を押してください。",
+  "requires": [],
+  "files": [
+    "app/claims.js",
+    "app/index.html",
+    "app/service-worker.js",
+    "app/update.html",
+    "app/workspace.css",
+    "tests/claims.test.cjs"
+  ]
+}

@@ -3,6 +3,33 @@ const { test } = require('node:test'),
   fs = require('node:fs'),
   vm = require('node:vm');
 const read = (f) => fs.readFileSync('app/' + f, 'utf8');
+test('ホーム障害時も管理用APIの許可と同じセッションが必要', async () => {
+  let token = 'test', calls = 0;
+  const operations = {
+    token: () => token,
+    async invoke(method, args) {
+      assert.equal(method, 'getClaimRegister');
+      assert.equal(args.join(','), 'test,read');
+      calls++;
+      if (calls === 1) throw Error('権限なし');
+      token = '';
+      return {rows: []};
+    }
+  };
+  const window = { addEventListener() {}, aiboOperations: operations };
+  const document = { addEventListener() {} };
+  vm.runInNewContext(read('claims.js'), {window, document});
+  const open = window.aiboClaims.openFromStartup;
+  assert.equal(await open('', {}), false);
+  assert.equal(await open('test', {hidden: true}), false);
+  operations.productionRead = true;
+  assert.equal(await open('test', {}), false);
+  operations.productionRead = false;
+  assert.equal(calls, 0);
+  await assert.rejects(open('test', {}), /権限なし/);
+  assert.equal(await open('test', {}), false);
+  assert.equal(calls, 2);
+});
 test('クレームの画面に受付原文・接続先・端末の試作保存を埋め込まない', () => {
   const page = read('claims.html');
   assert.doesNotMatch(
