@@ -41,10 +41,18 @@ test('カレンダーの進捗は見積物件に限定し、同名や受付番�
   const oneDay=e=>c.officeMonthCases([],[e],[],{},'2026-12-14','2026-12-15');
   assert.equal(oneDay(manual).labels.get(manual),'2026-12-16');
   assert.equal(oneDay(manual).workIds.has(manual),false);
+  data.quoteBoard.remarks={p:'差し替えあり'};
+  assert.equal(oneDay(manual).remarkIds.get(manual),'p');
+  assert.equal(oneDay(manual).workIds.has(manual),false);
+  data.quoteBoard.trash={p:{deleted:true}};
+  assert.equal(oneDay(manual).remarkIds.has(manual),false);
+  data.quoteBoard.trash={};
   const wrong={...manual,title:manual.title.replace('9001','9002')};
   assert.equal(oneDay(wrong).labels.get(wrong),'');
+  assert.equal(oneDay(wrong).remarkIds.has(wrong),false);
   data.projects.push({...p,id:'p2',receiptNumber:'9002'});
   assert.equal(oneDay(manual).labels.get(manual),'');
+  assert.equal(oneDay(manual).remarkIds.has(manual),false);
   assert.equal(id(work),undefined);
   assert.equal(id({...work,projectId:'p'}),'p');
   data.quoteBoard.trash={p:{deleted:true}};
@@ -55,6 +63,32 @@ const chipHelpers = {
   localDate: d => new Date(new Date(d).getTime() + 9*3600000).toISOString().slice(0,10),
   button: (action,label) => '<button data-q="' + action + '">' + label + '</button>',
 };
+test('受付の備考は該当物件だけに印を出し、本文と伏図のみの自動行を区別する',()=>{
+  const remarks={p:'【伏図のみ】\r\n差し替え図を確認'};
+  const ctx=vm.createContext({...chipHelpers,data:{quoteBoard:{remarks}},quoteWorkLabel:()=>'',quoteWorkControls:()=>''});
+  vm.runInContext(chipSource,ctx);
+  const render=(id,allDay=false)=>ctx.officeChipBody({
+    title:allDay?'【提出期限】試験 ／ 南棟（9001）':'【見積作業】試験 ／ 南棟（9001）',
+    allDay,start:'2026-12-21T09:00:00+09:00',end:'2026-12-21T12:00:00+09:00'
+  },false,'',undefined,id,{flat:new Set(['p']),unread:new Set(['p'])});
+  for(const view of [render('p'),render('p',true)]){
+    assert.match(view,/<summary>.*平屋.*伏図のみ.*備考あり.*NEW.*<\/summary>/);
+    assert.doesNotMatch(view,/差し替え図を確認/);
+  }
+  assert.doesNotMatch(render('other')+render(undefined),/備考あり/);
+  const fallback=ctx.officeChip({id:'manual',title:'【見積作業】試験 ／ 南棟（9001）',start:'2026-12-21T09:00:00+09:00',end:'2026-12-21T12:00:00+09:00'},
+    true,undefined,undefined,undefined,undefined,undefined,'2026-12-23','p');
+  assert.match(fallback,/data-remark-id="p".*備考あり/);
+  assert.doesNotMatch(fallback,/data-work-id|data-work-mode|data-quote-read=|差し替え図/);
+  for(const note of ['','　\n','【伏図のみ】','【伏図のみ】\n  ']){
+    remarks.p=note;
+    assert.doesNotMatch(render('p'),/備考あり/);
+  }
+  remarks.p='【伏図のみ】ではありません';
+  assert.match(render('p'),/備考あり/);
+  assert.doesNotMatch(render('p'),/quote-drawing-mark/);
+});
+
 test('期限に削除ボタンを出さず、作業予定だけを担当者が削除できる',()=>{
   const board={canSetWorkMode:true,workModes:{}};
   const ctx=vm.createContext({...chipHelpers,data:{quoteBoard:board},quoteWorkLabel:()=>'',quoteWorkControls:()=>''});
@@ -208,6 +242,11 @@ test('保存確定時は予定枠・予定一覧・物件の時刻だけを書�
   chip.dataset = {monthDeadline:'2026-12-07'};
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
   assert.match(chip.innerHTML, /<summary>試験<small class="quote-chip-due">提出 12\/7<\/small><\/summary>.*09:00 ～ 10:00.*提出期限.*2026-12-07.*office-edit/);
+  chip.dataset.remarkId='p';
+  f.context.data={quoteBoard:{remarks:{p:'担当に連絡'}}};
+  assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),true);
+  assert.match(chip.innerHTML,/提出 12\/7.*備考あり/);
+  assert.doesNotMatch(chip.innerHTML,/担当に連絡|data-work-mode/);
   f.context.model.enabled=true;
   assert.equal(f.context.paintSavedOfficeEvent(f.calendar,f.entry),false);
 });

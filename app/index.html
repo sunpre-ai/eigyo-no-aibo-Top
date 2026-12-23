@@ -2314,6 +2314,7 @@ document.addEventListener('click', async e => {
   .quote-drawing-option input,.quote-controls .quote-lock input{width:18px;height:18px;min-height:0;accent-color:#215743}
   .quote-controls .quote-lock{display:inline-flex;align-items:center;gap:.4em;min-height:44px;cursor:pointer}
   .quote-flat-mark.quote-drawing-mark{background:#135c70;color:white}
+  .quote-flat-mark.quote-remark-mark{background:#ffe16b;color:#432d00;border:1px solid #d5a300}
   .quote-flat-mark.quote-rough{background:#82470b;color:white}
   .quote-calendar-chip summary :is(.quote-flat-mark,.quote-new-badge){margin:2px 3px 0 0;white-space:nowrap}
   .quote-work-label{display:block;margin-top:6px;font-weight:600}
@@ -2566,11 +2567,17 @@ document.addEventListener('click', async e => {
     function officeMarks() {
       return { flat:new Set(data.quoteBoard?.singleStoryIds || []), unread:data.quoteBoard?.unreadReceiptIds ? quoteUnreadReceipts() : null };
     }
-    function officeChipBody(event, editable, time, monthDeadline, workId, marks, deadline) {
+    function officeChipBody(event, editable, time, monthDeadline, workId, marks, deadline, remarkId) {
       if (workId && !marks) marks = officeMarks();
       const flat = workId && marks.flat.has(workId) ? '<span class="quote-flat-mark">平屋</span>' : '';
-      const drawing = workId && /^【伏図のみ】(?:\r?\n|$)/.test(data.quoteBoard?.remarks?.[workId] || '')
+      const noteId = workId || remarkId;
+      const remark = (noteId && data.quoteBoard?.remarks?.[noteId]) || '';
+      const drawingLine = /^【伏図のみ】(?:\r?\n|$)/.exec(remark);
+      const drawing = drawingLine
         ? '<span class="quote-flat-mark quote-drawing-mark">伏図のみ</span>' : '';
+      // チェックで自動挿入された先頭行以外に、受付時の記入がある場合だけ示す。
+      const noteMark = remark.slice(drawingLine ? drawingLine[0].length : 0).trim()
+        ? '<span class="quote-flat-mark quote-remark-mark">備考あり</span>' : '';
       const unread = workId && marks.unread?.has(workId);
       const badge = unread ? '<span class="quote-new-badge" data-receipt-mark>NEW</span>' : '';
       const title = event.title || (event.allDay ? '終日予定' : '予定');
@@ -2601,24 +2608,25 @@ document.addEventListener('click', async e => {
       const progress = workId ? '<small class="quote-work-status">' + quoteWorkLabel(workId) + '</small>' : '';
       const confirmRead = unread ? '<button type="button" data-receipt-mark data-quote-read="' + esc(workId) +
         '" aria-label="' + esc(site) + 'の受付を確認しました">確認しました</button>' : '';
-      return '<summary>' + esc(summary) + submitted + customer + dueLabel + flat + drawing + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
+      return '<summary>' + esc(summary) + submitted + customer + dueLabel + flat + drawing + noteMark + badge + progress + '</summary><div><strong>' + esc(kind) + '</strong>' +
         esc(dates) + (monthDeadline ? '<strong>提出期限</strong>' + esc(monthDeadline) : '') +
         '<br>' + esc(name) + confirmRead + (workId ? quoteWorkControls(workId) : '') + (editable ? button('office-edit','予定を編集',event.id) : '') + remove + '</div>';
     }
-    function officeChip(event, editable = false, time, monthDeadline, workId, marks, deadline, displayDue = deadline) {
+    function officeChip(event, editable = false, time, monthDeadline, workId, marks, deadline, displayDue = deadline, remarkId) {
       const attrs = editable ? 'draggable="true" data-q-id="' + esc(event.id) + '"' : 'data-quote-readonly-event';
       const due = monthDeadline === undefined ? '' : ' data-month-deadline="' + esc(monthDeadline) + '"';
       const link = workId ? ' data-work-id="' + esc(workId) + '" data-work-state="' + quoteWorkLabel(workId) + '"' : '';
       const order = deadline ? ' data-quote-due="' + esc(deadline) + '"' : '';
       const extra = editable && displayDue !== deadline ? ' data-display-due="' + esc(displayDue) + '"' : '';
-      return '<details class="quote-calendar-chip" ' + attrs + due + link + order + extra + '>' + officeChipBody(event, editable, time, monthDeadline, workId, marks, displayDue) + '</details>';
+      const note = remarkId ? ' data-remark-id="' + esc(remarkId) + '"' : '';
+      return '<details class="quote-calendar-chip" ' + attrs + due + link + order + extra + note + '>' + officeChipBody(event, editable, time, monthDeadline, workId, marks, displayDue, remarkId) + '</details>';
     }
     // 月表示だけ作業日に期限を添える。共有予定には案件IDがないので、同名で特定できない場合は分けて残す。
     function officeMonthCases(entries, sharedEvents, deadlines, calendar, from, to) {
       const projects = new Map((calendar ? [...(data.quoteBoard?.rows || []), ...(data.projects || [])] : []).map(p=>[p.id,p]));
       const names = new Map(), byDay = new Map(), byTime = new Map();
       const work = new Map(), due = new Map(), labels = new Map(), hidden = new Set();
-      const workIds = new Map(), allNames = new Map();
+      const workIds = new Map(), remarkIds = new Map(), allNames = new Map();
       const unique = (map, key, value) => map.set(key, map.has(key) && map.get(key) !== value ? null : value);
       // Googleカレンダーで手入力された「工務店／現場名」の空白と異体字は照合時だけ揃える。
       const caseName = name => name.normalize('NFKC').replace(/\s+/g,'').replace(/麵/g,'麺').replace('/',' / ');
@@ -2666,6 +2674,10 @@ document.addEventListener('click', async e => {
           const labelId = id || (number && allNames.get(name));
           const candidate = projects.get(labelId);
           const matches = !number || String(candidate?.receiptNumber) === number;
+          // 期間外の期限と同じ照合で備考の印だけ補う。編集・削除用のIDには使わない。
+          if (!id && number && matches && candidate?.source==='見積' && candidate.outcome==='見積' &&
+              !data.quoteBoard?.trash?.[labelId]?.deleted && !data.quoteBoard?.workModes?.[labelId]?.rough &&
+              data.quoteBoard?.remarks?.[labelId]) remarkIds.set(event,labelId);
           labels.set(event, matches ? plan.get(labelId) || candidate?.quoteDeadline || '' : '');
         }
         if (!id && (!name?.includes(' / ') || names.has(name))) continue;
@@ -2688,7 +2700,7 @@ document.addEventListener('click', async e => {
         dates.set(event, projects.get(id).quoteDeadline || plan.get(id) || labels.get(event)?.slice(0,10) ||
           (event.allDay ? event.day || localDate(event.start) : '') || '9999-12-31');
       }
-      return {labels, hidden, workIds, dates};
+      return {labels, hidden, workIds, remarkIds, dates};
     }
     function officeGrid(entries, from, to, occupied, editable = true, deadlines = [], sharedEvents = [], calendar) {
       const month = calendarMode === 'month';
@@ -2702,7 +2714,7 @@ document.addEventListener('click', async e => {
         const deadline = grouped.dates.get(event);
         // 閲覧専用の予定も、作業日に集約できる期限は日・週の見出しに出す。並び順は変えない。
         const displayDue = grouped.labels.get(event)?.slice(0,10) || deadline;
-        const html = officeChip(event, canEdit, time, cases?.labels.get(event), grouped.workIds.get(event), marks, deadline, displayDue);
+        const html = officeChip(event, canEdit, time, cases?.labels.get(event), grouped.workIds.get(event), marks, deadline, displayDue, grouped.remarkIds.get(event));
         if (!target.has(slot)) target.set(slot, []);
         target.get(slot).push({deadline,html});
       }
@@ -2795,6 +2807,7 @@ document.addEventListener('click', async e => {
         '<span><i aria-hidden="true" class="busy-key"></i>灰色の枠（ほかの予定あり）</span>' +
         '<span><b class="quote-flat-mark">平屋</b>平屋の物件</span>' +
         '<span><b class="quote-flat-mark quote-drawing-mark">伏図のみ</b>伏図だけの依頼</span>' +
+        '<span><b class="quote-flat-mark quote-remark-mark">備考あり</b>「見積物件」で備考を確認できます</span>' +
         (marks?.unread ? '<span><b class="quote-new-badge">NEW</b>自分が未確認の受付。物件を開いて「確認しました」を押すと消えます。</span>' : '') +
         (month ? '同じ日の見積は期限順です。作業日の物件名を押すと、作業時間と提出期限を確認できます。' : '予定を押すと種類と詳細が開きます。') + '</div>';
     }
@@ -3022,7 +3035,7 @@ document.addEventListener('click', async e => {
       const cell = content.querySelector('[data-quote-slot="' + officeSlot(saved.start) + '"]');
       const label = content.querySelector('[data-quote-event-label="' + id + '"]');
       if (!chip || !cell || !label) return false;
-      chip.innerHTML = officeChipBody(saved, true, undefined, chip.dataset?.monthDeadline, chip.dataset?.workId, undefined, chip.dataset?.displayDue || chip.dataset?.quoteDue);
+      chip.innerHTML = officeChipBody(saved, true, undefined, chip.dataset?.monthDeadline, chip.dataset?.workId, undefined, chip.dataset?.displayDue || chip.dataset?.quoteDue, chip.dataset?.remarkId);
       if (chip.parentElement !== cell) placeOfficeChip(cell, chip);
       label.textContent = officeEventLabel(saved);
       const range = content.querySelector('[data-quote-event-range="' + id + '"]');
@@ -3096,7 +3109,7 @@ document.addEventListener('click', async e => {
       applyMove(calendar, { id: entry.id, start, end });
       // 保存の開始時は移動した予定だけを描画し、見積カードの作り直しを待たない。
       if (cell && chip) {
-        chip.innerHTML = officeChipBody({ ...original, start, end }, true, undefined, chip.dataset?.monthDeadline, chip.dataset?.workId, undefined, chip.dataset?.displayDue || chip.dataset?.quoteDue);
+        chip.innerHTML = officeChipBody({ ...original, start, end }, true, undefined, chip.dataset?.monthDeadline, chip.dataset?.workId, undefined, chip.dataset?.displayDue || chip.dataset?.quoteDue, chip.dataset?.remarkId);
         placeOfficeChip(cell, chip);
         const status = cell.closest('.quote-workspace')?.querySelector('[data-quote-move-status]');
         if (status) status.hidden = false;
@@ -3873,7 +3886,8 @@ document.addEventListener('click', async e => {
               const item = model.events?.find(e => e.id === id);
               if (item) Object.assign(item, {start:saved.start, end:saved.end});
               dialog.close();
-              if (!paintSavedOfficeEvent(calendar, saved)) redraw();
+              // 件名を変えたときは、以前の物件の備考や進捗を引き継がずに照合し直す。
+              if (saved.title !== formEl.dataset.originalTitle || !paintSavedOfficeEvent(calendar, saved)) redraw();
               return;
             }
             range = day;
