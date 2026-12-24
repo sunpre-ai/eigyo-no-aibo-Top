@@ -720,12 +720,13 @@ function list(){
 }
 const badge=r=>'<span class="chip" style="--tone:'+['var(--hl)','var(--warn)','var(--ok)'][states.indexOf(r.state)]+'">'+esc(r.state)+'</span>';
 const due=r=>pending(r)?r.due?'<span class="'+(late(r)?'warnText':'')+'">'+short(r.due)+(late(r)?' 超過':' まで')+'</span>':'期限未定':'—';
-let siteCatalog=[],originalRows=[];
+let siteCatalog=[],originalRows=[],autoStock={};
 function companyKey(s){
  return String(s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/様$/,'').replaceAll('株式会社','(株)').replaceAll('有限会社','(有)')
 }
 const knownBuilders=new Map();
 function useCatalog(catalog){
+ autoStock=catalog.autoStock||{};
  siteCatalog=catalog.siteCatalog;originalRows=catalog.originalRows;
  knownBuilders.clear();
  for(const [official,line,...aliases] of catalog.builderNames){
@@ -1384,6 +1385,11 @@ function materialKey(site){
  return companyKey(builderName(company.trim()))+' ／ '+searchKey(job).replace(/様邸$/,'邸')
 }
 function checkSite(r){
+ // 受付専用の明細は他の案件や編集後の別現場へ流用しない。
+ if(Object.hasOwn(autoStock,r.id)){
+  const entry=autoStock[r.id];
+  return entry&&entry.site===r.site&&entry.date===r.date&&entry.salesName===r.salesName?entry:null
+ }
  const names=new Set([materialKey(r.site)]);
  const saved=reports.find(x=>x.id===r.id);
  if(saved?.nameMatch==='matched'&&!saved.siteLocked&&saved.sourceSite&&saved.site===r.site){
@@ -1404,6 +1410,7 @@ function stockMatches(r){
 }
 function forSite(){
  const ref=checkSite(draft);
+ if(ref?.lines)return ref.lines;
  return ref?siteCatalog.filter(x=>x[0]===no(ref)):[]
 }
 function lineCost(m){return Math.round((m[2]||0)*Number(m[1])+1e-8)}
