@@ -437,6 +437,7 @@ header{background:var(--bg2);color:var(--text);border-bottom:1px solid var(--lin
 .batchDates input{width:100%;min-width:0;padding:6px 8px;font-size:14px}
 .batchDates button{font-size:13px;padding:8px 14px}.batchDates .sub{align-self:center;margin:0}
 .batchMonth{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 10px;background:var(--bg3);color:var(--ink);border-radius:7px}
+.choose .earlierMonths{display:block;margin:14px auto 0;width:100%;padding:12px;color:var(--btn);font-size:14px}
 .batchMonth input{width:19px;height:19px;accent-color:var(--btn);margin:0}
 .batchMonth span{margin-left:auto;font-size:13px}.batchSection+.batchSection{margin-top:16px}
 #printCount .batchSummary{color:var(--text2);font-weight:500;overflow-wrap:anywhere}
@@ -1034,7 +1035,7 @@ function addLine(i){
 }
 function materials(){
  const rows=forSite();
- $('materials').innerHTML=`<div class="sourceName"><b>${esc(draft.site||'案件未選択')}</b><small>${rows.length?'Zドライブの邸別明細　・　取込済み '+rows.length+'件':'一致する邸別明細がありません。手入力で登録できます。'}</small></div>
+ $('materials').innerHTML=`<div class="sourceName"><b>${esc(draft.site||'案件未選択')}</b><small>${rows.length?'Zドライブの邸別明細　・　取込済み '+rows.length+'件'+(rows.every(row=>!row[10])?'（原価単価は手入力）':''):'取り込み済みの明細を特定できません。工務店名・現場名を確認するか、手入力で追加してください。'}</small></div>
   ${costOptions()}<div id="stockEntry" ${draft.noMaterials?'hidden':''}>
   ${rows.length?`<div class="stockBar"><input type="search" id="stockQuery" placeholder="品名・品番・寸法で検索" aria-label="材料検索" oninput="filterStock()">
  <select id="stockType" aria-label="材料区分" onchange="filterStock()"><option value="">全区分</option>${opts([...new Set(rows.map(x=>x[1]))],'')}</select><small id="stockCount"></small></div>
@@ -1075,7 +1076,7 @@ async function save(){
  if(r.date&&!periods.some((_,i)=>inMonth(r,i)))return fail(0,'発生日を確認してください');
  if(!materialValid())return;
  if(r.mat.some(([name,q,c,u])=>!name.trim()||!u.trim()||!validQty(q)||(c!=null&&(!Number.isFinite(c)||c<0))))return fail(1,'品名・数量・単位・原価を確認してください');
- if(!checkSite(r)&&r.mat.some(m=>m[5]!=null))return fail(0,'現場名が元の明細と異なります。元の現場名に戻すか、選択した材料を外してください');
+ if(!stockMatches(r))return fail(0,'現場名が元の明細と異なります。元の現場名に戻すか、選択した材料を外してください');
  if(old&&['measure','kind','title','site','shared'].some(k=>old[k]!==r[k]))r.read=r.done=false;
  const saved=await commit(old,r);if(!saved)return;
  const m=periods.findIndex((_,i)=>inMonth(saved,i));
@@ -1376,15 +1377,30 @@ function openExtra(dest,id){
  };
  el.showModal()
 }
+// 同じ工務店の同姓・別号地を区別し、確認済みの別表記だけを照合する。
+function materialKey(site){
+ const [company,job]=siteParts({site});
+ if(!company.trim()||!job.trim())return '';
+ return companyKey(builderName(company.trim()))+' ／ '+searchKey(job).replace(/様邸$/,'邸')
+}
 function checkSite(r){
- const names=new Set([standardSite(r.site).trim()]);
- // 自動変換した現場は、手直し前に限り受付時の名前でも既存の材料明細を探す。
+ const names=new Set([materialKey(r.site)]);
  const saved=reports.find(x=>x.id===r.id);
  if(saved?.nameMatch==='matched'&&!saved.siteLocked&&saved.sourceSite&&saved.site===r.site){
-  names.add(standardSite(saved.sourceSite).trim())
+  names.add(materialKey(saved.sourceSite))
  }
- const match=originalRows.filter(x=>names.has(standardSite(x.site).trim()))
+ names.delete('');
+ const match=originalRows.filter(x=>[x.site,...(x.aliases||[])].some(site=>names.has(materialKey(site))));
  return match.length===1?match[0]:null
+}
+function stockMatches(r){
+ const linked=r.mat.filter(m=>m[5]!=null);
+ if(!linked.length)return true;
+ const ref=checkSite(r);
+ if(ref&&linked.every(m=>String(m[5]).startsWith(no(ref)+' ')))return true;
+ // 以前の明細が未取得でも、現場と参照元を変えない編集は保持する。
+ const saved=reports.find(x=>x.id===r.id);
+ return !!saved&&saved.site===r.site&&linked.every(m=>saved.mat.some(old=>old[5]===m[5]))
 }
 function forSite(){
  const ref=checkSite(draft);
@@ -1515,11 +1531,27 @@ function agendaPaper(rows,demo){
  return pages.join('')
 }
 function allPrintRows(){return printData()}
-let fromSheet=true,multiPrint=false;
+let fromSheet=true,multiPrint=false,printMonthLimit=2;
+function candidateRows(rows){
+ if(!multiPrint)return rows;
+ const keys=[...printMonths(rows).keys()].sort().reverse();
+ const shown=new Set(keys.slice(0,printMonthLimit));
+ // 開いていた月と選択済みの報告は、古い月でも候補から隠さない。
+ shown.add(periods[month][1].slice(0,7));
+ for(const r of rows)if(selected.has(r.id))shown.add(r.date.slice(0,7));
+ return rows.filter(r=>shown.has(r.date.slice(0,7)))
+}
+function showEarlierMonths(){
+ printMonthLimit+=3;
+ const dates=[$('batchFrom').value,$('batchTo').value];
+ printPreview();
+ $('batchFrom').value=dates[0];$('batchTo').value=dates[1]
+}
 function printRows(){
  return allPrintRows().filter(r=>multiPrint||(fromSheet?periodContains(r):inMonth(r,month)))
 }
 function startPrint(){
+ printMonthLimit=2;
  const matched=ledger.periods.find(p=>periods[month][1].startsWith(p.key+'-'));
  if(matched)ledgerPeriod=matched.key;
  fromSheet=false;multiPrint=false;
@@ -1556,7 +1588,7 @@ function printMonths(rows){
 }
 function printSelectionList(rows){
  if(!multiPrint)return rows.map(printRow).join('');
- return [...printMonths(rows)].map(([key,items])=>`<div class="batchSection">
+ return [...printMonths(rows)].reverse().map(([key,items])=>`<div class="batchSection">
  <label class="batchMonth"><input type="checkbox" data-batch="${key}" onchange="pickMonth(this.dataset.batch,this.checked)">
  <strong>${monthName(key)}</strong><span></span></label>${items.map(printRow).join('')}</div>`).join('')
 }
@@ -1571,14 +1603,17 @@ function periodTools(rows){
  <label>開始日<input id="batchFrom" type="date" required value="${span[0].date}"></label>
  <label>終了日<input id="batchTo" type="date" required value="${span.at(-1).date}"></label>
  <button onclick="pickDates()">期間内を一括選択</button>
- <p class="sub">期間内の報告にチェックを入れ、期間外は外します。</p></div>`
+ <p class="sub">表示していない月も含めて期間内の報告を選択し、期間外は外します。</p></div>`
 }
 function pickDates(){
  const start=$('batchFrom'),end=$('batchTo');
  if(!start.reportValidity()||!end.reportValidity())return;
  if(start.value>end.value){toast('終了日は開始日以降にしてください。');return}
  const rows=printRows().filter(r=>start.value<=r.date&&r.date<=end.value);
- selected=new Set(rows.map(r=>r.id));refreshPreview();
+ selected=new Set(rows.map(r=>r.id));
+ const dates=[start.value,end.value];
+ printPreview();
+ $('batchFrom').value=dates[0];$('batchTo').value=dates[1];
  if(!rows.length)toast('指定期間に報告はありません。')
 }
 function splitPrevention(value){
@@ -1671,22 +1706,24 @@ function printRow(r){
  ${toolsFor(r,`<button class="editMats" onclick="edit(${r.id},1)">材料・手間賃・保険を編集</button>`)}</div>`
 }
 function printPreview(){
- const rs=printRows();
+ const all=printRows(),rs=candidateRows(all);
+ const remaining=multiPrint?printMonths(all).size-printMonths(rs).size:0;
  $('page').innerHTML=(fromSheet||multiPrint?'':monthTabs())+omittedBox()+`<div class="printActions between">
- <div><h2>クレーム報告書</h2><p class="sub">${multiPrint?'月名や報告にチェックを入れると、選んだ分を発生日順にまとめて印刷できます。':fromSheet?'別の期間を指定するときは「月をまたいで印刷」を選んでください。':'月を移動してもチェックは残ります。選んだ報告を一度に印刷できます。'}</p></div>
+ <div><h2>クレーム報告書</h2><p class="sub">${multiPrint?'候補は新しい月から表示します。印刷は発生日の古い順です。':fromSheet?'別の期間を指定するときは「月をまたいで印刷」を選んでください。':'月を移動してもチェックは残ります。選んだ報告を一度に印刷できます。'}</p></div>
  <div class="flex"><div id="printCount" role="status"></div>
  <button class="main" id="doPrint" onclick="window.print()">${icon('printer')} 印刷する</button></div></div>
  ${printScope()}${periodTools(rs)}<div class="periodChoice">${manualButton('office','事務所用を手入力')}${manualButton('factory','工場用を手入力')}<small class="sub">受付分は必要な報告を選択。手入力分は一覧にも保存します。</small></div><div class="printGrid"><section class="panel choose">
  <div class="between"><h3>${multiPrint?'印刷候補':fromSheet?monthName(activePeriod().key)+'分':periods[month][0]}　${rs.length}件</h3>
- <div class="flex"><button id="checkAll" onclick="pickAll(true)">全選択</button><button id="clearAll" onclick="pickAll(false)">全解除</button></div></div>
+ <div class="flex"><button id="checkAll" onclick="pickAll(true)">${multiPrint?'表示分を全選択':'全選択'}</button><button id="clearAll" onclick="pickAll(false)">全解除</button></div></div>
  <div id="checks">${printSelectionList(rs)||'<p class="sub space">この月の報告はありません。</p>'}</div>
+ ${remaining?'<button class="earlierMonths" onclick="showEarlierMonths()">以前の月を表示（残り'+remaining+'か月）</button>':''}
  <div id="elsewhere"></div></section>
  <section class="previewSide"><div class="printGuide between"><b>印刷プレビュー</b><span>A4 縦　両面印刷は長辺とじ</span></div>
  <div id="paper"></div></section></div>`;
  refreshPreview()
 }
 function pickAll(yes){
- if(yes)printRows().forEach(r=>selected.add(r.id));else selected.clear();
+ if(yes)document.querySelectorAll('#checks [data-case]').forEach(el=>selected.add(Number(el.dataset.case)));else selected.clear();
  document.querySelectorAll('#checks input').forEach(el=>el.checked=yes);
  refreshPreview()
 }
@@ -1708,7 +1745,7 @@ function refreshPreview(){
   el.parentElement.querySelector('span').textContent=n+' / '+total+' 件'
  });
  $('doPrint').disabled=$('clearAll').disabled=!rs.length;
- $('checkAll').disabled=shown.every(r=>selected.has(r.id));
+ $('checkAll').disabled=![...document.querySelectorAll('#checks [data-case]')].some(el=>!el.checked);
  $('paper').innerHTML=rs.length?reportPaper(rs):'<p class="panel fallback">印刷する報告にチェックを入れてください。</p>';
  const pages=$('paper').querySelectorAll('.reportSheet').length;
  $('printCount').innerHTML=`<b>選択中　${rs.length}件${pages?'　全'+pages+'ページ':''}</b><small class="batchSummary">${counts}</small>`;
